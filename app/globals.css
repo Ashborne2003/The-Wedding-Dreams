@@ -1,0 +1,99 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@theme inline {
+  --font-serif: var(--font-cormorant), Georgia, "Times New Roman", serif;
+  --font-sans: var(--font-jakarta), -apple-system, BlinkMacSystemFont, sans-serif;
+  --color-ivory: #FBF7F0;
+  --color-champagne: #F3EBE0;
+  --color-espresso: #1E1614;
+  --color-umber: #5C4F47;
+  --color-crimson: #9E1B24;
+  --color-gold: #C59B27;
+  --color-blush: #D97B86;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: #FBF7F0;
+    color: #1E1614;
+    overflow-x: clip;
+  }
+
+  body {
+    overflow-x: clip;
+  }
+
+  h1, h2, h3, h4, .font-editorial {
+    font-family: var(--font-cormorant), Georgia, serif;
+  }
+
+  .font-signature {
+    font-family: var(--font-signature), var(--font-cormorant), Georgia, serif;
+  }
+}
+
+/* Refined Champagne & Burnished Gold scrollbar */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: #F3EBE0;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(197, 155, 39, 0.45);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(158, 27, 36, 0.65);
+}
+
+@keyframes subtleKenBurns {
+  0% {
+    transform: scale(1);
+  }
+  100% {
+    transform: scale(1.06);
+  }
+}
+
+.animate-ken-burns {
+  animation: subtleKenBurns 18s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes twdMarqueeScroll {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.twd-marquee-track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  animation: twdMarqueeScroll 54s linear infinite;
+}
+
+.twd-marquee-track:hover,
+.twd-marquee-track.is-paused {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-ken-burns {
+    animation: none;
+  }
+  .twd-marquee-track {
+    animation: none;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}

@@ -1,0 +1,201 @@
+'use client';
+
+import React from 'react';
+import { ArrowUpRight, Mail, MapPin, Phone } from 'lucide-react';
+import { useTWDData } from '@/context/TWDDataContext';
+import { BrandLogoMark } from './Navbar';
+import {
+  AmbientFloralVideo,
+  FLORAL_VIDEOS,
+} from '@/components/ui/AmbientFloralVideo';
+
+const FEATURED_DESTINATIONS = [
+  'Udaipur Rajasthan',
+  'Jaipur Rajasthan',
+  'Chattarpur Delhi',
+  'South Delhi',
+  'Jim Corbett Uttarakhand',
+  'Mussoorie Uttarakhand',
+  'Jodhpur Rajasthan',
+  'Aerocity Delhi',
+];
+
+export function Footer() {
+  const { navigateTo, applyShortlistAndNavigate, startInquiry, data } =
+    useTWDData();
+
+  return (
+    <footer className="relative overflow-hidden bg-[#F3EBE0] text-[#1E1614] border-t border-[#C59B27]/35">
+      {/* Wide Rising Bottom-Center Bougainvillea Garland (flower-3) */}
+      <AmbientFloralVideo
+        src={FLORAL_VIDEOS.flower3}
+        className="absolute bottom-0 left-1/2 -translate-x-1/2 z-0 w-56 sm:w-72 md:w-[520px] lg:w-[640px] opacity-85"
+      />
+
+      <div className="relative z-20 max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 pt-16 lg:pt-20 pb-28 sm:pb-36 md:pb-48 lg:pb-56">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-12 lg:gap-10 pb-14 border-b border-[#C59B27]/30">
+          {/* Column 1: Brand Identity */}
+          <div className="lg:col-span-4 space-y-5">
+            <button
+              type="button"
+              onClick={() => navigateTo('home')}
+              className="text-left cursor-pointer focus-visible:outline-none"
+            >
+              <BrandLogoMark compact tone="light" showTagline={false} />
+            </button>
+            <p className="font-serif italic text-xl text-[#9E1B24]">
+              {data.brand.tagline}
+            </p>
+            <p className="text-sm leading-relaxed text-[#5C4F47] max-w-sm">
+              Architecting royal Indian destination weddings, sunlit floral
+              scenography, and bespoke celebration hospitality across Delhi NCR,
+              Rajasthan, and the Himalayan foothills.
+            </p>
+          </div>
+
+          {/* Column 2: Navigation */}
+          <div className="lg:col-span-2 space-y-4">
+            <h3 className="font-serif text-lg text-[#1E1614] font-medium tracking-wide">
+              Navigation
+            </h3>
+            <ul className="space-y-2.5 text-sm text-[#5C4F47]">
+              <li>
+                <button
+                  type="button"
+                  onClick={() => navigateTo('home')}
+                  className="hover:text-[#9E1B24] transition-colors cursor-pointer"
+                >
+                  Home
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => navigateTo('venues')}
+                  className="hover:text-[#9E1B24] transition-colors cursor-pointer"
+                >
+                  Curated Venues ({data.venues.length})
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => navigateTo('vendors')}
+                  className="hover:text-[#9E1B24] transition-colors cursor-pointer"
+                >
+                  Master Artisans ({data.vendors.length})
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => navigateTo('real-wedding')}
+                  className="hover:text-[#9E1B24] transition-colors cursor-pointer"
+                >
+                  Real Weddings
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => navigateTo('partner')}
+                  className="hover:text-[#9E1B24] transition-colors cursor-pointer"
+                >
+                  Become a Partner
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => navigateTo('careers')}
+                  className="hover:text-[#9E1B24] transition-colors cursor-pointer"
+                >
+                  Careers
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => navigateTo('contact')}
+                  className="hover:text-[#9E1B24] transition-colors cursor-pointer"
+                >
+                  Contact Us
+                </button>
+              </li>
+            </ul>
+          </div>
+
+          {/* Column 3: Signature Destinations */}
+          <div className="lg:col-span-3 space-y-4">
+            <h3 className="font-serif text-lg text-[#1E1614] font-medium tracking-wide">
+              Signature Destinations
+            </h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2.5 text-sm text-[#5C4F47]">
+              {FEATURED_DESTINATIONS.map((loc) => (
+                <button
+                  key={loc}
+                  type="button"
+                  onClick={() => applyShortlistAndNavigate({ location: loc })}
+                  className="text-left hover:text-[#9E1B24] transition-colors truncate cursor-pointer"
+                >
+                  {loc}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Column 4: Private Studio Contact */}
+          <div className="lg:col-span-3 space-y-4">
+            <h3 className="font-serif text-lg text-[#1E1614] font-medium tracking-wide">
+              Private Atelier
+            </h3>
+            <div className="space-y-3 text-sm text-[#5C4F47]">
+              <p className="flex items-start gap-2.5">
+                <MapPin
+                  className="w-4 h-4 text-[#C59B27] shrink-0 mt-0.5"
+                  strokeWidth={1.6}
+                />
+                <span>
+                  14 Mehrauli Heritage Lane, South Delhi, New Delhi 110030
+                </span>
+              </p>
+              <p className="flex items-center gap-2.5 tabular-nums">
+                <Phone
+                  className="w-4 h-4 text-[#C59B27] shrink-0"
+                  strokeWidth={1.6}
+                />
+                <span>+91 98110 24800</span>
+              </p>
+              <p className="flex items-center gap-2.5">
+                <Mail
+                  className="w-4 h-4 text-[#C59B27] shrink-0"
+                  strokeWidth={1.6}
+                />
+                <span>concierge@theweddingdreams.in</span>
+              </p>
+            </div>
+            <div className="pt-2">
+              <button
+                type="button"
+                onClick={() => startInquiry()}
+                className="inline-flex items-center gap-2 text-sm font-medium text-[#9E1B24] hover:text-[#1E1614] border-b border-[#C59B27]/60 pb-1 transition-colors cursor-pointer"
+              >
+                <span>Schedule a Private Consultation</span>
+                <ArrowUpRight className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div className="pt-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-[#5C4F47]">
+          <p>
+            © 2026 The Wedding Dreams®. All rights reserved.
+          </p>
+          <p className="text-[#5C4F47]/80">
+            Delhi NCR · Rajasthan · Uttarakhand
+          </p>
+        </div>
+      </div>
+    </footer>
+  );
+}

@@ -1,0 +1,1929 @@
+'use client';
+
+import React, { useRef, useState } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
+import {
+  AlertCircle,
+  Award,
+  Check,
+  Film,
+  Image as ImageIcon,
+  Layers,
+  Loader2,
+  MessageCircle,
+  Pencil,
+  Plus,
+  RotateCcw,
+  Save,
+  Trash2,
+  Upload,
+  Users,
+  X,
+} from 'lucide-react';
+import { useTWDData } from '@/context/TWDDataContext';
+import {
+  CELEBRATION_THEMES,
+  CMS_LIMITS,
+  FounderContent,
+  HeroSlideItem,
+  MediaGalleryItem,
+  ScenographyItem,
+  TeamMember,
+} from '@/lib/twd-types';
+import { uploadImageToCloud } from '@/lib/cloud-media';
+import { formatBytesHuman } from '@/lib/mediaDB';
+import {
+  DEFAULT_CONCIERGE_WHATSAPP,
+  normalizeWhatsAppPhone,
+} from '@/lib/whatsapp-utils';
+import { ImagePickerField } from '@/components/admin/ImagePickerField';
+import { VideoUploadField } from '@/components/admin/VideoUploadField';
+import { MediaGalleryManager } from '@/components/admin/MediaGalleryManager';
+import { StorageVaultMeter } from '@/components/admin/StorageVaultMeter';
+import { ConfirmDialog } from '@/components/admin/ConfirmDialog';
+import { AdminCardGridSkeleton } from '@/components/ui/LuxurySkeletons';
+
+interface WebsiteMediaCMSTabProps {
+  onNotify: (msg: string) => void;
+}
+
+type MediaSubSection = 'logo' | 'hero' | 'scenography' | 'founder';
+
+interface HeroFormState {
+  category: string;
+  subtitle: string;
+  locationNote: string;
+  defaultTheme: string;
+  posterUrl: string;
+  videoUrl: string;
+  videoSizeBytes?: number;
+  videoDurationSec?: number;
+  videoFileName?: string;
+  videoPublicId?: string;
+}
+
+const EMPTY_HERO_FORM: HeroFormState = {
+  category: '',
+  subtitle: '',
+  locationNote: 'Udaipur · Jaipur · Delhi NCR',
+  defaultTheme: 'Royal Heritage',
+  posterUrl: '/images/hero-destination-palace.jpg',
+  videoUrl: '',
+  videoSizeBytes: undefined,
+  videoDurationSec: undefined,
+  videoFileName: undefined,
+  videoPublicId: undefined,
+};
+
+interface ScenoFormState {
+  title: string;
+  discipline: string;
+  region: string;
+  themeSuggestion: string;
+  summary: string;
+  engineeringNote: string;
+  materialsText: string;
+  imageUrl: string;
+  mediaGallery: MediaGalleryItem[];
+}
+
+const EMPTY_SCENO_FORM: ScenoFormState = {
+  title: '',
+  discipline: 'Architectural Scenography',
+  region: 'Udaipur · Jaipur',
+  themeSuggestion: 'Royal Heritage',
+  summary: '',
+  engineeringNote: '',
+  materialsText: 'Hand-carved teakwood, Antique brass, Heirloom rajnigandha',
+  imageUrl: '/images/scenography-mandap.jpg',
+  mediaGallery: [],
+};
+
+interface TeamMemberFormState {
+  name: string;
+  role: string;
+  description: string;
+  photoUrl: string;
+  isFounder: boolean;
+}
+
+const EMPTY_TEAM_FORM: TeamMemberFormState = {
+  name: '',
+  role: '',
+  description: '',
+  photoUrl: '/images/team-creative-director.jpg',
+  isFounder: false,
+};
+
+export function WebsiteMediaCMSTab({ onNotify }: WebsiteMediaCMSTabProps) {
+  const {
+    data,
+    cloudStatus,
+    updateBrandLogo,
+    updateBrandSettings,
+    addHeroSlide,
+    updateHeroSlide,
+    deleteHeroSlide,
+    addScenographyItem,
+    updateScenographyItem,
+    deleteScenographyItem,
+    updateFounderContent,
+    addTeamMember,
+    updateTeamMember,
+    deleteTeamMember,
+  } = useTWDData();
+  const isFetchingCloud = cloudStatus.connectionState === 'syncing';
+
+  const heroAtLimit =
+    data.siteContent.heroSlides.length >= CMS_LIMITS.HERO_SLIDES;
+  const scenoAtLimit =
+    data.siteContent.scenographyItems.length >= CMS_LIMITS.SCENOGRAPHY_ITEMS;
+  const teamMembers = data.siteContent.teamMembers || [];
+  const teamAtLimit = teamMembers.length >= CMS_LIMITS.TEAM_MEMBERS;
+
+  const [section, setSection] = useState<MediaSubSection>('logo');
+
+  // --- Brand Logo Manager state ---
+  const logoInputRef = useRef<HTMLInputElement>(null);
+  const [logoUploading, setLogoUploading] = useState(false);
+  const [logoMeta, setLogoMeta] = useState<string | null>(null);
+  const [logoError, setLogoError] = useState<string | null>(null);
+  const [confirmResetLogo, setConfirmResetLogo] = useState(false);
+  const [whatsappDraft, setWhatsappDraft] = useState<string | null>(null);
+
+  const effectiveWhatsappDraft =
+    whatsappDraft ?? data.brand.whatsappNumber ?? DEFAULT_CONCIERGE_WHATSAPP;
+  const normalizedWhatsappPreview = normalizeWhatsAppPhone(effectiveWhatsappDraft);
+
+  const handleSaveWhatsAppNumber = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleaned = normalizeWhatsAppPhone(effectiveWhatsappDraft);
+    if (cleaned.length < 10) {
+      onNotify('Please enter a valid 10+ digit WhatsApp number with country code.');
+      return;
+    }
+    updateBrandSettings({ whatsappNumber: cleaned });
+    setWhatsappDraft(null);
+    onNotify(`Updated public Concierge WhatsApp number to +${cleaned} in site_settings.`);
+  };
+
+  const handleLogoFile = async (file: File | undefined) => {
+    if (!file) return;
+    setLogoError(null);
+    setLogoMeta(null);
+    setLogoUploading(true);
+    try {
+      const uploaded = await uploadImageToCloud(file, {
+        folder: 'images/logo',
+        optimizeOptions: {
+          maxWidth: 800,
+          maxHeight: 320,
+          quality: 0.9,
+          preserveTransparency: true,
+          maxOutputChars: 240 * 1024,
+        },
+      });
+      updateBrandLogo(uploaded.url, file.name);
+      setLogoMeta(uploaded.statusMessage);
+      onNotify(
+        uploaded.storage === 'supabase'
+          ? 'Brand logo uploaded to Supabase Storage and published live.'
+          : 'Brand logo updated live across the header and footer.'
+      );
+    } catch (err) {
+      setLogoError(
+        err instanceof Error
+          ? err.message
+          : 'Could not upload logo file. Please use PNG, SVG, or WebP.'
+      );
+    } finally {
+      setLogoUploading(false);
+      if (logoInputRef.current) logoInputRef.current.value = '';
+    }
+  };
+
+  // --- Hero Carousel Manager state ---
+  const [heroDrawerOpen, setHeroDrawerOpen] = useState(false);
+  const [editingHeroId, setEditingHeroId] = useState<string | null>(null);
+  const [heroForm, setHeroForm] = useState<HeroFormState>(EMPTY_HERO_FORM);
+  const [pendingDeleteHero, setPendingDeleteHero] =
+    useState<HeroSlideItem | null>(null);
+
+  const openCreateHero = () => {
+    if (heroAtLimit) return;
+    setEditingHeroId(null);
+    setHeroForm(EMPTY_HERO_FORM);
+    setHeroDrawerOpen(true);
+  };
+
+  const openEditHero = (slide: HeroSlideItem) => {
+    setEditingHeroId(slide.id);
+    setHeroForm({
+      category: slide.category,
+      subtitle: slide.subtitle,
+      locationNote: slide.locationNote,
+      defaultTheme: slide.defaultTheme,
+      posterUrl: slide.posterUrl,
+      videoUrl: slide.videoUrl,
+      videoSizeBytes: slide.videoSizeBytes,
+      videoDurationSec: slide.videoDurationSec,
+      videoFileName: slide.videoFileName,
+      videoPublicId: slide.videoPublicId,
+    });
+    setHeroDrawerOpen(true);
+  };
+
+  const handleSaveHero = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!heroForm.category.trim()) return;
+    const payload = {
+      indexLabel: '',
+      category: heroForm.category.trim(),
+      subtitle:
+        heroForm.subtitle.trim() ||
+        'Bespoke multi-day wedding celebrations across India.',
+      locationNote: heroForm.locationNote.trim() || 'Delhi NCR · Rajasthan',
+      defaultTheme: heroForm.defaultTheme || 'Royal Heritage',
+      posterUrl:
+        heroForm.posterUrl.trim() || '/images/hero-destination-palace.jpg',
+      videoUrl: heroForm.videoUrl.trim(),
+      videoSizeBytes: heroForm.videoSizeBytes,
+      videoDurationSec: heroForm.videoDurationSec,
+      videoFileName: heroForm.videoFileName,
+      videoPublicId: heroForm.videoPublicId,
+    };
+
+    if (editingHeroId) {
+      const existing = data.siteContent.heroSlides.find(
+        (s) => s.id === editingHeroId
+      );
+      updateHeroSlide(editingHeroId, {
+        ...payload,
+        indexLabel: existing?.indexLabel || '01',
+      });
+      onNotify(`Updated Hero Slide "${payload.category}".`);
+    } else {
+      const ok = addHeroSlide(payload);
+      if (ok) {
+        onNotify(`Added new Hero Slide "${payload.category}" to Home.`);
+      }
+    }
+    setHeroDrawerOpen(false);
+  };
+
+  // --- Architectural Scenography Manager state ---
+  const [scenoDrawerOpen, setScenoDrawerOpen] = useState(false);
+  const [editingScenoId, setEditingScenoId] = useState<string | null>(null);
+  const [scenoForm, setScenoForm] = useState<ScenoFormState>(EMPTY_SCENO_FORM);
+  const [pendingDeleteSceno, setPendingDeleteSceno] =
+    useState<ScenographyItem | null>(null);
+
+  const openCreateSceno = () => {
+    if (scenoAtLimit) return;
+    setEditingScenoId(null);
+    setScenoForm(EMPTY_SCENO_FORM);
+    setScenoDrawerOpen(true);
+  };
+
+  const openEditSceno = (item: ScenographyItem) => {
+    setEditingScenoId(item.id);
+    setScenoForm({
+      title: item.title,
+      discipline: item.discipline,
+      region: item.region,
+      themeSuggestion: item.themeSuggestion,
+      summary: item.summary,
+      engineeringNote: item.engineeringNote,
+      materialsText: item.materials.join(', '),
+      imageUrl: item.imageUrl,
+      mediaGallery: item.mediaGallery ? [...item.mediaGallery] : [],
+    });
+    setScenoDrawerOpen(true);
+  };
+
+  const handleSaveSceno = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!scenoForm.title.trim()) return;
+    const materials = scenoForm.materialsText
+      .split(',')
+      .map((m) => m.trim())
+      .filter(Boolean);
+
+    const payload = {
+      index: '',
+      title: scenoForm.title.trim(),
+      discipline: scenoForm.discipline.trim() || 'Architectural Scenography',
+      region: scenoForm.region.trim() || 'Delhi NCR · Rajasthan',
+      themeSuggestion: scenoForm.themeSuggestion || 'Royal Heritage',
+      summary:
+        scenoForm.summary.trim() ||
+        'Bespoke floral architecture and sculptural wedding production.',
+      engineeringNote:
+        scenoForm.engineeringNote.trim() ||
+        'Custom structural fabrication with climate-tested floral rigging.',
+      materials:
+        materials.length > 0
+          ? materials
+          : ['Carved Teakwood', 'Heirloom Florals', 'Antique Brass'],
+      imageUrl: scenoForm.imageUrl.trim() || '/images/scenography-mandap.jpg',
+      mediaGallery: scenoForm.mediaGallery,
+      spanClass: '',
+      aspectClass: '',
+    };
+
+    if (editingScenoId) {
+      const existing = data.siteContent.scenographyItems.find(
+        (i) => i.id === editingScenoId
+      );
+      updateScenographyItem(editingScenoId, {
+        ...payload,
+        index: existing?.index || '01',
+        spanClass: existing?.spanClass || 'lg:col-span-7',
+        aspectClass: existing?.aspectClass || 'aspect-[4/3] lg:aspect-[16/10]',
+      });
+      onNotify(`Updated decor piece "${payload.title}".`);
+    } else {
+      const ok = addScenographyItem(payload);
+      if (ok) {
+        onNotify(`Added "${payload.title}" to Architectural Scenography.`);
+      }
+    }
+    setScenoDrawerOpen(false);
+  };
+
+  // --- Founder & Team Manager state (Max 4 Members) ---
+  const [teamDrawerOpen, setTeamDrawerOpen] = useState(false);
+  const [editingTeamId, setEditingTeamId] = useState<string | null>(null);
+  const [teamForm, setTeamForm] =
+    useState<TeamMemberFormState>(EMPTY_TEAM_FORM);
+  const [pendingDeleteTeam, setPendingDeleteTeam] =
+    useState<TeamMember | null>(null);
+
+  const openCreateTeam = () => {
+    if (teamAtLimit) return;
+    setEditingTeamId(null);
+    setTeamForm(EMPTY_TEAM_FORM);
+    setTeamDrawerOpen(true);
+  };
+
+  const openEditTeam = (member: TeamMember) => {
+    setEditingTeamId(member.id);
+    setTeamForm({
+      name: member.name,
+      role: member.role,
+      description: member.description,
+      photoUrl: member.photoUrl,
+      isFounder: Boolean(member.isFounder),
+    });
+    setTeamDrawerOpen(true);
+  };
+
+  const handleSaveTeamMember = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!teamForm.name.trim() || !teamForm.role.trim()) return;
+
+    const payload: Omit<TeamMember, 'id'> = {
+      name: teamForm.name.trim(),
+      role: teamForm.role.trim(),
+      description:
+        teamForm.description.trim() ||
+        'Senior leadership partner orchestrating bespoke luxury celebrations across India.',
+      photoUrl: teamForm.photoUrl.trim() || '/images/team-creative-director.jpg',
+      isFounder: teamForm.isFounder,
+    };
+
+    if (editingTeamId) {
+      updateTeamMember(editingTeamId, payload);
+      if (payload.isFounder) {
+        setFounderDraft((prev) => ({
+          ...prev,
+          name: payload.name,
+          role: payload.role,
+          portraitUrl: payload.photoUrl,
+        }));
+      }
+      onNotify(`Updated team profile for "${payload.name}".`);
+    } else {
+      const ok = addTeamMember(payload);
+      if (ok) {
+        if (payload.isFounder) {
+          setFounderDraft((prev) => ({
+            ...prev,
+            name: payload.name,
+            role: payload.role,
+            portraitUrl: payload.photoUrl,
+          }));
+        }
+        onNotify(`Added "${payload.name}" to the Founder & Team showcase.`);
+      }
+    }
+    setTeamDrawerOpen(false);
+  };
+
+  // --- About the Founder Manager state ---
+  const [founderDraft, setFounderDraft] = useState<
+    Omit<FounderContent, 'bioParagraphs'> & { bioText: string }
+  >(() => ({
+    name: data.siteContent.founder.name,
+    role: data.siteContent.founder.role,
+    kicker: data.siteContent.founder.kicker,
+    headlinePrimary: data.siteContent.founder.headlinePrimary,
+    headlineItalic: data.siteContent.founder.headlineItalic,
+    regionsLabel: data.siteContent.founder.regionsLabel,
+    statWeddings: data.siteContent.founder.statWeddings,
+    statDestinations: data.siteContent.founder.statDestinations,
+    statYears: data.siteContent.founder.statYears,
+    partnerNote: data.siteContent.founder.partnerNote,
+    portraitUrl: data.siteContent.founder.portraitUrl,
+    bioText: data.siteContent.founder.bioParagraphs.join('\n\n'),
+  }));
+
+  const handleSaveFounder = (e: React.FormEvent) => {
+    e.preventDefault();
+    const paragraphs = founderDraft.bioText
+      .split(/\n\s*\n/)
+      .map((p) => p.trim())
+      .filter(Boolean);
+
+    updateFounderContent({
+      name: founderDraft.name.trim() || 'Raghavendra Singhania',
+      role: founderDraft.role.trim() || 'Founder & Principal Wedding Architect',
+      kicker: founderDraft.kicker.trim() || 'About the Founder',
+      headlinePrimary: founderDraft.headlinePrimary.trim() || 'A lineage of',
+      headlineItalic: founderDraft.headlineItalic.trim() || 'ceremonial precision.',
+      regionsLabel: founderDraft.regionsLabel.trim() || 'New Delhi · Jaipur · Udaipur',
+      statWeddings: founderDraft.statWeddings.trim() || '140+',
+      statDestinations: founderDraft.statDestinations.trim() || '22',
+      statYears: founderDraft.statYears.trim() || '16 Yrs',
+      partnerNote:
+        founderDraft.partnerNote.trim() ||
+        'Every celebration is led personally by our senior partners.',
+      portraitUrl:
+        founderDraft.portraitUrl.trim() || '/images/founder-portrait.jpg',
+      bioParagraphs:
+        paragraphs.length > 0
+          ? paragraphs
+          : data.siteContent.founder.bioParagraphs,
+    });
+    onNotify('Founder bio, credentials, and portrait saved live on Home.');
+  };
+
+  const subTabs: {
+    id: MediaSubSection;
+    label: string;
+    countLabel?: string;
+    icon: React.ElementType;
+  }[] = [
+    { id: 'logo', label: 'Brand Logo', icon: ImageIcon },
+    {
+      id: 'hero',
+      label: 'Hero Carousel',
+      countLabel: `${data.siteContent.heroSlides.length} / ${CMS_LIMITS.HERO_SLIDES}`,
+      icon: Film,
+    },
+    {
+      id: 'scenography',
+      label: 'Decor & Scenography',
+      countLabel: `${data.siteContent.scenographyItems.length} / ${CMS_LIMITS.SCENOGRAPHY_ITEMS}`,
+      icon: Layers,
+    },
+    {
+      id: 'founder',
+      label: 'Founder & Team',
+      countLabel: `${teamMembers.length} / ${CMS_LIMITS.TEAM_MEMBERS}`,
+      icon: Users,
+    },
+  ];
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="pb-5 border-b border-[#C59B27]/30 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <p className="text-xs tracking-[0.14em] text-[#9E1B24] uppercase font-medium">
+            Live Storefront Media Studio
+          </p>
+          <h2 className="font-serif text-3xl sm:text-4xl text-[#1E1614] mt-1">
+            Website Media &amp; Content CMS
+          </h2>
+          <p className="text-xs sm:text-sm text-[#5C4F47] mt-1">
+            All updates publish instantaneously to the live Home page, sticky
+            header, and editorial footer.
+          </p>
+        </div>
+      </div>
+
+      {/* IndexedDB Media Vault Usage Meter */}
+      <StorageVaultMeter onNotify={onNotify} compact />
+
+      {/* Sub-Section Switcher */}
+      <div className="flex flex-wrap gap-2">
+        {subTabs.map((t) => {
+          const Icon = t.icon;
+          const active = section === t.id;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setSection(t.id)}
+              className={`px-4 py-2.5 text-xs font-medium inline-flex items-center gap-2 border transition-colors cursor-pointer ${
+                active
+                  ? 'bg-[#9E1B24] text-[#FFFDF9] border-[#9E1B24]'
+                  : 'bg-[#FFFDF9] text-[#1E1614] border-[#C59B27]/40 hover:border-[#9E1B24]'
+              }`}
+            >
+              <Icon className="w-3.5 h-3.5" />
+              <span>{t.label}</span>
+              {t.countLabel && (
+                <span
+                  className={`px-1.5 py-0.5 text-[10px] tabular-nums ${
+                    active
+                      ? 'bg-[#FFFDF9]/20 text-[#FFFDF9]'
+                      : 'bg-[#F3EBE0] text-[#5C4F47]'
+                  }`}
+                >
+                  {t.countLabel}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* 1. BRAND LOGO MANAGER */}
+      {section === 'logo' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div className="lg:col-span-5 bg-[#FFFDF9] border border-[#C59B27]/35 p-6 space-y-5">
+            <div className="space-y-1.5">
+              <h3 className="font-serif text-2xl text-[#1E1614]">
+                Brand Logo Manager
+              </h3>
+              <p className="text-xs text-[#5C4F47] leading-relaxed">
+                Upload a transparent PNG, SVG, or WebP logo up to 10 MB. Our
+                browser canvas automatically preserves transparency and
+                optimizes resolution for crisp Retina rendering.
+              </p>
+            </div>
+
+            <input
+              ref={logoInputRef}
+              type="file"
+              accept="image/*"
+              onChange={(e) => void handleLogoFile(e.target.files?.[0])}
+              className="hidden"
+            />
+
+            <div className="space-y-2.5">
+              <button
+                type="button"
+                disabled={logoUploading}
+                onClick={() => logoInputRef.current?.click()}
+                className="w-full h-11 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] text-xs font-medium inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-60"
+              >
+                {logoUploading ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Upload className="w-4 h-4 text-[#F3DF99]" />
+                )}
+                <span>
+                  {logoUploading
+                    ? 'Optimizing Logo...'
+                    : data.brand.logoDataUrl
+                    ? 'Replace Brand Logo (Up to 10 MB)'
+                    : 'Upload Brand Logo (Up to 10 MB)'}
+                </span>
+              </button>
+
+              {data.brand.logoDataUrl && (
+                <button
+                  type="button"
+                  onClick={() => setConfirmResetLogo(true)}
+                  className="w-full h-10 border border-[#C59B27]/45 bg-[#FBF7F0] hover:border-[#9E1B24] text-xs font-medium text-[#1E1614] inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                >
+                  <RotateCcw className="w-3.5 h-3.5 text-[#9E1B24]" />
+                  <span>Restore Default Heritage Emblem</span>
+                </button>
+              )}
+            </div>
+
+            {data.brand.logoFileName && (
+              <p className="text-xs text-[#1E1614] bg-[#F3EBE0]/70 border border-[#C59B27]/30 px-3 py-2">
+                Active file:{' '}
+                <span className="font-medium">{data.brand.logoFileName}</span>
+              </p>
+            )}
+            {logoMeta && (
+              <p className="text-xs text-[#1E1614] font-medium flex items-center gap-1.5">
+                <Check className="w-3.5 h-3.5 text-[#9E1B24]" />
+                <span>{logoMeta}</span>
+              </p>
+            )}
+            {logoError && (
+              <p className="text-xs text-[#9E1B24] font-medium">{logoError}</p>
+            )}
+
+            {/* Concierge WhatsApp Floating Enquiry Settings (persisted to Supabase site_settings) */}
+            <form
+              onSubmit={handleSaveWhatsAppNumber}
+              className="pt-5 border-t border-[#C59B27]/30 space-y-3"
+            >
+              <div className="space-y-1">
+                <p className="text-[11px] uppercase tracking-[0.14em] text-[#9E1B24] font-medium inline-flex items-center gap-1.5">
+                  <MessageCircle className="w-3.5 h-3.5 text-[#C59B27]" />
+                  <span>Public Concierge WhatsApp Number</span>
+                </p>
+                <p className="text-xs text-[#5C4F47] leading-relaxed">
+                  Powers the floating WhatsApp enquiry button across all public
+                  pages (auto-hidden in Admin). Saved to{' '}
+                  <code className="text-[11px] text-[#1E1614]">site_settings</code>.
+                </p>
+              </div>
+              <div className="flex flex-col sm:flex-row gap-2">
+                <input
+                  type="text"
+                  value={effectiveWhatsappDraft}
+                  onChange={(e) => setWhatsappDraft(e.target.value)}
+                  placeholder="919811024800"
+                  aria-label="Concierge WhatsApp Number"
+                  className="flex-1 h-10 px-3 bg-[#FBF7F0] border border-[#C59B27]/45 text-xs text-[#1E1614] tabular-nums focus:outline-none focus:border-[#9E1B24]"
+                />
+                <button
+                  type="submit"
+                  className="h-10 px-4 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer shrink-0"
+                >
+                  <Save className="w-3.5 h-3.5 text-[#F3DF99]" />
+                  <span>Save Number</span>
+                </button>
+              </div>
+              <p className="text-[11px] text-[#5C4F47] tabular-nums">
+                Active target:{' '}
+                <span className="font-medium text-[#1E1614]">
+                  {normalizedWhatsappPreview
+                    ? `https://wa.me/${normalizedWhatsappPreview}`
+                    : `https://wa.me/${DEFAULT_CONCIERGE_WHATSAPP}`}
+                </span>
+              </p>
+            </form>
+          </div>
+
+          {/* Live Header & Footer Preview Surfaces */}
+          <div className="lg:col-span-7 space-y-5">
+            <div className="bg-[#FFFDF9] border border-[#C59B27]/35 p-6 space-y-4">
+              <p className="text-[11px] uppercase tracking-[0.14em] text-[#9E1B24] font-medium">
+                Live Sticky Ivory Header Preview
+              </p>
+              <div className="bg-[#FBF7F0] border border-[#C59B27]/35 px-5 py-4 flex items-center justify-between gap-4">
+                {data.brand.logoDataUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={data.brand.logoDataUrl}
+                    alt="Brand Logo Header Preview"
+                    className="h-14 w-auto max-w-[220px] object-contain"
+                  />
+                ) : (
+                  <div className="flex items-center gap-3">
+                    <div className="w-11 h-11 border border-[#C59B27] bg-[#FFFDF9] flex items-center justify-center font-serif text-lg text-[#9E1B24]">
+                      WD
+                    </div>
+                    <div>
+                      <p className="font-serif text-xl text-[#1E1614] leading-none">
+                        The Wedding Dreams
+                      </p>
+                      <p className="text-[10px] tracking-[0.1em] text-[#5C4F47] mt-1">
+                        A complete event solution
+                      </p>
+                    </div>
+                  </div>
+                )}
+                <div className="hidden sm:flex items-center gap-4 text-[11px] text-[#5C4F47]">
+                  <span>Home</span>
+                  <span>Venues</span>
+                  <span>Vendors</span>
+                  <span>Contact</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-[#FFFDF9] border border-[#C59B27]/35 p-6 space-y-4">
+              <p className="text-[11px] uppercase tracking-[0.14em] text-[#9E1B24] font-medium">
+                Live Champagne Footer Preview
+              </p>
+              <div className="bg-[#F3EBE0] border border-[#C59B27]/35 px-6 py-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                {data.brand.logoDataUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={data.brand.logoDataUrl}
+                    alt="Brand Logo Footer Preview"
+                    className="h-16 w-auto max-w-[240px] object-contain"
+                  />
+                ) : (
+                  <div>
+                    <p className="font-serif text-2xl text-[#1E1614]">
+                      The Wedding Dreams
+                    </p>
+                    <p className="text-xs text-[#5C4F47] mt-0.5">
+                      A complete event solution · New Delhi · Udaipur · Jaipur
+                    </p>
+                  </div>
+                )}
+                <span className="text-xs text-[#5C4F47]">
+                  © 2026 The Wedding Dreams
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 2. HERO CAROUSEL MANAGER */}
+      {section === 'hero' && (
+        <div className="space-y-5">
+          <div className="bg-[#FFFDF9] border border-[#C59B27]/35 p-5 space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <div className="flex items-center gap-2.5 flex-wrap">
+                  <h3 className="font-serif text-2xl text-[#1E1614]">
+                    Homepage Hero Carousel Slides
+                  </h3>
+                  <span
+                    className={`px-2.5 py-0.5 text-[11px] font-medium border tabular-nums ${
+                      heroAtLimit
+                        ? 'border-[#9E1B24]/50 bg-[#9E1B24]/10 text-[#9E1B24]'
+                        : 'border-[#C59B27]/50 bg-[#F3EBE0] text-[#1E1614]'
+                    }`}
+                  >
+                    {data.siteContent.heroSlides.length} /{' '}
+                    {CMS_LIMITS.HERO_SLIDES} Slides Used
+                  </span>
+                </div>
+                <p className="text-xs text-[#5C4F47] mt-0.5">
+                  Edit headlines, location notes, poster imagery, or background
+                  MP4 video streams.
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={heroAtLimit}
+                onClick={openCreateHero}
+                className="px-4 py-2.5 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 disabled:opacity-45 disabled:cursor-not-allowed"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Add New Slide</span>
+              </button>
+            </div>
+            {heroAtLimit && (
+              <div className="flex items-center gap-2 px-3.5 py-2 bg-[#F3EBE0] border border-[#C59B27]/45 text-xs text-[#1E1614]">
+                <AlertCircle className="w-4 h-4 text-[#9E1B24] shrink-0" />
+                <span>
+                  Maximum {CMS_LIMITS.HERO_SLIDES} Hero Carousel slides reached
+                  to preserve fast loading and homepage balance. Please edit or
+                  remove an existing slide before adding a new one.
+                </span>
+              </div>
+            )}
+          </div>
+
+          {isFetchingCloud ? (
+            <AdminCardGridSkeleton
+              count={3}
+              colsClass="grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5"
+              variant="media"
+              label="Loading hero carousel slides"
+            />
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+              {data.siteContent.heroSlides.map((slide) => (
+              <div
+                key={slide.id}
+                className="bg-[#FFFDF9] border border-[#C59B27]/35 overflow-hidden flex flex-col justify-between"
+              >
+                <div>
+                  <div className="relative aspect-[16/10] bg-[#F3EBE0] border-b border-[#C59B27]/25 overflow-hidden">
+                    {slide.videoUrl && !slide.videoUrl.startsWith('idb://') ? (
+                      <video
+                        key={slide.videoUrl}
+                        src={slide.videoUrl}
+                        poster={slide.posterUrl || undefined}
+                        autoPlay
+                        muted
+                        loop
+                        playsInline
+                        preload="auto"
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      /* eslint-disable-next-line @next/next/no-img-element */
+                      <img
+                        src={slide.posterUrl}
+                        alt={slide.category}
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover"
+                      />
+                    )}
+                    <span className="absolute top-3 left-3 px-2.5 py-1 bg-[#FBF7F0]/92 border border-[#C59B27]/45 text-[11px] font-medium text-[#1E1614] tabular-nums">
+                      Slide {slide.indexLabel}
+                    </span>
+                    {slide.videoUrl && (
+                      <span className="absolute bottom-3 left-3 px-2 py-0.5 bg-[#1E1614]/82 text-[#F3DF99] text-[10px] tabular-nums inline-flex items-center gap-1">
+                        <Film className="w-3 h-3" />
+                        <span>
+                          {slide.videoSizeBytes
+                            ? `${formatBytesHuman(slide.videoSizeBytes)}${
+                                slide.videoDurationSec
+                                  ? ` · ${Math.round(slide.videoDurationSec)}s`
+                                  : ''
+                              }`
+                            : 'HD Film Linked'}
+                        </span>
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="p-5 space-y-2">
+                    <p className="text-[11px] text-[#9E1B24] uppercase tracking-[0.1em] font-medium">
+                      {slide.locationNote}
+                    </p>
+                    <h4 className="font-serif text-2xl text-[#1E1614] leading-snug">
+                      {slide.category}
+                    </h4>
+                    <p className="text-xs text-[#5C4F47] line-clamp-2 leading-relaxed">
+                      {slide.subtitle}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="px-5 py-3.5 border-t border-[#C59B27]/25 bg-[#FBF7F0]/60 flex items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={() => openEditHero(slide)}
+                    className="inline-flex items-center gap-1.5 text-xs font-medium text-[#1E1614] hover:text-[#9E1B24] cursor-pointer"
+                  >
+                    <Pencil className="w-3.5 h-3.5" />
+                    <span>Edit Slide</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={data.siteContent.heroSlides.length <= 1}
+                    onClick={() => setPendingDeleteHero(slide)}
+                    className="inline-flex items-center gap-1 text-xs text-[#9E1B24] hover:text-[#1E1614] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>Delete</span>
+                  </button>
+                </div>
+              </div>
+            ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* 3. ARCHITECTURAL DECOR & SCENOGRAPHY MANAGER */}
+      {section === 'scenography' && (
+        <div className="space-y-5">
+          <div className="bg-[#FFFDF9] border border-[#C59B27]/35 p-5 space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <div className="flex items-center gap-2.5 flex-wrap">
+                  <h3 className="font-serif text-2xl text-[#1E1614]">
+                    Architectural Decor &amp; Scenography Gallery
+                  </h3>
+                  <span
+                    className={`px-2.5 py-0.5 text-[11px] font-medium border tabular-nums ${
+                      scenoAtLimit
+                        ? 'border-[#9E1B24]/50 bg-[#9E1B24]/10 text-[#9E1B24]'
+                        : 'border-[#C59B27]/50 bg-[#F3EBE0] text-[#1E1614]'
+                    }`}
+                  >
+                    {data.siteContent.scenographyItems.length} /{' '}
+                    {CMS_LIMITS.SCENOGRAPHY_ITEMS} Items Used
+                  </span>
+                </div>
+                <p className="text-xs text-[#5C4F47] mt-0.5">
+                  Curate the signature mandaps, floral ceilings, and dining
+                  installations featured on Home.
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={scenoAtLimit}
+                onClick={openCreateSceno}
+                className="px-4 py-2.5 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 disabled:opacity-45 disabled:cursor-not-allowed"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Add Decor Piece</span>
+              </button>
+            </div>
+            {scenoAtLimit && (
+              <div className="flex items-center gap-2 px-3.5 py-2 bg-[#F3EBE0] border border-[#C59B27]/45 text-xs text-[#1E1614]">
+                <AlertCircle className="w-4 h-4 text-[#9E1B24] shrink-0" />
+                <span>
+                  Maximum {CMS_LIMITS.SCENOGRAPHY_ITEMS} Decor &amp; Scenography
+                  items reached to protect editorial grid rhythm. Edit or delete
+                  an existing installation to add a new one.
+                </span>
+              </div>
+            )}
+          </div>
+
+          {isFetchingCloud ? (
+            <AdminCardGridSkeleton
+              count={4}
+              colsClass="grid-cols-1 md:grid-cols-2 gap-5"
+              variant="media"
+              label="Loading scenography installations"
+            />
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              {data.siteContent.scenographyItems.map((item) => (
+              <div
+                key={item.id}
+                className="bg-[#FFFDF9] border border-[#C59B27]/35 overflow-hidden flex flex-col justify-between"
+              >
+                <div>
+                  <div className="relative aspect-[16/10] bg-[#F3EBE0] border-b border-[#C59B27]/25 overflow-hidden">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={item.imageUrl}
+                      alt={item.title}
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover"
+                    />
+                    <span className="absolute top-3 left-3 px-2.5 py-1 bg-[#FBF7F0]/92 border border-[#C59B27]/45 text-[11px] font-medium text-[#1E1614] tabular-nums">
+                      {item.index} · {item.discipline}
+                    </span>
+                    {item.mediaGallery &&
+                      item.mediaGallery.some((m) => m.type === 'video') && (
+                        <span className="absolute bottom-3 right-3 px-2 py-0.5 bg-[#9E1B24] text-[#FFFDF9] text-[10px] font-medium inline-flex items-center gap-1">
+                          <Film className="w-3 h-3" />
+                          <span>Video</span>
+                        </span>
+                      )}
+                  </div>
+
+                  <div className="p-5 space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <h4 className="font-serif text-2xl text-[#1E1614]">
+                        {item.title}
+                      </h4>
+                      <span className="text-[11px] text-[#9E1B24] shrink-0">
+                        {item.region}
+                      </span>
+                    </div>
+                    <p className="text-xs text-[#5C4F47] leading-relaxed">
+                      {item.summary}
+                    </p>
+                    <p className="text-[11px] text-[#5C4F47]/90">
+                      <span className="font-medium text-[#1E1614]">
+                        Materials:
+                      </span>{' '}
+                      {item.materials.join(' · ')}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="px-5 py-3.5 border-t border-[#C59B27]/25 bg-[#FBF7F0]/60 flex items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={() => openEditSceno(item)}
+                    className="inline-flex items-center gap-1.5 text-xs font-medium text-[#1E1614] hover:text-[#9E1B24] cursor-pointer"
+                  >
+                    <Pencil className="w-3.5 h-3.5" />
+                    <span>Edit Installation</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={data.siteContent.scenographyItems.length <= 1}
+                    onClick={() => setPendingDeleteSceno(item)}
+                    className="inline-flex items-center gap-1 text-xs text-[#9E1B24] hover:text-[#1E1614] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>Delete</span>
+                  </button>
+                </div>
+              </div>
+            ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* 4. FOUNDER & TEAM MANAGER (MAX 4 MEMBERS) */}
+      {section === 'founder' && (
+        <div className="space-y-6">
+          {/* Leadership Roster Manager (Strict Max 4 Members) */}
+          <div className="bg-[#FFFDF9] border border-[#C59B27]/35 p-6 space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#C59B27]/25">
+              <div>
+                <div className="flex items-center gap-2.5 flex-wrap">
+                  <h3 className="font-serif text-2xl sm:text-3xl text-[#1E1614]">
+                    Founder &amp; Core Team Roster
+                  </h3>
+                  <span
+                    className={`px-2.5 py-0.5 text-[11px] font-medium border tabular-nums ${
+                      teamAtLimit
+                        ? 'border-[#9E1B24]/50 bg-[#9E1B24]/10 text-[#9E1B24]'
+                        : 'border-[#C59B27]/50 bg-[#F3EBE0] text-[#1E1614]'
+                    }`}
+                  >
+                    {teamMembers.length} / {CMS_LIMITS.TEAM_MEMBERS} Members
+                    Used
+                  </span>
+                </div>
+                <p className="text-xs text-[#5C4F47] mt-0.5">
+                  Manage up to 4 studio leaders (Founder Spotlight + up to 3
+                  core directors) displayed live on the Home page.
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={teamAtLimit}
+                onClick={openCreateTeam}
+                className="px-4 py-2.5 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 disabled:opacity-45 disabled:cursor-not-allowed"
+              >
+                <Plus className="w-3.5 h-3.5 text-[#F3DF99]" />
+                <span>Add Team Member</span>
+              </button>
+            </div>
+
+            {teamAtLimit && (
+              <div className="flex items-center gap-2 px-3.5 py-2 bg-[#F3EBE0] border border-[#C59B27]/45 text-xs text-[#1E1614]">
+                <AlertCircle className="w-4 h-4 text-[#9E1B24] shrink-0" />
+                <span>
+                  Maximum {CMS_LIMITS.TEAM_MEMBERS} team members reached (1
+                  Founder + 3 Core Leaders). Edit or remove a profile to add
+                  someone new.
+                </span>
+              </div>
+            )}
+
+            {isFetchingCloud ? (
+              <AdminCardGridSkeleton
+                count={4}
+                colsClass="grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5"
+                variant="team"
+                label="Loading founder and team roster"
+              />
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
+                {teamMembers.map((member) => (
+                <article
+                  key={member.id}
+                  className="bg-[#FBF7F0] border border-[#C59B27]/35 overflow-hidden flex flex-col justify-between"
+                >
+                  <div>
+                    <div className="relative aspect-[4/4.2] bg-[#F3EBE0] border-b border-[#C59B27]/25 overflow-hidden">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={member.photoUrl}
+                        alt={member.name}
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover object-top"
+                      />
+                      {member.isFounder && (
+                        <span className="absolute top-2.5 left-2.5 px-2 py-0.5 bg-[#9E1B24] text-[#FFFDF9] text-[10px] font-medium inline-flex items-center gap-1">
+                          <Award className="w-3 h-3 text-[#F3DF99]" />
+                          <span>Founder</span>
+                        </span>
+                      )}
+                    </div>
+                    <div className="p-4 space-y-1.5">
+                      <p className="text-[10px] uppercase tracking-[0.1em] text-[#9E1B24] font-medium">
+                        {member.role}
+                      </p>
+                      <h4 className="font-serif text-xl text-[#1E1614] leading-snug">
+                        {member.name}
+                      </h4>
+                      <p className="text-xs text-[#5C4F47] line-clamp-3 leading-relaxed">
+                        {member.description}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="px-4 py-3 border-t border-[#C59B27]/25 bg-[#FFFDF9] flex items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() => openEditTeam(member)}
+                      className="inline-flex items-center gap-1.5 text-xs font-medium text-[#1E1614] hover:text-[#9E1B24] cursor-pointer"
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                      <span>Edit</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={teamMembers.length <= 1}
+                      onClick={() => setPendingDeleteTeam(member)}
+                      className="inline-flex items-center gap-1 text-xs text-[#9E1B24] hover:text-[#1E1614] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Remove</span>
+                    </button>
+                  </div>
+                </article>
+              ))}
+              </div>
+            )}
+          </div>
+
+          <form
+            onSubmit={handleSaveFounder}
+            className="bg-[#FFFDF9] border border-[#C59B27]/35 p-6 sm:p-8 space-y-6"
+          >
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#C59B27]/25">
+              <div>
+                <h3 className="font-serif text-2xl sm:text-3xl text-[#1E1614]">
+                  Founder Editorial Story &amp; Studio Credentials
+                </h3>
+                <p className="text-xs text-[#5C4F47] mt-0.5">
+                  Bio paragraphs below directly feed the word-by-word scroll
+                  reveal in the About the Founder &amp; Team section.
+                </p>
+              </div>
+              <button
+                type="submit"
+                className="px-5 py-2.5 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] text-xs font-medium inline-flex items-center gap-2 transition-colors cursor-pointer shrink-0"
+              >
+                <Save className="w-3.5 h-3.5 text-[#F3DF99]" />
+                <span>Save Founder Story</span>
+              </button>
+            </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <div className="lg:col-span-4 space-y-4">
+              <ImagePickerField
+                label="Founder Portrait Photograph"
+                value={founderDraft.portraitUrl}
+                onChange={(url) =>
+                  setFounderDraft((prev) => ({ ...prev, portraitUrl: url }))
+                }
+                fallbackImage="/images/founder-portrait.jpg"
+                aspectClass="aspect-[3/4]"
+                helperText="Recommended vertical 3:4 editorial portrait (paste URL or upload up to 10 MB)."
+              />
+            </div>
+
+            <div className="lg:col-span-8 space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-medium text-[#1E1614] mb-1">
+                    Founder Full Name
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={founderDraft.name}
+                    onChange={(e) =>
+                      setFounderDraft((p) => ({ ...p, name: e.target.value }))
+                    }
+                    className="w-full h-10 px-3 bg-[#FBF7F0] border border-[#C59B27]/35 text-xs text-[#1E1614] focus:outline-none focus:border-[#9E1B24]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#1E1614] mb-1">
+                    Title / Credentials
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={founderDraft.role}
+                    onChange={(e) =>
+                      setFounderDraft((p) => ({ ...p, role: e.target.value }))
+                    }
+                    className="w-full h-10 px-3 bg-[#FBF7F0] border border-[#C59B27]/35 text-xs text-[#1E1614] focus:outline-none focus:border-[#9E1B24]"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-xs font-medium text-[#1E1614] mb-1">
+                    Section Kicker
+                  </label>
+                  <input
+                    type="text"
+                    value={founderDraft.kicker}
+                    onChange={(e) =>
+                      setFounderDraft((p) => ({ ...p, kicker: e.target.value }))
+                    }
+                    className="w-full h-10 px-3 bg-[#FBF7F0] border border-[#C59B27]/35 text-xs text-[#1E1614] focus:outline-none focus:border-[#9E1B24]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#1E1614] mb-1">
+                    Headline (Primary)
+                  </label>
+                  <input
+                    type="text"
+                    value={founderDraft.headlinePrimary}
+                    onChange={(e) =>
+                      setFounderDraft((p) => ({
+                        ...p,
+                        headlinePrimary: e.target.value,
+                      }))
+                    }
+                    className="w-full h-10 px-3 bg-[#FBF7F0] border border-[#C59B27]/35 text-xs text-[#1E1614] focus:outline-none focus:border-[#9E1B24]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#1E1614] mb-1">
+                    Headline (Italic Crimson)
+                  </label>
+                  <input
+                    type="text"
+                    value={founderDraft.headlineItalic}
+                    onChange={(e) =>
+                      setFounderDraft((p) => ({
+                        ...p,
+                        headlineItalic: e.target.value,
+                      }))
+                    }
+                    className="w-full h-10 px-3 bg-[#FBF7F0] border border-[#C59B27]/35 text-xs text-[#1E1614] focus:outline-none focus:border-[#9E1B24]"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+                <div className="sm:col-span-1">
+                  <label className="block text-xs font-medium text-[#1E1614] mb-1">
+                    Weddings Stat
+                  </label>
+                  <input
+                    type="text"
+                    value={founderDraft.statWeddings}
+                    onChange={(e) =>
+                      setFounderDraft((p) => ({
+                        ...p,
+                        statWeddings: e.target.value,
+                      }))
+                    }
+                    className="w-full h-10 px-3 bg-[#FBF7F0] border border-[#C59B27]/35 text-xs text-[#1E1614] tabular-nums focus:outline-none focus:border-[#9E1B24]"
+                  />
+                </div>
+                <div className="sm:col-span-1">
+                  <label className="block text-xs font-medium text-[#1E1614] mb-1">
+                    Destinations Stat
+                  </label>
+                  <input
+                    type="text"
+                    value={founderDraft.statDestinations}
+                    onChange={(e) =>
+                      setFounderDraft((p) => ({
+                        ...p,
+                        statDestinations: e.target.value,
+                      }))
+                    }
+                    className="w-full h-10 px-3 bg-[#FBF7F0] border border-[#C59B27]/35 text-xs text-[#1E1614] tabular-nums focus:outline-none focus:border-[#9E1B24]"
+                  />
+                </div>
+                <div className="sm:col-span-1">
+                  <label className="block text-xs font-medium text-[#1E1614] mb-1">
+                    Legacy Years
+                  </label>
+                  <input
+                    type="text"
+                    value={founderDraft.statYears}
+                    onChange={(e) =>
+                      setFounderDraft((p) => ({
+                        ...p,
+                        statYears: e.target.value,
+                      }))
+                    }
+                    className="w-full h-10 px-3 bg-[#FBF7F0] border border-[#C59B27]/35 text-xs text-[#1E1614] tabular-nums focus:outline-none focus:border-[#9E1B24]"
+                  />
+                </div>
+                <div className="sm:col-span-1">
+                  <label className="block text-xs font-medium text-[#1E1614] mb-1">
+                    Studio Regions
+                  </label>
+                  <input
+                    type="text"
+                    value={founderDraft.regionsLabel}
+                    onChange={(e) =>
+                      setFounderDraft((p) => ({
+                        ...p,
+                        regionsLabel: e.target.value,
+                      }))
+                    }
+                    className="w-full h-10 px-3 bg-[#FBF7F0] border border-[#C59B27]/35 text-xs text-[#1E1614] focus:outline-none focus:border-[#9E1B24]"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-[#1E1614] mb-1">
+                  Founder Bio Paragraphs (Separate paragraphs with a blank line)
+                </label>
+                <textarea
+                  rows={8}
+                  value={founderDraft.bioText}
+                  onChange={(e) =>
+                    setFounderDraft((p) => ({ ...p, bioText: e.target.value }))
+                  }
+                  className="w-full p-3.5 bg-[#FBF7F0] border border-[#C59B27]/35 text-xs sm:text-sm text-[#1E1614] leading-relaxed focus:outline-none focus:border-[#9E1B24]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-[#1E1614] mb-1">
+                  Signature Footnote / Partner Guarantee
+                </label>
+                <input
+                  type="text"
+                  value={founderDraft.partnerNote}
+                  onChange={(e) =>
+                    setFounderDraft((p) => ({
+                      ...p,
+                      partnerNote: e.target.value,
+                    }))
+                  }
+                  className="w-full h-10 px-3 bg-[#FBF7F0] border border-[#C59B27]/35 text-xs text-[#1E1614] focus:outline-none focus:border-[#9E1B24]"
+                />
+              </div>
+            </div>
+          </div>
+        </form>
+        </div>
+      )}
+
+      {/* Hero Slide Create/Edit Slide-Over Drawer */}
+      <AnimatePresence>
+        {heroDrawerOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setHeroDrawerOpen(false)}
+            className="fixed inset-0 z-[65] bg-[#1E1614]/45 backdrop-blur-sm flex justify-end"
+          >
+            <motion.aside
+              initial={{ x: '100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '100%' }}
+              transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-xl h-full bg-[#FFFDF9] border-l border-[#C59B27]/45 overflow-y-auto p-6 sm:p-8 flex flex-col justify-between gap-6"
+            >
+              <form
+                id="hero-slide-form"
+                onSubmit={handleSaveHero}
+                className="space-y-5"
+              >
+                <div className="flex items-start justify-between pb-4 border-b border-[#C59B27]/25">
+                  <div>
+                    <p className="text-[11px] uppercase tracking-[0.14em] text-[#9E1B24]">
+                      Hero Carousel CMS
+                    </p>
+                    <h3 className="font-serif text-3xl text-[#1E1614]">
+                      {editingHeroId ? 'Edit Hero Slide' : 'Add New Hero Slide'}
+                    </h3>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setHeroDrawerOpen(false)}
+                    className="p-1.5 text-[#5C4F47] hover:text-[#1E1614] cursor-pointer"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-[#1E1614] mb-1">
+                    Slide Headline *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={heroForm.category}
+                    onChange={(e) =>
+                      setHeroForm((p) => ({ ...p, category: e.target.value }))
+                    }
+                    placeholder="e.g., Royal Palace & Destination Weddings"
+                    className="w-full h-10 px-3 bg-[#FBF7F0] border border-[#C59B27]/35 text-xs text-[#1E1614] focus:outline-none focus:border-[#9E1B24]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-[#1E1614] mb-1">
+                    Editorial Subtitle
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={heroForm.subtitle}
+                    onChange={(e) =>
+                      setHeroForm((p) => ({ ...p, subtitle: e.target.value }))
+                    }
+                    placeholder="Describe the wedding experience in one luminous sentence..."
+                    className="w-full p-3 bg-[#FBF7F0] border border-[#C59B27]/35 text-xs text-[#1E1614] focus:outline-none focus:border-[#9E1B24]"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-medium text-[#1E1614] mb-1">
+                      Location Caption
+                    </label>
+                    <input
+                      type="text"
+                      value={heroForm.locationNote}
+                      onChange={(e) =>
+                        setHeroForm((p) => ({
+                          ...p,
+                          locationNote: e.target.value,
+                        }))
+                      }
+                      className="w-full h-10 px-3 bg-[#FBF7F0] border border-[#C59B27]/35 text-xs text-[#1E1614] focus:outline-none focus:border-[#9E1B24]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-[#1E1614] mb-1">
+                      Linked Celebration Theme
+                    </label>
+                    <select
+                      value={heroForm.defaultTheme}
+                      onChange={(e) =>
+                        setHeroForm((p) => ({
+                          ...p,
+                          defaultTheme: e.target.value,
+                        }))
+                      }
+                      className="w-full h-10 px-3 bg-[#FBF7F0] border border-[#C59B27]/35 text-xs text-[#1E1614] focus:outline-none focus:border-[#9E1B24]"
+                    >
+                      {CELEBRATION_THEMES.map((theme) => (
+                        <option key={theme} value={theme}>
+                          {theme}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <ImagePickerField
+                  label="Hero Poster / Background Image *"
+                  value={heroForm.posterUrl}
+                  onChange={(url) =>
+                    setHeroForm((p) => ({ ...p, posterUrl: url }))
+                  }
+                  fallbackImage="/images/hero-destination-palace.jpg"
+                  storageFolder="images/hero"
+                />
+
+                <VideoUploadField
+                  label="Hero Background Film (Up to 500 MB)"
+                  videoUrl={heroForm.videoUrl}
+                  posterUrl={heroForm.posterUrl}
+                  videoSizeBytes={heroForm.videoSizeBytes}
+                  videoDurationSec={heroForm.videoDurationSec}
+                  videoFileName={heroForm.videoFileName}
+                  videoPublicId={heroForm.videoPublicId}
+                  onChange={(next) =>
+                    setHeroForm((p) => ({
+                      ...p,
+                      videoUrl: next.videoUrl,
+                      videoSizeBytes: next.videoSizeBytes,
+                      videoDurationSec: next.videoDurationSec,
+                      videoFileName: next.videoFileName,
+                      videoPublicId: next.videoPublicId,
+                    }))
+                  }
+                  onNotify={onNotify}
+                />
+              </form>
+
+              <div className="pt-4 border-t border-[#C59B27]/25 flex items-center justify-end gap-3">
+                <button
+                  type="button"
+                  onClick={() => setHeroDrawerOpen(false)}
+                  className="px-4 py-2.5 border border-[#C59B27]/40 bg-[#FBF7F0] text-xs font-medium text-[#1E1614] cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  form="hero-slide-form"
+                  className="px-5 py-2.5 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] text-xs font-medium cursor-pointer"
+                >
+                  {editingHeroId ? 'Save Slide Changes' : 'Publish Hero Slide'}
+                </button>
+              </div>
+            </motion.aside>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Scenography Create/Edit Slide-Over Drawer */}
+      <AnimatePresence>
+        {scenoDrawerOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setScenoDrawerOpen(false)}
+            className="fixed inset-0 z-[65] bg-[#1E1614]/45 backdrop-blur-sm flex justify-end"
+          >
+            <motion.aside
+              initial={{ x: '100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '100%' }}
+              transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-xl h-full bg-[#FFFDF9] border-l border-[#C59B27]/45 overflow-y-auto p-6 sm:p-8 flex flex-col justify-between gap-6"
+            >
+              <form
+                id="sceno-form"
+                onSubmit={handleSaveSceno}
+                className="space-y-5"
+              >
+                <div className="flex items-start justify-between pb-4 border-b border-[#C59B27]/25">
+                  <div>
+                    <p className="text-[11px] uppercase tracking-[0.14em] text-[#9E1B24]">
+                      Architectural Scenography CMS
+                    </p>
+                    <h3 className="font-serif text-3xl text-[#1E1614]">
+                      {editingScenoId
+                        ? 'Edit Decor Installation'
+                        : 'Add New Decor Piece'}
+                    </h3>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setScenoDrawerOpen(false)}
+                    className="p-1.5 text-[#5C4F47] hover:text-[#1E1614] cursor-pointer"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-[#1E1614] mb-1">
+                    Installation Title *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={scenoForm.title}
+                    onChange={(e) =>
+                      setScenoForm((p) => ({ ...p, title: e.target.value }))
+                    }
+                    placeholder="e.g., Floating Lotus Pavilion"
+                    className="w-full h-10 px-3 bg-[#FBF7F0] border border-[#C59B27]/35 text-xs text-[#1E1614] focus:outline-none focus:border-[#9E1B24]"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-medium text-[#1E1614] mb-1">
+                      Design Discipline
+                    </label>
+                    <input
+                      type="text"
+                      value={scenoForm.discipline}
+                      onChange={(e) =>
+                        setScenoForm((p) => ({
+                          ...p,
+                          discipline: e.target.value,
+                        }))
+                      }
+                      className="w-full h-10 px-3 bg-[#FBF7F0] border border-[#C59B27]/35 text-xs text-[#1E1614] focus:outline-none focus:border-[#9E1B24]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-[#1E1614] mb-1">
+                      Region / Cities
+                    </label>
+                    <input
+                      type="text"
+                      value={scenoForm.region}
+                      onChange={(e) =>
+                        setScenoForm((p) => ({ ...p, region: e.target.value }))
+                      }
+                      className="w-full h-10 px-3 bg-[#FBF7F0] border border-[#C59B27]/35 text-xs text-[#1E1614] focus:outline-none focus:border-[#9E1B24]"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-[#1E1614] mb-1">
+                    Suggested Theme
+                  </label>
+                  <select
+                    value={scenoForm.themeSuggestion}
+                    onChange={(e) =>
+                      setScenoForm((p) => ({
+                        ...p,
+                        themeSuggestion: e.target.value,
+                      }))
+                    }
+                    className="w-full h-10 px-3 bg-[#FBF7F0] border border-[#C59B27]/35 text-xs text-[#1E1614] focus:outline-none focus:border-[#9E1B24]"
+                  >
+                    {CELEBRATION_THEMES.map((t) => (
+                      <option key={t} value={t}>
+                        {t}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-[#1E1614] mb-1">
+                    Editorial Description
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={scenoForm.summary}
+                    onChange={(e) =>
+                      setScenoForm((p) => ({ ...p, summary: e.target.value }))
+                    }
+                    className="w-full p-3 bg-[#FBF7F0] border border-[#C59B27]/35 text-xs text-[#1E1614] focus:outline-none focus:border-[#9E1B24]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-[#1E1614] mb-1">
+                    Production &amp; Engineering Note
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={scenoForm.engineeringNote}
+                    onChange={(e) =>
+                      setScenoForm((p) => ({
+                        ...p,
+                        engineeringNote: e.target.value,
+                      }))
+                    }
+                    className="w-full p-3 bg-[#FBF7F0] border border-[#C59B27]/35 text-xs text-[#1E1614] focus:outline-none focus:border-[#9E1B24]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-[#1E1614] mb-1">
+                    Signature Materials (Comma separated)
+                  </label>
+                  <input
+                    type="text"
+                    value={scenoForm.materialsText}
+                    onChange={(e) =>
+                      setScenoForm((p) => ({
+                        ...p,
+                        materialsText: e.target.value,
+                      }))
+                    }
+                    className="w-full h-10 px-3 bg-[#FBF7F0] border border-[#C59B27]/35 text-xs text-[#1E1614] focus:outline-none focus:border-[#9E1B24]"
+                  />
+                </div>
+
+                <ImagePickerField
+                  label="Installation Cover Photography *"
+                  value={scenoForm.imageUrl}
+                  onChange={(url) =>
+                    setScenoForm((p) => ({ ...p, imageUrl: url }))
+                  }
+                  fallbackImage="/images/scenography-mandap.jpg"
+                />
+
+                <MediaGalleryManager
+                  label="Scenography Photo & Video Gallery"
+                  items={scenoForm.mediaGallery}
+                  onChange={(next) =>
+                    setScenoForm((p) => ({ ...p, mediaGallery: next }))
+                  }
+                  fallbackPoster={
+                    scenoForm.imageUrl || '/images/scenography-mandap.jpg'
+                  }
+                  onNotify={onNotify}
+                />
+              </form>
+
+              <div className="pt-4 border-t border-[#C59B27]/25 flex items-center justify-end gap-3">
+                <button
+                  type="button"
+                  onClick={() => setScenoDrawerOpen(false)}
+                  className="px-4 py-2.5 border border-[#C59B27]/40 bg-[#FBF7F0] text-xs font-medium text-[#1E1614] cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  form="sceno-form"
+                  className="px-5 py-2.5 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] text-xs font-medium cursor-pointer"
+                >
+                  {editingScenoId ? 'Save Decor Changes' : 'Publish Decor Piece'}
+                </button>
+              </div>
+            </motion.aside>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Confirmation Dialogs */}
+      <ConfirmDialog
+        open={confirmResetLogo}
+        title="Restore Default Emblem?"
+        description="This removes your uploaded custom logo and reverts the sticky header and footer to the classic WD gold monogram."
+        confirmLabel="Restore Emblem"
+        onCancel={() => setConfirmResetLogo(false)}
+        onConfirm={() => {
+          updateBrandLogo(null, null);
+          setLogoMeta(null);
+          setConfirmResetLogo(false);
+          onNotify('Restored default heritage monogram in header and footer.');
+        }}
+      />
+
+      <ConfirmDialog
+        open={Boolean(pendingDeleteHero)}
+        title="Delete Hero Slide?"
+        description={`Remove "${pendingDeleteHero?.category ?? ''}" from the live homepage carousel?`}
+        confirmLabel="Delete Slide"
+        onCancel={() => setPendingDeleteHero(null)}
+        onConfirm={() => {
+          if (pendingDeleteHero) {
+            deleteHeroSlide(pendingDeleteHero.id);
+            onNotify(`Deleted hero slide "${pendingDeleteHero.category}".`);
+          }
+          setPendingDeleteHero(null);
+        }}
+      />
+
+      {/* Team Member Create/Edit Slide-Over Drawer */}
+      <AnimatePresence>
+        {teamDrawerOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setTeamDrawerOpen(false)}
+            className="fixed inset-0 z-[65] bg-[#1E1614]/45 backdrop-blur-sm flex justify-end"
+          >
+            <motion.aside
+              initial={{ x: '100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '100%' }}
+              transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-xl h-full bg-[#FFFDF9] border-l border-[#C59B27]/45 overflow-y-auto p-6 sm:p-8 flex flex-col justify-between gap-6"
+            >
+              <form
+                id="team-member-form"
+                onSubmit={handleSaveTeamMember}
+                className="space-y-5"
+              >
+                <div className="flex items-start justify-between pb-4 border-b border-[#C59B27]/25">
+                  <div>
+                    <p className="text-[11px] uppercase tracking-[0.14em] text-[#9E1B24]">
+                      Founder &amp; Team CMS (Max {CMS_LIMITS.TEAM_MEMBERS})
+                    </p>
+                    <h3 className="font-serif text-3xl text-[#1E1614]">
+                      {editingTeamId
+                        ? 'Edit Team Member'
+                        : 'Add Studio Leader'}
+                    </h3>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setTeamDrawerOpen(false)}
+                    className="p-1.5 text-[#5C4F47] hover:text-[#1E1614] cursor-pointer"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
+
+                <ImagePickerField
+                  label="Portrait Photograph *"
+                  value={teamForm.photoUrl}
+                  onChange={(url) =>
+                    setTeamForm((p) => ({ ...p, photoUrl: url }))
+                  }
+                  fallbackImage="/images/team-creative-director.jpg"
+                  aspectClass="aspect-[3/4]"
+                  storageFolder="images/team"
+                  helperText="Vertical portrait recommended (uploads to Supabase Storage with local fallback)."
+                />
+
+                <div>
+                  <label className="block text-xs font-medium text-[#1E1614] mb-1">
+                    Full Name *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={teamForm.name}
+                    onChange={(e) =>
+                      setTeamForm((p) => ({ ...p, name: e.target.value }))
+                    }
+                    placeholder="e.g., Nandini Deshmukh"
+                    className="w-full h-10 px-3 bg-[#FBF7F0] border border-[#C59B27]/35 text-xs text-[#1E1614] focus:outline-none focus:border-[#9E1B24]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-[#1E1614] mb-1">
+                    Role / Designation *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={teamForm.role}
+                    onChange={(e) =>
+                      setTeamForm((p) => ({ ...p, role: e.target.value }))
+                    }
+                    placeholder="e.g., Director of Floral & Spatial Scenography"
+                    className="w-full h-10 px-3 bg-[#FBF7F0] border border-[#C59B27]/35 text-xs text-[#1E1614] focus:outline-none focus:border-[#9E1B24]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-[#1E1614] mb-1">
+                    Editorial Description *
+                  </label>
+                  <textarea
+                    rows={4}
+                    required
+                    value={teamForm.description}
+                    onChange={(e) =>
+                      setTeamForm((p) => ({
+                        ...p,
+                        description: e.target.value,
+                      }))
+                    }
+                    placeholder="Summarize their creative leadership, wedding specialties, and studio contribution..."
+                    className="w-full p-3 bg-[#FBF7F0] border border-[#C59B27]/35 text-xs text-[#1E1614] leading-relaxed focus:outline-none focus:border-[#9E1B24]"
+                  />
+                </div>
+
+                <label className="flex items-start gap-2.5 p-3.5 bg-[#FBF7F0] border border-[#C59B27]/35 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={teamForm.isFounder}
+                    onChange={(e) =>
+                      setTeamForm((p) => ({
+                        ...p,
+                        isFounder: e.target.checked,
+                      }))
+                    }
+                    className="mt-0.5 w-4 h-4 accent-[#9E1B24] cursor-pointer"
+                  />
+                  <span className="text-xs text-[#1E1614]">
+                    <span className="font-medium block">
+                      Feature as Primary Founder Spotlight
+                    </span>
+                    <span className="text-[11px] text-[#5C4F47]">
+                      Syncs this member&apos;s portrait, name, and role to the
+                      sticky Founder Spotlight on Home.
+                    </span>
+                  </span>
+                </label>
+              </form>
+
+              <div className="pt-4 border-t border-[#C59B27]/25 flex items-center justify-end gap-3">
+                <button
+                  type="button"
+                  onClick={() => setTeamDrawerOpen(false)}
+                  className="px-4 py-2.5 border border-[#C59B27]/40 bg-[#FBF7F0] text-xs font-medium text-[#1E1614] cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  form="team-member-form"
+                  className="px-5 py-2.5 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] text-xs font-medium cursor-pointer"
+                >
+                  {editingTeamId ? 'Save Member Profile' : 'Add to Team'}
+                </button>
+              </div>
+            </motion.aside>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <ConfirmDialog
+        open={Boolean(pendingDeleteSceno)}
+        title="Delete Decor Installation?"
+        description={`Remove "${pendingDeleteSceno?.title ?? ''}" from the Architectural Scenography section?`}
+        confirmLabel="Delete Installation"
+        onCancel={() => setPendingDeleteSceno(null)}
+        onConfirm={() => {
+          if (pendingDeleteSceno) {
+            deleteScenographyItem(pendingDeleteSceno.id);
+            onNotify(`Removed "${pendingDeleteSceno.title}" from Scenography.`);
+          }
+          setPendingDeleteSceno(null);
+        }}
+      />
+
+      <ConfirmDialog
+        open={Boolean(pendingDeleteTeam)}
+        title="Remove Team Member?"
+        description={`Remove "${pendingDeleteTeam?.name ?? ''}" from the About the Founder & Team section on Home?`}
+        confirmLabel="Remove Member"
+        onCancel={() => setPendingDeleteTeam(null)}
+        onConfirm={() => {
+          if (pendingDeleteTeam) {
+            deleteTeamMember(pendingDeleteTeam.id);
+            onNotify(`Removed "${pendingDeleteTeam.name}" from the team.`);
+          }
+          setPendingDeleteTeam(null);
+        }}
+      />
+    </div>
+  );
+}
