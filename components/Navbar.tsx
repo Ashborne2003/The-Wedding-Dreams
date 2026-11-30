@@ -175,13 +175,13 @@ export function Navbar() {
             : 'bg-gradient-to-b from-[#1E1614]/52 via-[#1E1614]/18 to-transparent border-b border-transparent py-3.5'
         }`}
       >
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-5 xl:px-10 flex items-center justify-between gap-2.5 lg:gap-3 xl:gap-5">
+        <div className="w-full px-6 lg:px-10 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2.5 lg:gap-3 xl:gap-5">
           {/* Left: Large Prominent Clickable Brand Logo */}
           <button
             type="button"
             onClick={() => handleNavClick('home')}
             aria-label="The Wedding Dreams Home"
-            className="text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C59B27] transition-opacity duration-300 hover:opacity-90 cursor-pointer shrink-0 min-w-0 rounded-xl"
+            className="justify-self-start text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C59B27] transition-opacity duration-300 hover:opacity-90 cursor-pointer shrink-0 min-w-0 rounded-xl"
           >
             <BrandLogoMark tone={isIvoryBar ? 'light' : 'hero'} />
           </button>
@@ -189,7 +189,7 @@ export function Navbar() {
           {/* Center: Editorial Navigation Links */}
           <nav
             aria-label="Primary Navigation"
-            className="hidden lg:flex items-center gap-2.5 xl:gap-5"
+            className="hidden lg:flex items-center justify-self-center gap-2.5 xl:gap-5"
           >
             {NAV_ITEMS.map((item) => {
               const isActive = activeView === item.view;
@@ -223,51 +223,55 @@ export function Navbar() {
 
           </nav>
 
-          {/* Right: Global Predictive Search + Magnetic Plan Your Wedding CTA Pill */}
-          <div className="hidden lg:flex items-center gap-2.5 xl:gap-3 shrink-0">
-            <GlobalPredictiveSearch
-              tone={isIvoryBar ? 'light' : 'hero'}
-              variant="header"
-            />
-            <MagneticButton
-              type="button"
-              onClick={() => {
-                setMobileMenuOpen(false);
-                startInquiry();
-              }}
-              className="group inline-flex items-center gap-1.5 xl:gap-2 pl-3.5 pr-3 xl:pl-4 xl:pr-3.5 py-2 xl:py-2.5 rounded-full bg-[#9E1B24] hover:bg-[#82151D] border border-[#C59B27]/50 text-[#FFFDF9] text-[12px] xl:text-[13px] font-medium tracking-[0.025em] transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C59B27]"
-            >
-              <span>Plan Your Wedding</span>
-              <span className="relative flex items-center justify-center w-4 h-4 xl:w-5 xl:h-5">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#F3DF99] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-0 group-hover:opacity-0" />
-                <ArrowRight
-                  className="w-3.5 h-3.5 text-[#FFFDF9] absolute opacity-0 -translate-x-2 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:opacity-100 group-hover:translate-x-0"
-                  strokeWidth={2}
-                />
-              </span>
-            </MagneticButton>
-          </div>
+          <div className="justify-self-end flex items-center">
+            {/* Right: Global Predictive Search + Magnetic Plan Your Wedding CTA Pill */}
+            <div className="hidden lg:flex items-center gap-2.5 xl:gap-3 shrink-0">
+              <GlobalPredictiveSearch
+                tone={isIvoryBar ? 'light' : 'hero'}
+                variant="header"
+              />
+              <MagneticButton
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  startInquiry();
+                }}
+                className="group inline-flex items-center gap-1.5 xl:gap-2 pl-3.5 pr-3 xl:pl-4 xl:pr-3.5 py-2 xl:py-2.5 rounded-full bg-[#9E1B24] hover:bg-[#82151D] border border-[#C59B27]/50 text-[#FFFDF9] text-[12px] xl:text-[13px] font-medium tracking-[0.025em] transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C59B27]"
+              >
+                <span>Plan Your Wedding</span>
+                <span className="relative flex items-center justify-center w-4 h-4 xl:w-5 xl:h-5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#F3DF99] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-0 group-hover:opacity-0" />
+                  <ArrowRight
+                    className="w-3.5 h-3.5 text-[#FFFDF9] absolute opacity-0 -translate-x-2 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:opacity-100 group-hover:translate-x-0"
+                    strokeWidth={2}
+                  />
+                </span>
+              </MagneticButton>
+            </div>
 
-          {/* Mobile / Tablet Drawer Trigger (44px+ tap target) */}
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen((prev) => !prev)}
-            aria-expanded={mobileMenuOpen}
-            aria-label={
-              mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'
-            }
-            className={`lg:hidden inline-flex items-center justify-center w-11 h-11 min-w-[44px] min-h-[44px] border transition-colors cursor-pointer shrink-0 rounded-xl ${
-              isIvoryBar
-                ? 'border-[#C59B27]/45 bg-[#FFFDF9]/80 text-[#1E1614] hover:border-[#9E1B24]'
-                : 'border-[#FFFDF9]/55 bg-[#1E1614]/30 backdrop-blur-xs text-[#FFFDF9] hover:border-[#F3DF99]'
-            }`}
-          >
-            {mobileMenuOpen ? (
-              <X className="w-5 h-5" strokeWidth={1.6} />
-            ) : (
-              <Menu className="w-5 h-5" strokeWidth={1.6} />
-            )}
-          </button>
+            {/* Mobile / Tablet Drawer Trigger (44px+ tap target) */}
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              aria-expanded={mobileMenuOpen}
+              aria-label={
+                mobileMenuOpen
+                  ? 'Close navigation menu'
+                  : 'Open navigation menu'
+              }
+              className={`lg:hidden inline-flex items-center justify-center w-11 h-11 min-w-[44px] min-h-[44px] border transition-colors cursor-pointer shrink-0 rounded-xl ${
+                isIvoryBar
+                  ? 'border-[#C59B27]/45 bg-[#FFFDF9]/80 text-[#1E1614] hover:border-[#9E1B24]'
+                  : 'border-[#FFFDF9]/55 bg-[#1E1614]/30 backdrop-blur-xs text-[#FFFDF9] hover:border-[#F3DF99]'
+              }`}
+            >
+              {mobileMenuOpen ? (
+                <X className="w-5 h-5" strokeWidth={1.6} />
+              ) : (
+                <Menu className="w-5 h-5" strokeWidth={1.6} />
+              )}
+            </button>
+          </div>
         </div>
       </header>
 

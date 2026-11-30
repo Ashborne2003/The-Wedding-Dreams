@@ -4,12 +4,8 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import {
   ArrowRight,
-  ChevronLeft,
-  ChevronRight,
   Compass,
   Handshake,
-  Volume2,
-  VolumeX,
 } from 'lucide-react';
 import { useTWDData } from '@/context/TWDDataContext';
 import {
@@ -190,7 +186,7 @@ export function HeroCarousel() {
   const slides = data.siteContent.heroSlides;
   const [activeSlide, setActiveSlide] = useState(0);
   const [slideEpoch, setSlideEpoch] = useState(0);
-  const [isMuted, setIsMuted] = useState(true);
+  const isMuted = true;
 
   // Interactive Shortlist Bar State
   const [selectedLocation, setSelectedLocation] = useState('');
@@ -208,16 +204,6 @@ export function HeroCarousel() {
   const activeSlideHasVideo = Boolean(currentSlideVideoUrl);
 
   const handleAdvanceNext = useCallback(() => {
-    setActiveSlide((prev) => (prev + 1) % slideCount);
-    setSlideEpoch((e) => e + 1);
-  }, [slideCount]);
-
-  const handlePrev = useCallback(() => {
-    setActiveSlide((prev) => (prev - 1 + slideCount) % slideCount);
-    setSlideEpoch((e) => e + 1);
-  }, [slideCount]);
-
-  const handleNext = useCallback(() => {
     setActiveSlide((prev) => (prev + 1) % slideCount);
     setSlideEpoch((e) => e + 1);
   }, [slideCount]);
@@ -411,47 +397,9 @@ export function HeroCarousel() {
             </div>
           </div>
 
-          {/* Right-Aligned Slide Controls, Mute/Unmute & Progress Indicators */}
+          {/* Right-Aligned Slide Progress Indicators */}
           <div className="lg:col-span-4 flex flex-row lg:flex-col items-center lg:items-end justify-between lg:justify-end gap-5">
-            <div className="flex items-center gap-2.5">
-              {activeSlideHasVideo && (
-                <button
-                  type="button"
-                  onClick={() => setIsMuted((prev) => !prev)}
-                  aria-label={isMuted ? 'Unmute hero film' : 'Mute hero film'}
-                  title={isMuted ? 'Unmute film audio' : 'Mute film audio'}
-                  className="h-11 px-3.5 flex items-center justify-center gap-2 border border-[#FFFDF9]/50 bg-[#FFFDF9]/18 backdrop-blur-md text-[#FFFDF9] hover:bg-[#FFFDF9]/90 hover:text-[#1E1614] hover:border-[#C59B27] transition-all duration-300 cursor-pointer text-xs rounded-xl"
-                >
-                  {isMuted ? (
-                    <VolumeX className="w-4 h-4" strokeWidth={1.7} />
-                  ) : (
-                    <Volume2 className="w-4 h-4" strokeWidth={1.7} />
-                  )}
-                  <span className="hidden sm:inline">
-                    {isMuted ? 'Muted' : 'Sound On'}
-                  </span>
-                </button>
-              )}
-
-              <button
-                type="button"
-                onClick={handlePrev}
-                aria-label="Previous hero slide"
-                className="w-11 h-11 flex items-center justify-center border border-[#FFFDF9]/50 bg-[#FFFDF9]/18 backdrop-blur-md text-[#FFFDF9] hover:bg-[#FFFDF9]/90 hover:text-[#1E1614] hover:border-[#C59B27] transition-all duration-300 cursor-pointer rounded-xl"
-              >
-                <ChevronLeft className="w-4 h-4" strokeWidth={1.7} />
-              </button>
-              <button
-                type="button"
-                onClick={handleNext}
-                aria-label="Next hero slide"
-                className="w-11 h-11 flex items-center justify-center border border-[#FFFDF9]/50 bg-[#FFFDF9]/18 backdrop-blur-md text-[#FFFDF9] hover:bg-[#FFFDF9]/90 hover:text-[#1E1614] hover:border-[#C59B27] transition-all duration-300 cursor-pointer rounded-xl"
-              >
-                <ChevronRight className="w-4 h-4" strokeWidth={1.7} />
-              </button>
-            </div>
-
-            <div className="flex items-center gap-3">
+            <div className="ml-auto flex items-center gap-3 lg:ml-0">
               {slides.map((slide, idx) => {
                 const isActive = idx === safeActiveIndex;
                 return (

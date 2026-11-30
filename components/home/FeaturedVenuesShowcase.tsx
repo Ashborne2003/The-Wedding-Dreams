@@ -1,11 +1,10 @@
 'use client';
 
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useReducedMotion } from 'motion/react';
 import {
   ArrowRight,
   ArrowUpRight,
-  ChevronLeft,
-  ChevronRight,
   Flower2,
   Heart,
   MapPin,
@@ -27,15 +26,85 @@ export function FeaturedVenuesShowcase() {
     toggleVenueShortlist,
   } = useTWDData();
   const isFetchingVenues = cloudStatus.connectionState === 'syncing';
+  const prefersReducedMotion = useReducedMotion();
+
+  const sectionRef = useRef<HTMLElement>(null);
+  const viewportRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
-  const dragStartRef = useRef<{ x: number; scrollLeft: number } | null>(null);
-  const draggedRef = useRef(false);
+  const progressBarRef = useRef<HTMLDivElement>(null);
 
   const featuredVenues = useMemo(() => {
     const featured = data.venues.filter((v) => v.featured);
     const pool = featured.length >= 8 ? featured : data.venues;
     return pool.slice(0, 10);
   }, [data.venues]);
+
+  const updateNativeProgress = useCallback(() => {
+    const viewport = viewportRef.current;
+    const progressBar = progressBarRef.current;
+    if (!viewport || !progressBar) return;
+
+    const maxScroll = viewport.scrollWidth - viewport.clientWidth;
+    const progress =
+      maxScroll > 0 ? Math.max(0, Math.min(1, viewport.scrollLeft / maxScroll)) : 0;
+    progressBar.style.transform = `scaleX(${progress})`;
+  }, []);
+
+  useEffect(() => {
+    if (prefersReducedMotion) return;
+
+    let rafId: number | null = null;
+    const trackElement = trackRef.current;
+
+    const updateHorizontalPosition = () => {
+      rafId = null;
+      const section = sectionRef.current;
+      const viewport = viewportRef.current;
+      const track = trackElement;
+      if (!section || !viewport || !track) return;
+
+      if (window.innerWidth < 768) {
+        track.style.transform = '';
+        updateNativeProgress();
+        return;
+      }
+
+      const scrollableDistance = section.offsetHeight - window.innerHeight;
+      if (scrollableDistance <= 0) return;
+
+      const progress = Math.max(
+        0,
+        Math.min(
+          1,
+          -section.getBoundingClientRect().top / scrollableDistance
+        )
+      );
+      const maxTranslate = Math.max(
+        0,
+        track.scrollWidth - viewport.clientWidth
+      );
+      track.style.transform = `translate3d(${-progress * maxTranslate}px, 0, 0)`;
+      if (progressBarRef.current) {
+        progressBarRef.current.style.transform = `scaleX(${progress})`;
+      }
+    };
+
+    const scheduleUpdate = () => {
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(updateHorizontalPosition);
+    };
+
+    updateHorizontalPosition();
+    window.addEventListener('scroll', scheduleUpdate, { passive: true });
+    window.addEventListener('resize', scheduleUpdate, { passive: true });
+
+    return () => {
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', scheduleUpdate);
+      window.removeEventListener('resize', scheduleUpdate);
+      if (trackElement) trackElement.style.transform = '';
+    };
+  }, [prefersReducedMotion, featuredVenues.length, updateNativeProgress]);
 
   const handleInspectVenue = (venue: Venue) => {
     applyShortlistAndNavigate(
@@ -53,69 +122,6 @@ export function FeaturedVenuesShowcase() {
       'venues'
     );
   };
-
-  const scrollTrack = (direction: -1 | 1) => {
-    const track = trackRef.current;
-    if (!track) return;
-
-    track.scrollBy({
-      left: direction * Math.round(track.clientWidth * 0.8),
-      behavior: 'smooth',
-    });
-  };
-
-  const handleTrackMouseDown = (event: React.MouseEvent<HTMLDivElement>) => {
-    const target = event.target as HTMLElement;
-    if (
-      event.button !== 0 ||
-      target.closest('button, a, input, select, textarea')
-    ) {
-      return;
-    }
-
-    dragStartRef.current = {
-      x: event.clientX,
-      scrollLeft: event.currentTarget.scrollLeft,
-    };
-    draggedRef.current = false;
-    event.currentTarget.style.scrollBehavior = 'auto';
-    event.preventDefault();
-  };
-
-  useEffect(() => {
-    const handleMouseMove = (event: MouseEvent) => {
-      const dragStart = dragStartRef.current;
-      const track = trackRef.current;
-      if (!dragStart || !track) return;
-
-      const deltaX = event.clientX - dragStart.x;
-      if (Math.abs(deltaX) > 4) draggedRef.current = true;
-      if (draggedRef.current) {
-        event.preventDefault();
-        track.scrollLeft = dragStart.scrollLeft - deltaX;
-      }
-    };
-
-    const handleMouseUp = () => {
-      dragStartRef.current = null;
-      if (trackRef.current) trackRef.current.style.scrollBehavior = '';
-      if (draggedRef.current) {
-        window.requestAnimationFrame(() => {
-          draggedRef.current = false;
-        });
-      }
-    };
-
-    window.addEventListener('mousemove', handleMouseMove);
-    window.addEventListener('mouseup', handleMouseUp);
-    window.addEventListener('blur', handleMouseUp);
-    return () => {
-      window.removeEventListener('mousemove', handleMouseMove);
-      window.removeEventListener('mouseup', handleMouseUp);
-      window.removeEventListener('blur', handleMouseUp);
-      dragStartRef.current = null;
-    };
-  }, []);
 
   const renderCard = (venue: Venue, idx: number) => {
     const isShortlisted = data.shortlistedVenueIds.includes(venue.id);
@@ -226,12 +232,21 @@ export function FeaturedVenuesShowcase() {
 
   return (
     <section
+      ref={sectionRef}
       aria-labelledby="featured-venues-heading"
-      className="relative bg-[#FBF7F0] text-[#1E1614] border-t border-[#C59B27]/30 py-20 lg:py-28"
+      className={`relative bg-[#FBF7F0] text-[#1E1614] border-t border-[#C59B27]/30 ${
+        prefersReducedMotion ? 'py-20 lg:py-28' : 'py-20 md:py-0 md:h-[260vh]'
+      }`}
     >
-      <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12">
+      <div
+        className={
+          prefersReducedMotion
+            ? 'max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12'
+            : 'md:sticky md:top-0 md:h-screen md:overflow-hidden flex flex-col justify-center'
+        }
+      >
         {/* Header Bar */}
-        <div className="w-full max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 mb-8 md:mb-10">
+        <div className="relative w-full max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 mb-8 md:mb-10">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
             <div className="space-y-3 max-w-2xl">
               <div className="flex items-center gap-2 text-xs tracking-[0.16em] text-[#9E1B24] font-medium">
@@ -254,28 +269,6 @@ export function FeaturedVenuesShowcase() {
             </div>
 
             <div className="flex items-center gap-4">
-              <p className="hidden xl:block text-xs text-[#5C4F47] max-w-xs leading-relaxed">
-                Scroll gently to glide through our signature Indian destination
-                palaces, heritage farmhouses, and luxury ballrooms.
-              </p>
-              <button
-                type="button"
-                onClick={() => scrollTrack(-1)}
-                aria-label="Scroll featured venues left"
-                aria-controls="featured-venues-track"
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#C59B27]/55 bg-[#FBF7F0] text-[#1E1614] transition-colors hover:border-[#9E1B24] hover:bg-[#F3EBE0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C59B27]"
-              >
-                <ChevronLeft className="h-4 w-4" strokeWidth={1.8} />
-              </button>
-              <button
-                type="button"
-                onClick={() => scrollTrack(1)}
-                aria-label="Scroll featured venues right"
-                aria-controls="featured-venues-track"
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#C59B27]/55 bg-[#FBF7F0] text-[#1E1614] transition-colors hover:border-[#9E1B24] hover:bg-[#F3EBE0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C59B27]"
-              >
-                <ChevronRight className="h-4 w-4" strokeWidth={1.8} />
-              </button>
               <MagneticButton
                 type="button"
                 onClick={() => navigateTo('venues')}
@@ -286,30 +279,38 @@ export function FeaturedVenuesShowcase() {
               </MagneticButton>
             </div>
           </div>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute left-5 right-5 sm:left-8 sm:right-8 lg:left-12 lg:right-12 -bottom-4 md:-bottom-5 h-[2px] overflow-hidden bg-[#C59B27]/25"
+          >
+            <div
+              ref={progressBarRef}
+              className="h-full w-full origin-left scale-x-0 bg-[#C59B27] will-change-transform"
+            />
+          </div>
         </div>
 
-        {/* Native horizontal venue track */}
+        {/* Sticky vertical-to-horizontal venue track */}
         <div
-          ref={trackRef}
-          id="featured-venues-track"
+          ref={viewportRef}
           tabIndex={0}
           role="region"
           aria-label="Featured venues gallery"
-          onMouseDown={handleTrackMouseDown}
-          onClickCapture={(event) => {
-            if (draggedRef.current) {
-              event.preventDefault();
-              event.stopPropagation();
-              draggedRef.current = false;
-            }
-          }}
-          className="-mx-5 flex w-auto items-stretch gap-5 overflow-x-auto snap-x snap-mandatory scroll-smooth motion-reduce:scroll-auto px-5 pb-4 no-scrollbar will-change-transform cursor-grab active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C59B27] sm:-mx-8 sm:gap-7 sm:px-8 lg:-mx-12 lg:px-12"
+          onScroll={updateNativeProgress}
+          className={`w-full overflow-x-auto no-scrollbar snap-x snap-mandatory scroll-smooth motion-reduce:scroll-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C59B27] ${
+            prefersReducedMotion ? 'pb-4' : 'md:overflow-hidden md:snap-none'
+          }`}
         >
-          {isFetchingVenues ? (
-            <FeaturedVenueTrackSkeleton count={4} mobile={false} />
-          ) : (
-            featuredVenues.map((venue, idx) => renderCard(venue, idx))
-          )}
+          <div
+            ref={trackRef}
+            className="flex w-max items-stretch gap-5 px-5 pb-4 will-change-transform transform-gpu sm:gap-7 sm:px-8 md:pb-0 lg:pl-[max(3rem,calc((100vw-1440px)/2+3rem))] lg:pr-16"
+          >
+            {isFetchingVenues ? (
+              <FeaturedVenueTrackSkeleton count={4} mobile={false} />
+            ) : (
+              featuredVenues.map((venue, idx) => renderCard(venue, idx))
+            )}
+          </div>
         </div>
       </div>
       <style jsx>{`
