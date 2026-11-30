@@ -25,7 +25,7 @@ export function Footer() {
     useTWDData();
 
   return (
-    <footer className="relative overflow-hidden bg-[#F3EBE0] text-[#1E1614] border-t border-[#C59B27]/35">
+    <footer className="relative overflow-hidden bg-[#FBF7F0] text-[#1E1614] border-t border-[#C59B27]/35">
       {/* Wide Rising Bottom-Center Bougainvillea Garland (flower-3) */}
       <AmbientFloralVideo
         src={FLORAL_VIDEOS.flower3}
@@ -39,7 +39,7 @@ export function Footer() {
             <button
               type="button"
               onClick={() => navigateTo('home')}
-              className="text-left cursor-pointer focus-visible:outline-none"
+              className="text-left cursor-pointer focus-visible:outline-none rounded-xl"
             >
               <BrandLogoMark compact tone="light" showTagline={false} />
             </button>
@@ -63,7 +63,7 @@ export function Footer() {
                 <button
                   type="button"
                   onClick={() => navigateTo('home')}
-                  className="hover:text-[#9E1B24] transition-colors cursor-pointer"
+                  className="hover:text-[#9E1B24] transition-colors cursor-pointer rounded-xl"
                 >
                   Home
                 </button>
@@ -72,7 +72,7 @@ export function Footer() {
                 <button
                   type="button"
                   onClick={() => navigateTo('venues')}
-                  className="hover:text-[#9E1B24] transition-colors cursor-pointer"
+                  className="hover:text-[#9E1B24] transition-colors cursor-pointer rounded-xl"
                 >
                   Curated Venues ({data.venues.length})
                 </button>
@@ -81,7 +81,7 @@ export function Footer() {
                 <button
                   type="button"
                   onClick={() => navigateTo('vendors')}
-                  className="hover:text-[#9E1B24] transition-colors cursor-pointer"
+                  className="hover:text-[#9E1B24] transition-colors cursor-pointer rounded-xl"
                 >
                   Master Artisans ({data.vendors.length})
                 </button>
@@ -90,7 +90,7 @@ export function Footer() {
                 <button
                   type="button"
                   onClick={() => navigateTo('real-wedding')}
-                  className="hover:text-[#9E1B24] transition-colors cursor-pointer"
+                  className="hover:text-[#9E1B24] transition-colors cursor-pointer rounded-xl"
                 >
                   Real Weddings
                 </button>
@@ -99,7 +99,7 @@ export function Footer() {
                 <button
                   type="button"
                   onClick={() => navigateTo('partner')}
-                  className="hover:text-[#9E1B24] transition-colors cursor-pointer"
+                  className="hover:text-[#9E1B24] transition-colors cursor-pointer rounded-xl"
                 >
                   Become a Partner
                 </button>
@@ -108,7 +108,7 @@ export function Footer() {
                 <button
                   type="button"
                   onClick={() => navigateTo('careers')}
-                  className="hover:text-[#9E1B24] transition-colors cursor-pointer"
+                  className="hover:text-[#9E1B24] transition-colors cursor-pointer rounded-xl"
                 >
                   Careers
                 </button>
@@ -117,7 +117,7 @@ export function Footer() {
                 <button
                   type="button"
                   onClick={() => navigateTo('contact')}
-                  className="hover:text-[#9E1B24] transition-colors cursor-pointer"
+                  className="hover:text-[#9E1B24] transition-colors cursor-pointer rounded-xl"
                 >
                   Contact Us
                 </button>
@@ -136,7 +136,7 @@ export function Footer() {
                   key={loc}
                   type="button"
                   onClick={() => applyShortlistAndNavigate({ location: loc })}
-                  className="text-left hover:text-[#9E1B24] transition-colors truncate cursor-pointer"
+                  className="text-left hover:text-[#9E1B24] transition-colors truncate cursor-pointer rounded-xl"
                 >
                   {loc}
                 </button>
@@ -178,7 +178,7 @@ export function Footer() {
               <button
                 type="button"
                 onClick={() => startInquiry()}
-                className="inline-flex items-center gap-2 text-sm font-medium text-[#9E1B24] hover:text-[#1E1614] border-b border-[#C59B27]/60 pb-1 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-2 text-sm font-medium text-[#9E1B24] hover:text-[#1E1614] border-b border-[#C59B27]/60 pb-1 transition-colors cursor-pointer rounded-xl"
               >
                 <span>Schedule a Private Consultation</span>
                 <ArrowUpRight className="w-4 h-4" />

@@ -102,7 +102,7 @@ export function ArchitecturalScenography() {
                     type="button"
                     onClick={() => setSelectedItem(item)}
                     aria-label={`Inspect ${item.title}`}
-                    className="absolute top-4 right-4 z-20 inline-flex items-center justify-center w-9 h-9 border border-[#FFFDF9]/65 bg-[#FFFDF9]/85 backdrop-blur-xs text-[#1E1614] group-hover:border-[#9E1B24] group-hover:bg-[#9E1B24] group-hover:text-[#FFFDF9] transition-all duration-300 cursor-pointer"
+                    className="absolute top-4 right-4 z-20 inline-flex items-center justify-center w-9 h-9 border border-[#FFFDF9]/65 bg-[#FFFDF9]/85 backdrop-blur-xs text-[#1E1614] group-hover:border-[#9E1B24] group-hover:bg-[#9E1B24] group-hover:text-[#FFFDF9] transition-all duration-300 cursor-pointer rounded-xl"
                   >
                     <ArrowUpRight className="w-4 h-4" strokeWidth={1.6} />
                   </button>
@@ -112,7 +112,7 @@ export function ArchitecturalScenography() {
                 <button
                   type="button"
                   onClick={() => setSelectedItem(item)}
-                  className="w-full text-left pt-5 pb-2 px-2 space-y-2.5 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C59B27]"
+                  className="w-full text-left pt-5 pb-2 px-2 space-y-2.5 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C59B27] rounded-xl"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                     <span className="tracking-[0.12em] text-[#9E1B24] font-medium tabular-nums">
@@ -157,7 +157,7 @@ export function ArchitecturalScenography() {
                 type="button"
                 onClick={() => setSelectedItem(null)}
                 aria-label="Close scenography dossier"
-                className="absolute top-4 right-4 z-20 w-10 h-10 flex items-center justify-center bg-[#FFFDF9]/90 border border-[#C59B27]/45 text-[#1E1614] hover:border-[#9E1B24] hover:text-[#9E1B24] transition-colors cursor-pointer"
+                className="absolute top-4 right-4 z-20 w-10 h-10 flex items-center justify-center bg-[#FFFDF9]/90 border border-[#C59B27]/45 text-[#1E1614] hover:border-[#9E1B24] hover:text-[#9E1B24] transition-colors cursor-pointer rounded-xl"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -216,7 +216,7 @@ export function ArchitecturalScenography() {
                           theme,
                         });
                       }}
-                      className="px-5 py-2.5 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] text-xs font-medium tracking-wide transition-colors cursor-pointer whitespace-nowrap"
+                      className="px-5 py-2.5 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] text-xs font-medium tracking-wide transition-colors cursor-pointer whitespace-nowrap rounded-xl"
                     >
                       Commission This Style
                     </button>

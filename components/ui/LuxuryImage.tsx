@@ -11,6 +11,7 @@ interface LuxuryImageProps {
   className?: string;
   sizes?: string;
   priority?: boolean;
+  loading?: 'lazy' | 'eager';
   fallbackTitle?: string;
 }
 
@@ -31,6 +32,7 @@ export function LuxuryImage({
   className = 'object-cover',
   sizes = '(max-width: 768px) 100vw, 50vw',
   priority = false,
+  loading,
   fallbackTitle,
 }: LuxuryImageProps) {
   const { resolvedUrl, isLoading } = useMediaUrl(src);
@@ -65,6 +67,7 @@ export function LuxuryImage({
       <img
         src={resolvedUrl}
         alt={alt}
+        loading={loading}
         referrerPolicy="no-referrer"
         onError={() => setFailedSrc(resolvedUrl)}
         className={`absolute inset-0 w-full h-full ${className}`}
@@ -79,6 +82,7 @@ export function LuxuryImage({
       fill
       sizes={sizes}
       priority={priority}
+      loading={loading ?? (priority ? 'eager' : 'lazy')}
       referrerPolicy="no-referrer"
       onError={() => setFailedSrc(resolvedUrl)}
       className={className}

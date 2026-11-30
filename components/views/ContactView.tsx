@@ -4,7 +4,6 @@ import React, { useState } from 'react';
 import {
   ArrowRight,
   CheckCircle2,
-  ChevronDown,
   Flower2,
   Mail,
   MapPin,
@@ -17,6 +16,7 @@ import {
   LOCATIONS,
 } from '@/lib/twd-types';
 import { MagneticButton } from '@/components/ui/MagneticButton';
+import { CustomSelect } from '@/components/ui/CustomSelect';
 
 const BUDGET_TIERS = [
   '₹25L – ₹50L',
@@ -116,7 +116,7 @@ export function ContactView() {
       <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 py-12 lg:py-20">
         <div className="grid grid-cols-1 lg:grid-cols-12 border border-[#C59B27]/35 overflow-hidden bg-[#FFFDF9]">
           {/* Left Column: Soft Champagne Silk Concierge Dossier */}
-          <div className="lg:col-span-5 bg-[#F3EBE0] text-[#1E1614] p-8 sm:p-12 flex flex-col justify-between space-y-12 border-b lg:border-b-0 lg:border-r border-[#C59B27]/30">
+          <div className="lg:col-span-5 bg-[#F3EBE0] text-[#1E1614] p-8 sm:p-12 flex flex-col justify-between space-y-12 border-b lg:border-b-0 lg:border-r border-[#C59B27]/30 rounded-2xl">
             <div className="space-y-6">
               <div className="flex items-center gap-2 text-xs tracking-[0.16em] text-[#9E1B24] font-medium">
                 <Flower2 className="w-3.5 h-3.5 text-[#D97B86]" />
@@ -189,7 +189,7 @@ export function ContactView() {
                   logged into our private studio CRM. Our lead concierge will
                   reach out shortly.
                 </p>
-                <div className="p-4 border border-[#C59B27]/40 bg-[#FBF7F0] text-xs space-y-1.5 text-[#5C4F47] tabular-nums">
+                <div className="p-4 border border-[#C59B27]/40 bg-[#FBF7F0] text-xs space-y-1.5 text-[#5C4F47] tabular-nums rounded-2xl">
                   <p>
                     <strong className="text-[#1E1614]">Reference:</strong>{' '}
                     {submittedLeadId}
@@ -208,7 +208,7 @@ export function ContactView() {
                   <button
                     type="button"
                     onClick={() => navigateTo('venues')}
-                    className="inline-flex items-center gap-2 px-5 py-3 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] text-xs font-medium tracking-wide transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-2 px-5 py-3 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] text-xs font-medium tracking-wide transition-colors cursor-pointer rounded-xl"
                   >
                     <span>Explore Curated Venues</span>
                     <ArrowRight className="w-4 h-4 text-[#F3DF99]" />
@@ -216,7 +216,7 @@ export function ContactView() {
                   <button
                     type="button"
                     onClick={handleResetForm}
-                    className="px-5 py-3 border border-[#C59B27]/45 text-xs text-[#1E1614] hover:border-[#9E1B24] cursor-pointer"
+                    className="px-5 py-3 border border-[#C59B27]/45 text-xs text-[#1E1614] hover:border-[#9E1B24] cursor-pointer rounded-xl"
                   >
                     Submit Another Inquiry
                   </button>
@@ -247,7 +247,7 @@ export function ContactView() {
                       value={coupleName}
                       onChange={(e) => setCoupleName(e.target.value)}
                       placeholder="e.g., Mira & Arjun Singhania"
-                      className="w-full h-11 px-3.5 bg-[#FBF7F0] border border-[#C59B27]/35 text-sm text-[#1E1614] focus:outline-none focus:border-[#9E1B24]"
+                      className="w-full h-11 px-3.5 bg-[#FBF7F0] border border-[#C59B27]/35 text-sm text-[#1E1614] focus:outline-none focus:border-[#9E1B24] rounded-xl"
                     />
                     {errors.coupleName && (
                       <p className="text-xs text-[#9E1B24] mt-1">
@@ -269,7 +269,7 @@ export function ContactView() {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="you@domain.com"
-                      className="w-full h-11 px-3.5 bg-[#FBF7F0] border border-[#C59B27]/35 text-sm text-[#1E1614] focus:outline-none focus:border-[#9E1B24]"
+                      className="w-full h-11 px-3.5 bg-[#FBF7F0] border border-[#C59B27]/35 text-sm text-[#1E1614] focus:outline-none focus:border-[#9E1B24] rounded-xl"
                     />
                     {errors.email && (
                       <p className="text-xs text-[#9E1B24] mt-1">
@@ -291,7 +291,7 @@ export function ContactView() {
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
                       placeholder="+91 98110 XXXXX"
-                      className="w-full h-11 px-3.5 bg-[#FBF7F0] border border-[#C59B27]/35 text-sm text-[#1E1614] tabular-nums focus:outline-none focus:border-[#9E1B24]"
+                      className="w-full h-11 px-3.5 bg-[#FBF7F0] border border-[#C59B27]/35 text-sm text-[#1E1614] tabular-nums focus:outline-none focus:border-[#9E1B24] rounded-xl"
                     />
                     {errors.phone && (
                       <p className="text-xs text-[#9E1B24] mt-1">
@@ -312,7 +312,7 @@ export function ContactView() {
                       type="date"
                       value={eventDate}
                       onChange={(e) => setEventDate(e.target.value)}
-                      className="w-full h-11 px-3.5 bg-[#FBF7F0] border border-[#C59B27]/35 text-sm text-[#1E1614] tabular-nums focus:outline-none focus:border-[#9E1B24]"
+                      className="w-full h-11 px-3.5 bg-[#FBF7F0] border border-[#C59B27]/35 text-sm text-[#1E1614] tabular-nums focus:outline-none focus:border-[#9E1B24] rounded-xl"
                     />
                     {errors.eventDate && (
                       <p className="text-xs text-[#9E1B24] mt-1">
@@ -328,19 +328,18 @@ export function ContactView() {
                     >
                       Preferred Destination
                     </label>
-                    <select
+                    <CustomSelect
                       id="contact-location"
                       value={location}
-                      onChange={(e) => setLocation(e.target.value)}
-                      className="w-full h-11 appearance-none pl-3.5 pr-9 bg-[#FBF7F0] border border-[#C59B27]/35 text-sm text-[#1E1614] focus:outline-none focus:border-[#9E1B24]"
+                      onValueChange={setLocation}
+                      className="h-11 border-[#C59B27]/35"
                     >
                       {LOCATIONS.map((loc) => (
                         <option key={loc} value={loc}>
                           {loc}
                         </option>
                       ))}
-                    </select>
-                    <ChevronDown className="w-4 h-4 text-[#C59B27] absolute right-3 bottom-3.5 pointer-events-none" />
+                    </CustomSelect>
                   </div>
 
                   <div className="relative">
@@ -350,19 +349,18 @@ export function ContactView() {
                     >
                       Estimated Guest Count
                     </label>
-                    <select
+                    <CustomSelect
                       id="contact-guests"
                       value={guestCount}
-                      onChange={(e) => setGuestCount(e.target.value)}
-                      className="w-full h-11 appearance-none pl-3.5 pr-9 bg-[#FBF7F0] border border-[#C59B27]/35 text-sm text-[#1E1614] focus:outline-none focus:border-[#9E1B24]"
+                      onValueChange={setGuestCount}
+                      className="h-11 border-[#C59B27]/35"
                     >
                       {GUEST_COUNT_OPTIONS.map((opt) => (
                         <option key={opt} value={opt}>
                           {opt} Guests
                         </option>
                       ))}
-                    </select>
-                    <ChevronDown className="w-4 h-4 text-[#C59B27] absolute right-3 bottom-3.5 pointer-events-none" />
+                    </CustomSelect>
                   </div>
 
                   <div className="relative">
@@ -372,19 +370,18 @@ export function ContactView() {
                     >
                       Celebration Aesthetic
                     </label>
-                    <select
+                    <CustomSelect
                       id="contact-theme"
                       value={theme}
-                      onChange={(e) => setTheme(e.target.value)}
-                      className="w-full h-11 appearance-none pl-3.5 pr-9 bg-[#FBF7F0] border border-[#C59B27]/35 text-sm text-[#1E1614] focus:outline-none focus:border-[#9E1B24]"
+                      onValueChange={setTheme}
+                      className="h-11 border-[#C59B27]/35"
                     >
                       {CELEBRATION_THEMES.map((t) => (
                         <option key={t} value={t}>
                           {t}
                         </option>
                       ))}
-                    </select>
-                    <ChevronDown className="w-4 h-4 text-[#C59B27] absolute right-3 bottom-3.5 pointer-events-none" />
+                    </CustomSelect>
                   </div>
 
                   <div className="relative">
@@ -394,19 +391,18 @@ export function ContactView() {
                     >
                       Estimated Production Budget
                     </label>
-                    <select
+                    <CustomSelect
                       id="contact-budget"
                       value={budgetRange}
-                      onChange={(e) => setBudgetRange(e.target.value)}
-                      className="w-full h-11 appearance-none pl-3.5 pr-9 bg-[#FBF7F0] border border-[#C59B27]/35 text-sm text-[#1E1614] focus:outline-none focus:border-[#9E1B24]"
+                      onValueChange={setBudgetRange}
+                      className="h-11 border-[#C59B27]/35"
                     >
                       {BUDGET_TIERS.map((tier) => (
                         <option key={tier} value={tier}>
                           {tier}
                         </option>
                       ))}
-                    </select>
-                    <ChevronDown className="w-4 h-4 text-[#C59B27] absolute right-3 bottom-3.5 pointer-events-none" />
+                    </CustomSelect>
                   </div>
                 </div>
 
@@ -422,7 +418,7 @@ export function ContactView() {
                     type="text"
                     value={interestedIn}
                     onChange={(e) => setInterestedIn(e.target.value)}
-                    className="w-full h-11 px-3.5 bg-[#FBF7F0] border border-[#C59B27]/35 text-sm text-[#1E1614] focus:outline-none focus:border-[#9E1B24]"
+                    className="w-full h-11 px-3.5 bg-[#FBF7F0] border border-[#C59B27]/35 text-sm text-[#1E1614] focus:outline-none focus:border-[#9E1B24] rounded-xl"
                   />
                 </div>
 
@@ -439,7 +435,7 @@ export function ContactView() {
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
                     placeholder="Share the number of functions (Mehendi, Sangeet, Pheras, Reception), hospitality needs, or design inspirations..."
-                    className="w-full p-3.5 bg-[#FBF7F0] border border-[#C59B27]/35 text-sm text-[#1E1614] focus:outline-none focus:border-[#9E1B24] resize-y"
+                    className="w-full p-3.5 bg-[#FBF7F0] border border-[#C59B27]/35 text-sm text-[#1E1614] focus:outline-none focus:border-[#9E1B24] resize-y rounded-xl"
                   />
                 </div>
 
@@ -449,7 +445,7 @@ export function ContactView() {
                   </span>
                   <MagneticButton
                     type="submit"
-                    className="group inline-flex items-center gap-2.5 px-7 py-3.5 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] text-sm font-medium tracking-wide transition-colors cursor-pointer"
+                    className="group inline-flex items-center gap-2.5 px-7 py-3.5 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] text-sm font-medium tracking-wide transition-colors cursor-pointer rounded-xl"
                   >
                     <span>Submit Private Inquiry</span>
                     <ArrowRight className="w-4 h-4 text-[#F3DF99] transition-transform group-hover:translate-x-1" />

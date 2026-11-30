@@ -5,7 +5,6 @@ import { motion, AnimatePresence } from 'motion/react';
 import {
   ArrowUpRight,
   Check,
-  ChevronDown,
   FileDown,
   Flower2,
   Heart,
@@ -31,6 +30,7 @@ import {
   SkeletonBar,
 } from '@/components/ui/LuxurySkeletons';
 import { exportVendorProposalPDF } from '@/lib/pdf-proposal';
+import { CustomSelect } from '@/components/ui/CustomSelect';
 
 function formatINR(amount: number): string {
   return `₹${amount.toLocaleString('en-IN')}`;
@@ -252,7 +252,7 @@ export function VendorsView() {
                   vendorSubCategory: '',
                 }))
               }
-              className={`px-3.5 py-2 text-xs tracking-wide border transition-colors cursor-pointer whitespace-nowrap tabular-nums ${
+              className={`px-3.5 py-2 text-xs tracking-wide border transition-colors cursor-pointer whitespace-nowrap tabular-nums rounded-xl ${
                 !filters.vendorCategory
                   ? 'border-[#9E1B24] bg-[#9E1B24] text-[#FFFDF9] font-medium'
                   : 'border-[#C59B27]/35 bg-[#FFFDF9] text-[#1E1614] hover:border-[#9E1B24]'
@@ -273,7 +273,7 @@ export function VendorsView() {
                       vendorSubCategory: '',
                     }))
                   }
-                  className={`px-3.5 py-2 text-xs tracking-wide border transition-colors cursor-pointer whitespace-nowrap ${
+                  className={`px-3.5 py-2 text-xs tracking-wide border transition-colors cursor-pointer whitespace-nowrap rounded-xl ${
                     isActive
                       ? 'border-[#9E1B24] bg-[#9E1B24] text-[#FFFDF9] font-medium'
                       : 'border-[#C59B27]/35 bg-[#FFFDF9] text-[#1E1614] hover:border-[#9E1B24]'
@@ -286,7 +286,7 @@ export function VendorsView() {
           </div>
 
           {/* Search + Sub-Category + Location + Shortlist Toolbar */}
-          <div className="mt-5 bg-[#FFFDF9] border border-[#C59B27]/35 p-4 space-y-4">
+          <div className="mt-5 bg-[#FFFDF9] border border-[#C59B27]/35 p-4 space-y-4 rounded-2xl">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3.5">
               {/* Search */}
               <div
@@ -307,23 +307,23 @@ export function VendorsView() {
                     }))
                   }
                   placeholder="Search decorator, drone cinema, pandit, dhol, bar setup..."
-                  className="w-full h-11 pl-10 pr-3.5 bg-[#FBF7F0] border border-[#C59B27]/30 text-sm text-[#1E1614] placeholder:text-[#5C4F47]/60 focus:outline-none focus:border-[#9E1B24]"
+                  className="w-full h-11 pl-10 pr-3.5 bg-[#FBF7F0] border border-[#C59B27]/30 text-sm text-[#1E1614] placeholder:text-[#5C4F47]/60 focus:outline-none focus:border-[#9E1B24] rounded-xl"
                 />
               </div>
 
               {/* Dynamic Sub-Category Dropdown (shown when a category is selected) */}
               {availableSubCategories.length > 0 && (
                 <div className="lg:col-span-3 relative">
-                  <select
+                  <CustomSelect
                     aria-label="Filter by Vendor Sub-Category"
                     value={filters.vendorSubCategory}
-                    onChange={(e) =>
+                    onValueChange={(value) =>
                       setFilters((prev) => ({
                         ...prev,
-                        vendorSubCategory: e.target.value,
+                        vendorSubCategory: value,
                       }))
                     }
-                    className="w-full h-11 appearance-none pl-3.5 pr-9 bg-[#FBF7F0] border border-[#C59B27]/30 text-sm text-[#1E1614] focus:outline-none focus:border-[#9E1B24] cursor-pointer truncate"
+                    className="h-11 border-[#C59B27]/30"
                   >
                     <option value="">All {filters.vendorCategory} Types</option>
                     {availableSubCategories.map((sub) => (
@@ -331,23 +331,22 @@ export function VendorsView() {
                         {sub}
                       </option>
                     ))}
-                  </select>
-                  <ChevronDown className="w-4 h-4 text-[#C59B27] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  </CustomSelect>
                 </div>
               )}
 
               {/* Location */}
               <div className="lg:col-span-4 relative">
-                <select
+                <CustomSelect
                   aria-label="Filter vendors by city"
                   value={filters.location}
-                  onChange={(e) =>
+                  onValueChange={(value) =>
                     setFilters((prev) => ({
                       ...prev,
-                      location: e.target.value,
+                      location: value,
                     }))
                   }
-                  className="w-full h-11 appearance-none pl-3.5 pr-9 bg-[#FBF7F0] border border-[#C59B27]/30 text-sm text-[#1E1614] focus:outline-none focus:border-[#9E1B24] cursor-pointer truncate"
+                  className="h-11 border-[#C59B27]/30"
                 >
                   <option value="">All 22 Locations</option>
                   {LOCATIONS.map((loc) => (
@@ -355,8 +354,7 @@ export function VendorsView() {
                       {loc}
                     </option>
                   ))}
-                </select>
-                <ChevronDown className="w-4 h-4 text-[#C59B27] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                </CustomSelect>
               </div>
             </div>
 
@@ -385,7 +383,7 @@ export function VendorsView() {
                       featuredOnly: !prev.featuredOnly,
                     }))
                   }
-                  className={`px-3 py-1.5 border transition-colors cursor-pointer whitespace-nowrap ${
+                  className={`px-3 py-1.5 border transition-colors cursor-pointer whitespace-nowrap rounded-xl ${
                     filters.featuredOnly
                       ? 'border-[#9E1B24] bg-[#9E1B24] text-[#FFFDF9]'
                       : 'border-[#C59B27]/35 text-[#5C4F47] hover:border-[#9E1B24] hover:text-[#1E1614]'
@@ -402,7 +400,7 @@ export function VendorsView() {
                       shortlistedOnly: !prev.shortlistedOnly,
                     }))
                   }
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 border transition-colors cursor-pointer whitespace-nowrap tabular-nums ${
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 border transition-colors cursor-pointer whitespace-nowrap tabular-nums rounded-xl ${
                     filters.shortlistedOnly
                       ? 'border-[#9E1B24] bg-[#9E1B24] text-[#FFFDF9]'
                       : 'border-[#C59B27]/35 text-[#5C4F47] hover:border-[#9E1B24] hover:text-[#1E1614]'
@@ -423,7 +421,7 @@ export function VendorsView() {
                 <button
                   type="button"
                   onClick={resetFilters}
-                  className="inline-flex items-center gap-1.5 text-[#9E1B24] hover:text-[#1E1614] font-medium transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 text-[#9E1B24] hover:text-[#1E1614] font-medium transition-colors cursor-pointer rounded-xl"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   <span>Clear Filters</span>
@@ -442,7 +440,7 @@ export function VendorsView() {
                     key={chip.key}
                     type="button"
                     onClick={chip.onRemove}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#F3EBE0] border border-[#C59B27]/45 text-xs text-[#1E1614] hover:border-[#9E1B24] hover:text-[#9E1B24] transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#F3EBE0] border border-[#C59B27]/45 text-xs text-[#1E1614] hover:border-[#9E1B24] hover:text-[#9E1B24] transition-colors cursor-pointer rounded-xl"
                   >
                     <span>{chip.label}</span>
                     <X className="w-3 h-3 shrink-0" />
@@ -459,7 +457,7 @@ export function VendorsView() {
         {isFetchingDirectory ? (
           <DirectoryCardSkeletonGrid count={6} variant="vendor" />
         ) : filteredVendors.length === 0 ? (
-          <div className="border border-[#C59B27]/35 bg-[#FFFDF9] p-12 text-center max-w-xl mx-auto space-y-4">
+          <div className="border border-[#C59B27]/35 bg-[#FFFDF9] p-12 text-center max-w-xl mx-auto space-y-4 rounded-2xl">
             <h2 className="font-serif text-3xl text-[#1E1614]">
               No artisans listed in this exact filter combination
             </h2>
@@ -471,7 +469,7 @@ export function VendorsView() {
             <button
               type="button"
               onClick={resetFilters}
-              className="px-5 py-2.5 bg-[#9E1B24] text-[#FFFDF9] text-xs font-medium cursor-pointer"
+              className="px-5 py-2.5 bg-[#9E1B24] text-[#FFFDF9] text-xs font-medium cursor-pointer rounded-xl"
             >
               Show All {data.vendors.length} Vendors
             </button>
@@ -485,7 +483,7 @@ export function VendorsView() {
               return (
                 <article
                   key={vendor.id}
-                  className="group bg-[#FFFDF9] border border-[#C59B27]/30 hover:border-[#9E1B24]/60 transition-colors duration-400 flex flex-col justify-between"
+                  className="group bg-[#FFFDF9] border border-[#C59B27]/30 hover:border-[#9E1B24]/60 transition-colors duration-400 flex flex-col justify-between rounded-2xl"
                 >
                   <div>
                     <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#F3EBE0]">
@@ -509,7 +507,7 @@ export function VendorsView() {
                             : `Save ${vendor.name} to shortlist`
                         }
                         aria-pressed={isShortlisted}
-                        className={`absolute top-3.5 right-3.5 z-20 w-9 h-9 flex items-center justify-center border transition-colors cursor-pointer ${
+                        className={`absolute top-3.5 right-3.5 z-20 w-9 h-9 flex items-center justify-center border transition-colors cursor-pointer rounded-xl ${
                           isShortlisted
                             ? 'bg-[#9E1B24] border-[#9E1B24] text-[#FFFDF9]'
                             : 'bg-[#FFFDF9]/90 border-[#C59B27]/45 text-[#1E1614] hover:border-[#9E1B24] hover:text-[#9E1B24]'
@@ -534,7 +532,7 @@ export function VendorsView() {
                     <button
                       type="button"
                       onClick={() => openVendorModal(vendor)}
-                      className="text-left block w-full p-6 space-y-2.5 cursor-pointer focus-visible:outline-none"
+                      className="text-left block w-full p-6 space-y-2.5 cursor-pointer focus-visible:outline-none rounded-xl"
                     >
                       <div className="flex items-center justify-between gap-2 text-xs text-[#5C4F47]">
                         <span className="inline-flex items-center gap-1 truncate">
@@ -574,7 +572,7 @@ export function VendorsView() {
                     <button
                       type="button"
                       onClick={() => openVendorModal(vendor)}
-                      className="inline-flex items-center gap-1.5 text-xs font-medium text-[#9E1B24] hover:text-[#1E1614] transition-colors cursor-pointer whitespace-nowrap"
+                      className="inline-flex items-center gap-1.5 text-xs font-medium text-[#9E1B24] hover:text-[#1E1614] transition-colors cursor-pointer whitespace-nowrap rounded-xl"
                     >
                       <span>Portfolio &amp; Enquire</span>
                       <ArrowUpRight className="w-3.5 h-3.5" />
@@ -610,7 +608,7 @@ export function VendorsView() {
                   type="button"
                   onClick={() => toggleVendorShortlist(activeVendor.id)}
                   aria-label="Shortlist vendor"
-                  className={`w-10 h-10 flex items-center justify-center border transition-colors cursor-pointer ${
+                  className={`w-10 h-10 flex items-center justify-center border transition-colors cursor-pointer rounded-xl ${
                     data.shortlistedVendorIds.includes(activeVendor.id)
                       ? 'bg-[#9E1B24] border-[#9E1B24] text-[#FFFDF9]'
                       : 'bg-[#FFFDF9]/90 border-[#C59B27]/45 text-[#1E1614] hover:text-[#9E1B24]'
@@ -628,7 +626,7 @@ export function VendorsView() {
                   type="button"
                   onClick={closeVendorModal}
                   aria-label="Close vendor portfolio"
-                  className="w-10 h-10 flex items-center justify-center bg-[#FFFDF9]/90 border border-[#C59B27]/45 text-[#1E1614] hover:text-[#9E1B24] cursor-pointer"
+                  className="w-10 h-10 flex items-center justify-center bg-[#FFFDF9]/90 border border-[#C59B27]/45 text-[#1E1614] hover:text-[#9E1B24] cursor-pointer rounded-xl"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -699,7 +697,7 @@ export function VendorsView() {
                         await exportVendorProposalPDF(activeVendor, data.brand);
                         showToast(`Downloaded Vendor Proposal PDF for ${activeVendor.name}.`);
                       }}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-[#C59B27]/65 bg-[#FFFDF9] hover:border-[#9E1B24] hover:text-[#9E1B24] text-xs font-medium text-[#1E1614] transition-colors cursor-pointer shrink-0"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-[#C59B27]/65 bg-[#FFFDF9] hover:border-[#9E1B24] hover:text-[#9E1B24] text-xs font-medium text-[#1E1614] transition-colors cursor-pointer shrink-0 rounded-xl"
                     >
                       <FileDown className="w-3.5 h-3.5 text-[#9E1B24]" />
                       <span>Download Proposal as PDF</span>
@@ -722,14 +720,14 @@ export function VendorsView() {
                             location: v.location,
                           });
                         }}
-                        className="text-[11px] text-[#9E1B24] hover:text-[#1E1614] underline underline-offset-4 cursor-pointer"
+                        className="text-[11px] text-[#9E1B24] hover:text-[#1E1614] underline underline-offset-4 cursor-pointer rounded-xl"
                       >
                         Full Consultation Form
                       </button>
                     </div>
 
                     {enqSubmitted ? (
-                      <div className="bg-[#FFFDF9] border border-[#C59B27]/50 p-4 text-xs space-y-1.5">
+                      <div className="bg-[#FFFDF9] border border-[#C59B27]/50 p-4 text-xs space-y-1.5 rounded-2xl">
                         <p className="text-[#9E1B24] font-medium flex items-center gap-1.5">
                           <Check className="w-4 h-4" />
                           <span>
@@ -754,7 +752,7 @@ export function VendorsView() {
                             value={enqName}
                             onChange={(e) => setEnqName(e.target.value)}
                             placeholder="Couple / Family Name *"
-                            className="h-10 px-3 bg-[#FFFDF9] border border-[#C59B27]/35 text-xs text-[#1E1614] focus:outline-none focus:border-[#9E1B24]"
+                            className="h-10 px-3 bg-[#FFFDF9] border border-[#C59B27]/35 text-xs text-[#1E1614] focus:outline-none focus:border-[#9E1B24] rounded-xl"
                           />
                           <input
                             type="tel"
@@ -762,21 +760,21 @@ export function VendorsView() {
                             value={enqPhone}
                             onChange={(e) => setEnqPhone(e.target.value)}
                             placeholder="Phone / WhatsApp *"
-                            className="h-10 px-3 bg-[#FFFDF9] border border-[#C59B27]/35 text-xs text-[#1E1614] tabular-nums focus:outline-none focus:border-[#9E1B24]"
+                            className="h-10 px-3 bg-[#FFFDF9] border border-[#C59B27]/35 text-xs text-[#1E1614] tabular-nums focus:outline-none focus:border-[#9E1B24] rounded-xl"
                           />
                           <input
                             type="email"
                             value={enqEmail}
                             onChange={(e) => setEnqEmail(e.target.value)}
                             placeholder="Email Address"
-                            className="h-10 px-3 bg-[#FFFDF9] border border-[#C59B27]/35 text-xs text-[#1E1614] focus:outline-none focus:border-[#9E1B24]"
+                            className="h-10 px-3 bg-[#FFFDF9] border border-[#C59B27]/35 text-xs text-[#1E1614] focus:outline-none focus:border-[#9E1B24] rounded-xl"
                           />
                           <input
                             type="date"
                             value={enqDate}
                             onChange={(e) => setEnqDate(e.target.value)}
                             aria-label="Preferred Celebration Date"
-                            className="h-10 px-3 bg-[#FFFDF9] border border-[#C59B27]/35 text-xs text-[#1E1614] focus:outline-none focus:border-[#9E1B24]"
+                            className="h-10 px-3 bg-[#FFFDF9] border border-[#C59B27]/35 text-xs text-[#1E1614] focus:outline-none focus:border-[#9E1B24] rounded-xl"
                           />
                         </div>
                         <input
@@ -784,19 +782,19 @@ export function VendorsView() {
                           value={enqMessage}
                           onChange={(e) => setEnqMessage(e.target.value)}
                           placeholder="Events needed (Haldi, Sangeet, Wedding) or venue city..."
-                          className="w-full h-10 px-3 bg-[#FFFDF9] border border-[#C59B27]/35 text-xs text-[#1E1614] focus:outline-none focus:border-[#9E1B24]"
+                          className="w-full h-10 px-3 bg-[#FFFDF9] border border-[#C59B27]/35 text-xs text-[#1E1614] focus:outline-none focus:border-[#9E1B24] rounded-xl"
                         />
                         <div className="flex items-center justify-end gap-2.5 pt-1">
                           <button
                             type="button"
                             onClick={closeVendorModal}
-                            className="px-4 py-2.5 border border-[#C59B27]/45 text-xs text-[#1E1614] hover:border-[#9E1B24] cursor-pointer"
+                            className="px-4 py-2.5 border border-[#C59B27]/45 text-xs text-[#1E1614] hover:border-[#9E1B24] cursor-pointer rounded-xl"
                           >
                             Close
                           </button>
                           <button
                             type="submit"
-                            className="inline-flex items-center gap-1.5 px-6 py-2.5 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] text-xs font-medium tracking-wide cursor-pointer"
+                            className="inline-flex items-center gap-1.5 px-6 py-2.5 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] text-xs font-medium tracking-wide cursor-pointer rounded-xl"
                           >
                             <span>Enquire Now</span>
                             <Send className="w-3.5 h-3.5 text-[#F3DF99]" />

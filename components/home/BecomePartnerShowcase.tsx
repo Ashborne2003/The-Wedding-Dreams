@@ -256,7 +256,7 @@ export function BecomePartnerShowcase() {
 
           {/* Smoothly Transitioning Tailored Highlight Strip */}
           <div className="max-w-4xl mx-auto">
-            <div className="bg-[#FFFDF9] border border-[#C59B27]/40 px-5 sm:px-8 py-4 sm:py-5">
+            <div className="bg-[#FFFDF9] border border-[#C59B27]/40 px-5 sm:px-8 py-4 sm:py-5 rounded-2xl">
               <AnimatePresence mode="wait">
                 <motion.div
                   key={mode}
@@ -405,7 +405,7 @@ export function BecomePartnerShowcase() {
         </div>
 
         {/* 4. Bottom Interactive Champagne & Gold CTA Banner */}
-        <div className="bg-[#F3EBE0] border border-[#C59B27]/55 p-6 sm:p-8 lg:p-10 shadow-[0_20px_50px_-30px_rgba(30,22,20,0.2)]">
+        <div className="bg-[#F3EBE0] border border-[#C59B27]/55 p-6 sm:p-8 lg:p-10 shadow-[0_20px_50px_-30px_rgba(30,22,20,0.2)] rounded-2xl">
           <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-7">
             {/* Left: 3-Step Micro-Flow */}
             <div className="space-y-3.5">
@@ -455,7 +455,7 @@ export function BecomePartnerShowcase() {
               <MagneticButton
                 type="button"
                 onClick={() => navigateTo('partner')}
-                className="group w-full sm:w-auto min-h-[52px] px-7 py-3.5 bg-[#9E1B24] hover:bg-[#82151D] border border-[#C59B27]/65 text-[#FFFDF9] text-sm font-medium tracking-[0.03em] inline-flex items-center justify-center gap-2.5 transition-colors duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] cursor-pointer whitespace-nowrap shadow-[0_14px_30px_-14px_rgba(158,27,36,0.55)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C59B27]"
+                className="group w-full sm:w-auto min-h-[52px] px-7 py-3.5 bg-[#9E1B24] hover:bg-[#82151D] border border-[#C59B27]/65 text-[#FFFDF9] text-sm font-medium tracking-[0.03em] inline-flex items-center justify-center gap-2.5 transition-colors duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] cursor-pointer whitespace-nowrap shadow-[0_14px_30px_-14px_rgba(158,27,36,0.55)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C59B27] rounded-xl"
               >
                 <span>Become a Partner</span>
                 <ArrowRight

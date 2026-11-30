@@ -4,7 +4,7 @@ import { ArrowRight, Handshake } from 'lucide-react';
 export default function NotFound() {
   return (
     <main className="min-h-screen bg-[#FBF7F0] text-[#1E1614] flex items-center justify-center px-5 py-24">
-      <div className="max-w-xl w-full bg-[#FFFDF9] border border-[#C59B27]/50 p-8 sm:p-12 text-center space-y-6 shadow-[0_24px_60px_-30px_rgba(30,22,20,0.2)]">
+      <div className="max-w-xl w-full bg-[#FFFDF9] border border-[#C59B27]/50 p-8 sm:p-12 text-center space-y-6 shadow-[0_24px_60px_-30px_rgba(30,22,20,0.2)] rounded-2xl">
         <p className="text-xs uppercase tracking-[0.16em] text-[#9E1B24] font-medium">
           The Wedding Dreams®
         </p>

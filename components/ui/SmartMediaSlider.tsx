@@ -19,6 +19,7 @@ interface SmartMediaSliderProps {
   showBottomScrim?: boolean;
   showVideoBadge?: boolean;
   dotsBottomClass?: string;
+  deferOffscreenVideos?: boolean;
   onSurfaceClick?: () => void;
 }
 
@@ -31,19 +32,45 @@ interface SmartMediaSliderProps {
 function AutoPlaySlideVideo({
   src,
   posterUrl,
+  deferOffscreen,
 }: {
   src: string;
   posterUrl?: string;
+  deferOffscreen: boolean;
 }) {
   const { resolvedUrl } = useMediaUrl(src);
   const { resolvedUrl: resolvedPoster } = useMediaUrl(posterUrl);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const [isVisible, setIsVisible] = useState(!deferOffscreen);
 
   const effectiveSrc = src.startsWith('idb://') ? resolvedUrl : resolvedUrl || src;
 
   useEffect(() => {
+    if (!deferOffscreen || typeof IntersectionObserver === 'undefined') return;
+
+    const videoEl = videoRef.current;
+    if (!videoEl) return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => setIsVisible(entry.isIntersecting),
+      { threshold: 0.1 }
+    );
+    observer.observe(videoEl);
+    return () => observer.disconnect();
+  }, [deferOffscreen]);
+
+  useEffect(() => {
     const videoEl = videoRef.current;
     if (!videoEl || !effectiveSrc) return;
+
+    const shouldPlay =
+      !deferOffscreen ||
+      typeof IntersectionObserver === 'undefined' ||
+      isVisible;
+    if (!shouldPlay) {
+      videoEl.pause();
+      return;
+    }
 
     videoEl.muted = true;
     videoEl.defaultMuted = true;
@@ -57,7 +84,7 @@ function AutoPlaySlideVideo({
     return () => {
       videoEl.pause();
     };
-  }, [effectiveSrc]);
+  }, [deferOffscreen, effectiveSrc, isVisible]);
 
   if (!effectiveSrc) {
     return <div className="w-full h-full bg-[#1E1614]" />;
@@ -69,20 +96,20 @@ function AutoPlaySlideVideo({
       key={effectiveSrc}
       src={effectiveSrc}
       poster={resolvedPoster || undefined}
-      autoPlay
+      autoPlay={!deferOffscreen || isVisible}
       muted
       loop
       playsInline
-      preload="auto"
+      preload={deferOffscreen ? 'none' : 'auto'}
       onLoadedData={(e) => {
         const el = e.currentTarget;
         el.muted = true;
-        el.play().catch(() => {});
+        if (!deferOffscreen || isVisible) el.play().catch(() => {});
       }}
       onCanPlay={(e) => {
         const el = e.currentTarget;
         el.muted = true;
-        if (el.paused) {
+        if ((!deferOffscreen || isVisible) && el.paused) {
           el.play().catch(() => {});
         }
       }}
@@ -103,6 +130,7 @@ export function SmartMediaSlider({
   showBottomScrim = true,
   showVideoBadge = true,
   dotsBottomClass = 'bottom-10',
+  deferOffscreenVideos = false,
   onSurfaceClick,
 }: SmartMediaSliderProps) {
   const slides = useMemo(
@@ -218,6 +246,7 @@ export function SmartMediaSlider({
               key={`${activeSlide.id}-${activeSlide.url}`}
               src={activeSlide.url}
               posterUrl={activeSlide.posterUrl}
+              deferOffscreen={deferOffscreenVideos}
             />
           ) : (
             <LuxuryImage
@@ -225,6 +254,7 @@ export function SmartMediaSlider({
               src={activeSlide.url}
               alt={activeSlide.caption || title}
               sizes={sizes}
+              loading="lazy"
               className={imageClassName}
             />
           )
@@ -253,7 +283,7 @@ export function SmartMediaSlider({
             onClick={goPrev}
             onMouseDown={(e) => e.stopPropagation()}
             aria-label={`Previous media slide for ${title}`}
-            className="absolute left-2.5 top-1/2 -translate-y-1/2 z-20 w-8 h-8 bg-[#FFFDF9]/92 border border-[#C59B27]/55 text-[#1E1614] hover:bg-[#9E1B24] hover:border-[#9E1B24] hover:text-[#FFFDF9] flex items-center justify-center transition-colors shadow-sm cursor-pointer"
+            className="absolute left-2.5 top-1/2 -translate-y-1/2 z-20 w-8 h-8 bg-[#FFFDF9]/92 border border-[#C59B27]/55 text-[#1E1614] hover:bg-[#9E1B24] hover:border-[#9E1B24] hover:text-[#FFFDF9] flex items-center justify-center transition-colors shadow-sm cursor-pointer rounded-xl"
           >
             <ChevronLeft className="w-4 h-4" strokeWidth={1.8} />
           </button>
@@ -263,14 +293,14 @@ export function SmartMediaSlider({
             onClick={goNext}
             onMouseDown={(e) => e.stopPropagation()}
             aria-label={`Next media slide for ${title}`}
-            className="absolute right-2.5 top-1/2 -translate-y-1/2 z-20 w-8 h-8 bg-[#FFFDF9]/92 border border-[#C59B27]/55 text-[#1E1614] hover:bg-[#9E1B24] hover:border-[#9E1B24] hover:text-[#FFFDF9] flex items-center justify-center transition-colors shadow-sm cursor-pointer"
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 z-20 w-8 h-8 bg-[#FFFDF9]/92 border border-[#C59B27]/55 text-[#1E1614] hover:bg-[#9E1B24] hover:border-[#9E1B24] hover:text-[#FFFDF9] flex items-center justify-center transition-colors shadow-sm cursor-pointer rounded-xl"
           >
             <ChevronRight className="w-4 h-4" strokeWidth={1.8} />
           </button>
 
           <div
             onClick={(e) => e.stopPropagation()}
-            className={`absolute left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 px-2.5 py-1 bg-[#1E1614]/55 backdrop-blur-xs border border-[#FFFDF9]/25 ${dotsBottomClass}`}
+            className={`absolute left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 px-2.5 py-1 bg-[#1E1614]/55 backdrop-blur-xs border border-[#FFFDF9]/25 rounded-2xl ${dotsBottomClass}`}
           >
             {slides.map((slide, idx) => {
               const isActive = idx === safeIndex;
@@ -284,7 +314,7 @@ export function SmartMediaSlider({
                     slide.type === 'video' ? 'video' : 'photo'
                   } slide ${idx + 1} of ${slideCount}`}
                   aria-current={isActive ? 'true' : undefined}
-                  className={`h-1.5 transition-all duration-300 cursor-pointer ${
+                  className={`h-1.5 transition-all duration-300 cursor-pointer rounded-xl ${
                     isActive
                       ? 'w-5 bg-[#F3DF99]'
                       : 'w-1.5 bg-[#FFFDF9]/60 hover:bg-[#FFFDF9]'

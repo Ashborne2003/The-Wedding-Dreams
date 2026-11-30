@@ -116,7 +116,7 @@ export function FeaturedVendorsStrip() {
           <MagneticButton
             type="button"
             onClick={() => handleOpenVendorsDirectory()}
-            className="group inline-flex items-center gap-2 px-5 py-3 border border-[#9E1B24] bg-transparent hover:bg-[#9E1B24] text-[#9E1B24] hover:text-[#FFFDF9] text-xs font-medium tracking-[0.04em] transition-colors cursor-pointer whitespace-nowrap"
+            className="group inline-flex items-center gap-2 px-5 py-3 border border-[#9E1B24] bg-transparent hover:bg-[#9E1B24] text-[#9E1B24] hover:text-[#FFFDF9] text-xs font-medium tracking-[0.04em] transition-colors cursor-pointer whitespace-nowrap rounded-xl"
           >
             <span>
               {selectedCategory === 'ALL'
@@ -138,7 +138,7 @@ export function FeaturedVendorsStrip() {
             role="tab"
             aria-selected={selectedCategory === 'ALL'}
             onClick={() => setSelectedCategory('ALL')}
-            className={`px-4 py-2 text-xs tracking-wide border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+            className={`px-4 py-2 text-xs tracking-wide border transition-colors cursor-pointer whitespace-nowrap shrink-0 rounded-xl ${
               selectedCategory === 'ALL'
                 ? 'border-[#9E1B24] bg-[#9E1B24] text-[#FFFDF9] font-medium'
                 : 'border-[#C59B27]/35 bg-[#FFFDF9] text-[#1E1614] hover:border-[#9E1B24]'
@@ -156,7 +156,7 @@ export function FeaturedVendorsStrip() {
                 role="tab"
                 aria-selected={active}
                 onClick={() => setSelectedCategory(category)}
-                className={`px-4 py-2 text-xs tracking-wide border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                className={`px-4 py-2 text-xs tracking-wide border transition-colors cursor-pointer whitespace-nowrap shrink-0 rounded-xl ${
                   active
                     ? 'border-[#9E1B24] bg-[#9E1B24] text-[#FFFDF9] font-medium'
                     : 'border-[#C59B27]/35 bg-[#FFFDF9] text-[#1E1614] hover:border-[#9E1B24]'
@@ -183,7 +183,7 @@ export function FeaturedVendorsStrip() {
             return (
               <article
                 key={vendor.id}
-                className="group bg-[#FFFDF9] border border-[#C59B27]/30 hover:border-[#9E1B24]/60 transition-colors duration-400 flex flex-col justify-between"
+                className="group bg-[#FFFDF9] border border-[#C59B27]/30 hover:border-[#9E1B24]/60 transition-colors duration-400 flex flex-col justify-between rounded-2xl"
               >
                 <div>
                   <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#F3EBE0]">
@@ -207,7 +207,7 @@ export function FeaturedVendorsStrip() {
                           : `Save ${vendor.name} to shortlist`
                       }
                       aria-pressed={isShortlisted}
-                      className={`absolute top-3 right-3 z-20 w-9 h-9 flex items-center justify-center border transition-colors cursor-pointer ${
+                      className={`absolute top-3 right-3 z-20 w-9 h-9 flex items-center justify-center border transition-colors cursor-pointer rounded-xl ${
                         isShortlisted
                           ? 'bg-[#9E1B24] border-[#9E1B24] text-[#FFFDF9]'
                           : 'bg-[#FFFDF9]/90 border-[#C59B27]/45 text-[#1E1614] hover:border-[#9E1B24] hover:text-[#9E1B24]'
@@ -232,7 +232,7 @@ export function FeaturedVendorsStrip() {
                   <button
                     type="button"
                     onClick={() => handleInspectVendor(vendor)}
-                    className="p-5 sm:p-6 space-y-2.5 text-left block w-full cursor-pointer focus-visible:outline-none"
+                    className="p-5 sm:p-6 space-y-2.5 text-left block w-full cursor-pointer focus-visible:outline-none rounded-xl"
                   >
                     <div className="flex items-center justify-between gap-2 text-xs text-[#5C4F47]">
                       <span className="inline-flex items-center gap-1 truncate">
@@ -272,7 +272,7 @@ export function FeaturedVendorsStrip() {
                   <button
                     type="button"
                     onClick={() => handleInspectVendor(vendor)}
-                    className="inline-flex items-center gap-1 text-xs font-medium text-[#9E1B24] hover:text-[#1E1614] transition-colors cursor-pointer whitespace-nowrap"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-[#9E1B24] hover:text-[#1E1614] transition-colors cursor-pointer whitespace-nowrap rounded-xl"
                   >
                     <span>Explore</span>
                     <ArrowUpRight className="w-3.5 h-3.5" />

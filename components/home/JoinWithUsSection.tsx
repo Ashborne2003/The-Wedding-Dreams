@@ -152,7 +152,7 @@ export function JoinWithUsSection() {
               <button
                 type="button"
                 onClick={() => navigateTo('careers')}
-                className="group inline-flex items-center justify-center gap-3 px-7 py-4 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] border border-[#C59B27]/65 text-xs sm:text-sm font-medium tracking-[0.08em] uppercase transition-all shadow-[0_14px_34px_-12px_rgba(0,0,0,0.55)] cursor-pointer"
+                className="group inline-flex items-center justify-center gap-3 px-7 py-4 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] border border-[#C59B27]/65 text-xs sm:text-sm font-medium tracking-[0.08em] uppercase transition-all shadow-[0_14px_34px_-12px_rgba(0,0,0,0.55)] cursor-pointer rounded-xl"
               >
                 <Briefcase className="w-4 h-4 text-[#F3DF99]" strokeWidth={1.7} />
                 <span>Explore Open Positions</span>
@@ -226,7 +226,7 @@ export function JoinWithUsSection() {
                 <button
                   type="button"
                   onClick={() => navigateTo('careers')}
-                  className="text-xs font-medium text-[#F3DF99] hover:text-[#FFFDF9] inline-flex items-center gap-1 cursor-pointer shrink-0"
+                  className="text-xs font-medium text-[#F3DF99] hover:text-[#FFFDF9] inline-flex items-center gap-1 cursor-pointer shrink-0 rounded-xl"
                 >
                   <span>View All Roles</span>
                   <ArrowRight className="w-3.5 h-3.5" />

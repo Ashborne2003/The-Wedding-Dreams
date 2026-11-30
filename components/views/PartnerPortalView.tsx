@@ -15,6 +15,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { useTWDData } from '@/context/TWDDataContext';
+import { CustomSelect } from '@/components/ui/CustomSelect';
 import {
   CELEBRATION_THEMES,
   CelebrationTheme,
@@ -307,7 +308,7 @@ export function PartnerPortalView() {
             </div>
 
             {/* Signed Authorization Receipt */}
-            <div className="bg-[#FBF7F0] border border-[#C59B27]/35 p-6 space-y-4">
+            <div className="bg-[#FBF7F0] border border-[#C59B27]/35 p-6 space-y-4 rounded-2xl">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
                 <div>
                   <p className="text-[#5C4F47] uppercase tracking-[0.1em] text-[10px]">
@@ -348,7 +349,7 @@ export function PartnerPortalView() {
               <button
                 type="button"
                 onClick={() => navigateTo('home')}
-                className="w-full sm:w-auto px-6 py-3 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] text-xs font-medium tracking-wide inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                className="w-full sm:w-auto px-6 py-3 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] text-xs font-medium tracking-wide inline-flex items-center justify-center gap-2 transition-colors cursor-pointer rounded-xl"
               >
                 <span>Return to Homepage</span>
                 <ArrowRight className="w-4 h-4 text-[#F3DF99]" />
@@ -359,7 +360,7 @@ export function PartnerPortalView() {
                   setSubmittedApp(null);
                   setForm(INITIAL_FORM);
                 }}
-                className="w-full sm:w-auto px-6 py-3 border border-[#C59B27]/50 bg-[#FFFDF9] hover:border-[#9E1B24] text-xs font-medium text-[#1E1614] transition-colors cursor-pointer"
+                className="w-full sm:w-auto px-6 py-3 border border-[#C59B27]/50 bg-[#FFFDF9] hover:border-[#9E1B24] text-xs font-medium text-[#1E1614] transition-colors cursor-pointer rounded-xl"
               >
                 Submit Another Listing
               </button>
@@ -407,12 +408,12 @@ export function PartnerPortalView() {
         </header>
 
         {/* Luxury Partner Type Switcher */}
-        <div className="max-w-xl mx-auto bg-[#F3EBE0] border border-[#C59B27]/40 p-1.5 grid grid-cols-2 gap-1.5">
+        <div className="max-w-xl mx-auto bg-[#F3EBE0] border border-[#C59B27]/40 p-1.5 grid grid-cols-2 gap-1.5 rounded-2xl">
           <button
             type="button"
             onClick={() => handleSwitchType('venue')}
             aria-pressed={partnerType === 'venue'}
-            className={`py-3.5 px-4 text-xs sm:text-sm font-medium inline-flex items-center justify-center gap-2.5 transition-all cursor-pointer ${
+            className={`py-3.5 px-4 text-xs sm:text-sm font-medium inline-flex items-center justify-center gap-2.5 transition-all cursor-pointer rounded-xl ${
               partnerType === 'venue'
                 ? 'bg-[#9E1B24] text-[#FFFDF9] shadow-[0_10px_24px_-12px_rgba(158,27,36,0.55)]'
                 : 'bg-[#FFFDF9]/85 text-[#1E1614] hover:text-[#9E1B24]'
@@ -431,7 +432,7 @@ export function PartnerPortalView() {
             type="button"
             onClick={() => handleSwitchType('vendor')}
             aria-pressed={partnerType === 'vendor'}
-            className={`py-3.5 px-4 text-xs sm:text-sm font-medium inline-flex items-center justify-center gap-2.5 transition-all cursor-pointer ${
+            className={`py-3.5 px-4 text-xs sm:text-sm font-medium inline-flex items-center justify-center gap-2.5 transition-all cursor-pointer rounded-xl ${
               partnerType === 'vendor'
                 ? 'bg-[#9E1B24] text-[#FFFDF9] shadow-[0_10px_24px_-12px_rgba(158,27,36,0.55)]'
                 : 'bg-[#FFFDF9]/85 text-[#1E1614] hover:text-[#9E1B24]'
@@ -486,7 +487,7 @@ export function PartnerPortalView() {
                       ? 'e.g., Suryagarh Heritage Courtyard'
                       : 'e.g., Zari & Marigold Couture Decor'
                   }
-                  className="w-full h-11 px-3.5 bg-[#FBF7F0] border border-[#C59B27]/40 text-sm text-[#1E1614] placeholder:text-[#5C4F47]/60 focus:outline-none focus:border-[#9E1B24]"
+                  className="w-full h-11 px-3.5 bg-[#FBF7F0] border border-[#C59B27]/40 text-sm text-[#1E1614] placeholder:text-[#5C4F47]/60 focus:outline-none focus:border-[#9E1B24] rounded-xl"
                 />
               </div>
 
@@ -506,7 +507,7 @@ export function PartnerPortalView() {
                     setForm((p) => ({ ...p, ownerName: e.target.value }))
                   }
                   placeholder="Full name of founder, GM, or authorized director"
-                  className="w-full h-11 px-3.5 bg-[#FBF7F0] border border-[#C59B27]/40 text-sm text-[#1E1614] placeholder:text-[#5C4F47]/60 focus:outline-none focus:border-[#9E1B24]"
+                  className="w-full h-11 px-3.5 bg-[#FBF7F0] border border-[#C59B27]/40 text-sm text-[#1E1614] placeholder:text-[#5C4F47]/60 focus:outline-none focus:border-[#9E1B24] rounded-xl"
                 />
               </div>
 
@@ -526,7 +527,7 @@ export function PartnerPortalView() {
                     setForm((p) => ({ ...p, phone: e.target.value }))
                   }
                   placeholder="+91 98110 XXXXX"
-                  className="w-full h-11 px-3.5 bg-[#FBF7F0] border border-[#C59B27]/40 text-sm text-[#1E1614] placeholder:text-[#5C4F47]/60 focus:outline-none focus:border-[#9E1B24]"
+                  className="w-full h-11 px-3.5 bg-[#FBF7F0] border border-[#C59B27]/40 text-sm text-[#1E1614] placeholder:text-[#5C4F47]/60 focus:outline-none focus:border-[#9E1B24] rounded-xl"
                 />
               </div>
 
@@ -546,7 +547,7 @@ export function PartnerPortalView() {
                     setForm((p) => ({ ...p, email: e.target.value }))
                   }
                   placeholder="partnerships@yourbrand.in"
-                  className="w-full h-11 px-3.5 bg-[#FBF7F0] border border-[#C59B27]/40 text-sm text-[#1E1614] placeholder:text-[#5C4F47]/60 focus:outline-none focus:border-[#9E1B24]"
+                  className="w-full h-11 px-3.5 bg-[#FBF7F0] border border-[#C59B27]/40 text-sm text-[#1E1614] placeholder:text-[#5C4F47]/60 focus:outline-none focus:border-[#9E1B24] rounded-xl"
                 />
               </div>
             </div>
@@ -576,39 +577,39 @@ export function PartnerPortalView() {
                     : 'Vendor Category (14 Disciplines) *'}
                 </label>
                 {partnerType === 'venue' ? (
-                  <select
+                  <CustomSelect
                     id="partner-category"
                     value={form.venueCategory}
-                    onChange={(e) =>
-                      setForm((p) => ({ ...p, venueCategory: e.target.value }))
+                    onValueChange={(value) =>
+                      setForm((p) => ({ ...p, venueCategory: value }))
                     }
-                    className="w-full h-11 px-3 bg-[#FBF7F0] border border-[#C59B27]/40 text-xs sm:text-sm text-[#1E1614] focus:outline-none focus:border-[#9E1B24]"
+                    className="h-11 text-xs sm:text-sm"
                   >
                     {VENUE_CATEGORIES.map((cat) => (
                       <option key={cat} value={cat}>
                         {cat}
                       </option>
                     ))}
-                  </select>
+                  </CustomSelect>
                 ) : (
-                  <select
+                  <CustomSelect
                     id="partner-category"
                     value={form.vendorCategory}
-                    onChange={(e) =>
+                    onValueChange={(value) =>
                       setForm((p) => ({
                         ...p,
-                        vendorCategory: e.target.value as VendorCategory,
+                        vendorCategory: value as VendorCategory,
                         subCategories: [],
                       }))
                     }
-                    className="w-full h-11 px-3 bg-[#FBF7F0] border border-[#C59B27]/40 text-xs sm:text-sm text-[#1E1614] focus:outline-none focus:border-[#9E1B24]"
+                    className="h-11 text-xs sm:text-sm"
                   >
                     {VENDOR_CATEGORIES.map((cat) => (
                       <option key={cat} value={cat}>
                         {cat}
                       </option>
                     ))}
-                  </select>
+                  </CustomSelect>
                 )}
               </div>
 
@@ -621,23 +622,23 @@ export function PartnerPortalView() {
                 </label>
                 <div className="relative">
                   <MapPin className="w-3.5 h-3.5 text-[#C59B27] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                  <select
+                  <CustomSelect
                     id="partner-location"
                     value={form.location}
-                    onChange={(e) =>
+                    onValueChange={(value) =>
                       setForm((p) => ({
                         ...p,
-                        location: e.target.value as LocationName,
+                        location: value as LocationName,
                       }))
                     }
-                    className="w-full h-11 pl-8 pr-3 bg-[#FBF7F0] border border-[#C59B27]/40 text-xs sm:text-sm text-[#1E1614] focus:outline-none focus:border-[#9E1B24]"
+                    className="h-11 pl-8 text-xs sm:text-sm"
                   >
                     {LOCATIONS.map((loc) => (
                       <option key={loc} value={loc}>
                         {loc}
                       </option>
                     ))}
-                  </select>
+                  </CustomSelect>
                 </div>
               </div>
 
@@ -661,7 +662,7 @@ export function PartnerPortalView() {
                     setForm((p) => ({ ...p, startingPrice: e.target.value }))
                   }
                   placeholder={partnerType === 'venue' ? 'e.g., 28' : 'e.g., 250000'}
-                  className="w-full h-11 px-3.5 bg-[#FBF7F0] border border-[#C59B27]/40 text-sm text-[#1E1614] tabular-nums focus:outline-none focus:border-[#9E1B24]"
+                  className="w-full h-11 px-3.5 bg-[#FBF7F0] border border-[#C59B27]/40 text-sm text-[#1E1614] tabular-nums focus:outline-none focus:border-[#9E1B24] rounded-xl"
                 />
               </div>
             </div>
@@ -685,7 +686,7 @@ export function PartnerPortalView() {
                         setForm((p) => ({ ...p, guestCapacity: e.target.value }))
                       }
                       placeholder="e.g., 250–900 Guests"
-                      className="w-full h-10 px-3 bg-[#FBF7F0] border border-[#C59B27]/40 text-xs sm:text-sm text-[#1E1614] focus:outline-none focus:border-[#9E1B24]"
+                      className="w-full h-10 px-3 bg-[#FBF7F0] border border-[#C59B27]/40 text-xs sm:text-sm text-[#1E1614] focus:outline-none focus:border-[#9E1B24] rounded-xl"
                     />
                   </div>
                   <div>
@@ -703,7 +704,7 @@ export function PartnerPortalView() {
                       onChange={(e) =>
                         setForm((p) => ({ ...p, minGuests: e.target.value }))
                       }
-                      className="w-full h-10 px-3 bg-[#FBF7F0] border border-[#C59B27]/40 text-xs sm:text-sm text-[#1E1614] tabular-nums focus:outline-none focus:border-[#9E1B24]"
+                      className="w-full h-10 px-3 bg-[#FBF7F0] border border-[#C59B27]/40 text-xs sm:text-sm text-[#1E1614] tabular-nums focus:outline-none focus:border-[#9E1B24] rounded-xl"
                     />
                   </div>
                   <div>
@@ -721,7 +722,7 @@ export function PartnerPortalView() {
                       onChange={(e) =>
                         setForm((p) => ({ ...p, maxGuests: e.target.value }))
                       }
-                      className="w-full h-10 px-3 bg-[#FBF7F0] border border-[#C59B27]/40 text-xs sm:text-sm text-[#1E1614] tabular-nums focus:outline-none focus:border-[#9E1B24]"
+                      className="w-full h-10 px-3 bg-[#FBF7F0] border border-[#C59B27]/40 text-xs sm:text-sm text-[#1E1614] tabular-nums focus:outline-none focus:border-[#9E1B24] rounded-xl"
                     />
                   </div>
                 </div>
@@ -738,7 +739,7 @@ export function PartnerPortalView() {
                           key={theme}
                           type="button"
                           onClick={() => toggleTheme(theme)}
-                          className={`px-3 py-1.5 text-xs border transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
+                          className={`px-3 py-1.5 text-xs border transition-colors cursor-pointer inline-flex items-center gap-1.5 rounded-xl ${
                             active
                               ? 'bg-[#9E1B24] border-[#9E1B24] text-[#FFFDF9]'
                               : 'bg-[#FBF7F0] border-[#C59B27]/40 text-[#1E1614] hover:border-[#9E1B24]'
@@ -770,7 +771,7 @@ export function PartnerPortalView() {
                       setForm((p) => ({ ...p, priceUnit: e.target.value }))
                     }
                     placeholder="e.g., per celebration, per plate, per event"
-                    className="w-full h-10 px-3 bg-[#FBF7F0] border border-[#C59B27]/40 text-xs sm:text-sm text-[#1E1614] focus:outline-none focus:border-[#9E1B24]"
+                    className="w-full h-10 px-3 bg-[#FBF7F0] border border-[#C59B27]/40 text-xs sm:text-sm text-[#1E1614] focus:outline-none focus:border-[#9E1B24] rounded-xl"
                   />
                 </div>
 
@@ -786,7 +787,7 @@ export function PartnerPortalView() {
                           key={sub}
                           type="button"
                           onClick={() => toggleSubCategory(sub)}
-                          className={`px-3 py-1.5 text-xs border transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
+                          className={`px-3 py-1.5 text-xs border transition-colors cursor-pointer inline-flex items-center gap-1.5 rounded-xl ${
                             active
                               ? 'bg-[#9E1B24] border-[#9E1B24] text-[#FFFDF9]'
                               : 'bg-[#FBF7F0] border-[#C59B27]/40 text-[#1E1614] hover:border-[#9E1B24]'
@@ -823,7 +824,7 @@ export function PartnerPortalView() {
                     ? 'e.g., 65 Heritage Suites, 4-Acre Lawn, Helipad Access, Valet for 400 Cars, Bridal Villas'
                     : 'e.g., Custom Architectural Mandaps, Fresh Imported Florals, Pan-India Destination Rigging'
                 }
-                className="w-full h-11 px-3.5 bg-[#FBF7F0] border border-[#C59B27]/40 text-xs sm:text-sm text-[#1E1614] focus:outline-none focus:border-[#9E1B24]"
+                className="w-full h-11 px-3.5 bg-[#FBF7F0] border border-[#C59B27]/40 text-xs sm:text-sm text-[#1E1614] focus:outline-none focus:border-[#9E1B24] rounded-xl"
               />
             </div>
 
@@ -847,7 +848,7 @@ export function PartnerPortalView() {
                     ? 'Describe your architecture, lawns, suites, hospitality standards, and what makes celebrations here unforgettable...'
                     : 'Describe your studio heritage, signature craft, production capacity, and destination wedding experience...'
                 }
-                className="w-full p-3.5 bg-[#FBF7F0] border border-[#C59B27]/40 text-sm text-[#1E1614] leading-relaxed focus:outline-none focus:border-[#9E1B24]"
+                className="w-full p-3.5 bg-[#FBF7F0] border border-[#C59B27]/40 text-sm text-[#1E1614] leading-relaxed focus:outline-none focus:border-[#9E1B24] rounded-xl"
               />
             </div>
           </div>
@@ -936,7 +937,7 @@ export function PartnerPortalView() {
             </div>
 
             {/* Bordered Legal Consent Box */}
-            <div className="bg-[#FFFDF9] border border-[#C59B27]/55 p-5 sm:p-6 space-y-4">
+            <div className="bg-[#FFFDF9] border border-[#C59B27]/55 p-5 sm:p-6 space-y-4 rounded-2xl">
               <div className="flex items-center gap-2 text-[11px] uppercase tracking-[0.12em] text-[#9E1B24] font-medium">
                 <ShieldCheck className="w-4 h-4 text-[#C59B27]" />
                 <span>Brand Display &amp; Representation Authorization</span>
@@ -998,7 +999,7 @@ export function PartnerPortalView() {
                     }))
                   }
                   placeholder="Type your Full Legal Name to sign..."
-                  className="w-full h-11 px-3.5 bg-[#FFFDF9] border border-[#C59B27]/50 text-sm text-[#1E1614] placeholder:text-[#5C4F47]/60 focus:outline-none focus:border-[#9E1B24]"
+                  className="w-full h-11 px-3.5 bg-[#FFFDF9] border border-[#C59B27]/50 text-sm text-[#1E1614] placeholder:text-[#5C4F47]/60 focus:outline-none focus:border-[#9E1B24] rounded-xl"
                 />
                 <p className="text-[11px] text-[#5C4F47] leading-relaxed">
                   Typing your full legal name above constitutes a legally
@@ -1009,7 +1010,7 @@ export function PartnerPortalView() {
               </div>
 
               {/* Refined Calligraphic Signature Preview Box */}
-              <div className="lg:col-span-6 bg-[#FFFDF9] border border-[#C59B27]/55 p-4 flex flex-col justify-between min-h-[116px]">
+              <div className="lg:col-span-6 bg-[#FFFDF9] border border-[#C59B27]/55 p-4 flex flex-col justify-between min-h-[116px] rounded-2xl">
                 <div className="flex items-center justify-between text-[10px] uppercase tracking-[0.14em] text-[#5C4F47]">
                   <span>Calligraphic Signature Preview</span>
                   <span className="text-[#C59B27]">
@@ -1041,7 +1042,7 @@ export function PartnerPortalView() {
             {formError && (
               <div
                 role="alert"
-                className="flex items-start gap-2.5 p-3.5 bg-[#FFFDF9] border border-[#9E1B24]/55 text-xs text-[#9E1B24] font-medium"
+                className="flex items-start gap-2.5 p-3.5 bg-[#FFFDF9] border border-[#9E1B24]/55 text-xs text-[#9E1B24] font-medium rounded-2xl"
               >
                 <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>{formError}</span>
@@ -1056,7 +1057,7 @@ export function PartnerPortalView() {
 
               <MagneticButton
                 type="submit"
-                className="group w-full sm:w-auto px-8 py-4 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] text-sm font-medium tracking-wide inline-flex items-center justify-center gap-2.5 transition-colors cursor-pointer whitespace-nowrap"
+                className="group w-full sm:w-auto px-8 py-4 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] text-sm font-medium tracking-wide inline-flex items-center justify-center gap-2.5 transition-colors cursor-pointer whitespace-nowrap rounded-xl"
               >
                 <span>Submit Partner Application</span>
                 <ArrowRight

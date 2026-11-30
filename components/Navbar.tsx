@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { ArrowRight, Handshake, Menu, X } from 'lucide-react';
+import { ArrowRight, Menu, X } from 'lucide-react';
 import { useTWDData } from '@/context/TWDDataContext';
 import { ActiveView } from '@/lib/twd-types';
 import { MagneticButton } from '@/components/ui/MagneticButton';
@@ -31,7 +31,7 @@ export function BrandLogoMark({
     return (
       <div
         className={`flex items-center gap-2 ${
-          compact ? 'h-12 md:h-14' : 'h-14 md:h-16'
+          compact ? 'h-12 md:h-14' : 'h-16 md:h-20'
         } shrink-0`}
       >
         <div className="relative h-full flex items-center py-0.5">
@@ -40,7 +40,11 @@ export function BrandLogoMark({
           <img
             src={data.brand.logoDataUrl}
             alt={`${data.brand.companyName}®`}
-            className={`h-full w-auto max-w-[140px] sm:max-w-[170px] xl:max-w-[215px] object-contain transition-all duration-300 ${
+            className={`h-full w-auto object-contain transition-all duration-300 ${
+              compact
+                ? 'max-w-[140px] sm:max-w-[170px] xl:max-w-[215px]'
+                : 'max-w-[170px] sm:max-w-[210px] xl:max-w-[270px]'
+            } ${
               isHero ? 'drop-shadow-[0_2px_10px_rgba(30,22,20,0.45)]' : ''
             }`}
           />
@@ -62,12 +66,16 @@ export function BrandLogoMark({
   return (
     <div
       className={`flex items-center gap-2.5 xl:gap-3 ${
-        compact ? 'h-12 md:h-14' : 'h-14 md:h-16'
+        compact ? 'h-12 md:h-14' : 'h-16 md:h-20'
       } shrink-0`}
     >
       {/* Uploadable Royal Crest Placeholder — replaceable anytime in Admin Portal */}
       <div
-        className={`relative flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 xl:w-12 xl:h-12 border shrink-0 transition-colors duration-500 ${
+        className={`relative flex items-center justify-center border shrink-0 transition-colors duration-500 ${
+          compact
+            ? 'w-9 h-9 sm:w-10 sm:h-10 xl:w-12 xl:h-12'
+            : 'w-11 h-11 sm:w-12 sm:h-12 xl:w-14 xl:h-14'
+        } ${
           isHero
             ? 'border-[#FBF7F0]/75 bg-[#1E1614]/30 backdrop-blur-xs'
             : 'border-[#C59B27]/80 bg-[#FFFDF9]'
@@ -79,7 +87,11 @@ export function BrandLogoMark({
           }`}
         />
         <span
-          className={`font-serif text-sm sm:text-base xl:text-xl font-semibold tracking-wider leading-none transition-colors duration-500 ${
+          className={`font-serif font-semibold tracking-wider leading-none transition-colors duration-500 ${
+            compact
+              ? 'text-sm sm:text-base xl:text-xl'
+              : 'text-base sm:text-lg xl:text-2xl'
+          } ${
             isHero ? 'text-[#FBF7F0]' : 'text-[#9E1B24]'
           }`}
         >
@@ -89,7 +101,11 @@ export function BrandLogoMark({
 
       <div className="flex flex-col justify-center min-w-0">
         <span
-          className={`font-serif text-base sm:text-lg xl:text-2xl font-medium tracking-[0.02em] whitespace-nowrap leading-none inline-flex items-start transition-colors duration-500 ${
+          className={`font-serif font-medium tracking-[0.02em] whitespace-nowrap leading-none inline-flex items-start transition-colors duration-500 ${
+            compact
+              ? 'text-base sm:text-lg xl:text-2xl'
+              : 'text-lg sm:text-xl xl:text-3xl'
+          } ${
             isHero
               ? 'text-[#FFFDF9] drop-shadow-[0_1px_8px_rgba(30,22,20,0.45)]'
               : 'text-[#1E1614]'
@@ -165,12 +181,12 @@ export function Navbar() {
             type="button"
             onClick={() => handleNavClick('home')}
             aria-label="The Wedding Dreams Home"
-            className="text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C59B27] transition-opacity duration-300 hover:opacity-90 cursor-pointer shrink-0 min-w-0"
+            className="text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C59B27] transition-opacity duration-300 hover:opacity-90 cursor-pointer shrink-0 min-w-0 rounded-xl"
           >
             <BrandLogoMark tone={isIvoryBar ? 'light' : 'hero'} />
           </button>
 
-          {/* Center: 4 Editorial Navigation Links + Become a Partner Right Next to Contact Us */}
+          {/* Center: Editorial Navigation Links */}
           <nav
             aria-label="Primary Navigation"
             className="hidden lg:flex items-center gap-2.5 xl:gap-5"
@@ -183,7 +199,7 @@ export function Navbar() {
                   type="button"
                   onClick={() => handleNavClick(item.view)}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`group relative py-2 text-[12.5px] xl:text-[14px] tracking-[0.03em] xl:tracking-[0.04em] transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none ${
+                  className={`group relative py-2 text-[12.5px] xl:text-[14px] tracking-[0.03em] xl:tracking-[0.04em] transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none rounded-xl ${
                     isIvoryBar
                       ? isActive
                         ? 'text-[#9E1B24] font-medium'
@@ -205,24 +221,6 @@ export function Navbar() {
               );
             })}
 
-            <button
-              type="button"
-              onClick={() => handleNavClick('partner')}
-              aria-current={activeView === 'partner' ? 'page' : undefined}
-              className={`relative inline-flex items-center gap-1.5 px-2.5 xl:px-3.5 py-2 text-[12px] xl:text-[13px] tracking-[0.02em] border transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C59B27] ${
-                isIvoryBar
-                  ? activeView === 'partner'
-                    ? 'border-[#C59B27] bg-[#F3EBE0] text-[#9E1B24] font-medium'
-                    : 'border-[#C59B27]/55 bg-[#FFFDF9]/90 text-[#1E1614] hover:border-[#9E1B24] hover:text-[#9E1B24]'
-                  : 'border-[#F3DF99]/65 bg-[#1E1614]/30 backdrop-blur-xs text-[#F3DF99] hover:border-[#FFFDF9] hover:text-[#FFFDF9]'
-              }`}
-            >
-              <Handshake className="w-3.5 h-3.5 shrink-0" strokeWidth={1.6} />
-              <span>Become a Partner</span>
-              {activeView === 'partner' && (
-                <span className="absolute left-0 right-0 -bottom-[1px] h-[2px] bg-[#C59B27]" />
-              )}
-            </button>
           </nav>
 
           {/* Right: Global Predictive Search + Magnetic Plan Your Wedding CTA Pill */}
@@ -258,7 +256,7 @@ export function Navbar() {
             aria-label={
               mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'
             }
-            className={`lg:hidden inline-flex items-center justify-center w-11 h-11 min-w-[44px] min-h-[44px] border transition-colors cursor-pointer shrink-0 ${
+            className={`lg:hidden inline-flex items-center justify-center w-11 h-11 min-w-[44px] min-h-[44px] border transition-colors cursor-pointer shrink-0 rounded-xl ${
               isIvoryBar
                 ? 'border-[#C59B27]/45 bg-[#FFFDF9]/80 text-[#1E1614] hover:border-[#9E1B24]'
                 : 'border-[#FFFDF9]/55 bg-[#1E1614]/30 backdrop-blur-xs text-[#FFFDF9] hover:border-[#F3DF99]'
@@ -300,7 +298,7 @@ export function Navbar() {
                   <button
                     type="button"
                     onClick={() => handleNavClick('home')}
-                    className="text-left cursor-pointer"
+                    className="text-left cursor-pointer rounded-xl"
                   >
                     <BrandLogoMark compact tone="light" showTagline={false} />
                   </button>
@@ -308,7 +306,7 @@ export function Navbar() {
                     type="button"
                     onClick={() => setMobileMenuOpen(false)}
                     aria-label="Close navigation drawer"
-                    className="w-11 h-11 min-w-[44px] min-h-[44px] flex items-center justify-center border border-[#C59B27]/40 bg-[#FFFDF9] text-[#1E1614] hover:border-[#9E1B24] hover:text-[#9E1B24] cursor-pointer"
+                    className="w-11 h-11 min-w-[44px] min-h-[44px] flex items-center justify-center border border-[#C59B27]/40 bg-[#FFFDF9] text-[#1E1614] hover:border-[#9E1B24] hover:text-[#9E1B24] cursor-pointer rounded-xl"
                   >
                     <X className="w-5 h-5" strokeWidth={1.6} />
                   </button>
@@ -327,7 +325,7 @@ export function Navbar() {
                     type="button"
                     onClick={() => handleNavClick('home')}
                     aria-current={activeView === 'home' ? 'page' : undefined}
-                    className={`w-full min-h-[52px] flex items-center justify-between py-3.5 border-b border-[#C59B27]/20 font-serif text-2xl transition-colors cursor-pointer ${
+                    className={`w-full min-h-[52px] flex items-center justify-between py-3.5 border-b border-[#C59B27]/20 font-serif text-2xl transition-colors cursor-pointer rounded-xl ${
                       activeView === 'home'
                         ? 'text-[#9E1B24] font-medium'
                         : 'text-[#1E1614]'
@@ -346,7 +344,7 @@ export function Navbar() {
                         type="button"
                         onClick={() => handleNavClick(item.view)}
                         aria-current={isActive ? 'page' : undefined}
-                        className={`w-full min-h-[52px] flex items-center justify-between py-3.5 border-b border-[#C59B27]/20 font-serif text-2xl transition-colors cursor-pointer ${
+                        className={`w-full min-h-[52px] flex items-center justify-between py-3.5 border-b border-[#C59B27]/20 font-serif text-2xl transition-colors cursor-pointer rounded-xl ${
                           isActive
                             ? 'text-[#9E1B24] font-medium'
                             : 'text-[#1E1614]'
@@ -362,19 +360,7 @@ export function Navbar() {
                 </nav>
               </div>
 
-              <div className="p-6 pt-4 border-t border-[#C59B27]/25 bg-[#F3EBE0]/70 space-y-2.5">
-                <button
-                  type="button"
-                  onClick={() => handleNavClick('partner')}
-                  className={`w-full min-h-[48px] flex items-center justify-center gap-2 py-3 border text-sm tracking-wide cursor-pointer transition-colors ${
-                    activeView === 'partner'
-                      ? 'border-[#C59B27] bg-[#FFFDF9] text-[#9E1B24] font-medium'
-                      : 'border-[#C59B27]/60 bg-[#FFFDF9] text-[#1E1614] hover:border-[#9E1B24] hover:text-[#9E1B24]'
-                  }`}
-                >
-                  <Handshake className="w-4 h-4 text-[#C59B27]" />
-                  <span>Become a Partner</span>
-                </button>
+              <div className="p-6 pt-4 border-t border-[#C59B27]/25 bg-[#F3EBE0]/70 space-y-2.5 rounded-2xl">
                 <button
                   type="button"
                   onClick={() => {

@@ -47,6 +47,11 @@ export function AmbientFloralVideo({
       preload="metadata"
       aria-hidden="true"
       className={`pointer-events-none select-none mix-blend-multiply h-auto object-contain ${className}`}
+      style={{
+        maskImage: 'radial-gradient(ellipse at center, black 58%, transparent 100%)',
+        WebkitMaskImage:
+          'radial-gradient(ellipse at center, black 58%, transparent 100%)',
+      }}
     />
   );
 }

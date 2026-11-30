@@ -6,7 +6,6 @@ import {
   ArrowLeft,
   ArrowRight,
   Check,
-  ChevronDown,
   Compass,
   Flower2,
   MapPin,
@@ -16,6 +15,7 @@ import {
   Users,
 } from 'lucide-react';
 import { useTWDData } from '@/context/TWDDataContext';
+import { CustomSelect } from '@/components/ui/CustomSelect';
 import {
   LOCATIONS,
   VENDOR_CATEGORIES,
@@ -380,7 +380,7 @@ export function WeddingQuizSection() {
         {/* Framed Warm Ivory & Gold Interactive Quiz Card */}
         <div className="bg-[#FFFDF9] border border-[#C59B27]/45 shadow-[0_24px_55px_-34px_rgba(30,22,20,0.22)]">
           {/* Top Progress Strip */}
-          <div className="px-6 sm:px-10 pt-6 pb-5 border-b border-[#C59B27]/25 bg-[#FBF7F0]/75 space-y-3.5">
+          <div className="px-6 sm:px-10 pt-6 pb-5 border-b border-[#C59B27]/25 bg-[#FBF7F0]/75 space-y-3.5 rounded-2xl">
             <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
               <div className="flex items-center gap-2 text-[#9E1B24] font-medium">
                 <Compass className="w-4 h-4 text-[#C59B27]" strokeWidth={1.6} />
@@ -423,7 +423,7 @@ export function WeddingQuizSection() {
                           setStep(num);
                         }
                       }}
-                      className={`text-left text-[11px] truncate transition-colors ${
+                      className={`text-left text-[11px] truncate transition-colors rounded-xl ${
                         active
                           ? 'text-[#9E1B24] font-semibold'
                           : done
@@ -455,7 +455,7 @@ export function WeddingQuizSection() {
                   className="space-y-8"
                 >
                   {/* Matched Persona Banner */}
-                  <div className="bg-[#F3EBE0] border border-[#C59B27]/40 p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                  <div className="bg-[#F3EBE0] border border-[#C59B27]/40 p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center rounded-2xl">
                     <div className="lg:col-span-8 space-y-3">
                       <p className="text-xs tracking-[0.16em] uppercase text-[#9E1B24] font-semibold inline-flex items-center gap-1.5">
                         <Sparkles className="w-3.5 h-3.5 text-[#C59B27]" />
@@ -488,7 +488,7 @@ export function WeddingQuizSection() {
                         type="button"
                         onClick={handleViewMatchingVenues}
                         wrapperClassName="w-full flex"
-                        className="w-full min-h-[48px] px-5 py-3 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] text-xs font-medium tracking-wide inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                        className="w-full min-h-[48px] px-5 py-3 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] text-xs font-medium tracking-wide inline-flex items-center justify-center gap-2 transition-colors cursor-pointer rounded-xl"
                       >
                         <span>View Matching Venues</span>
                         <ArrowRight className="w-4 h-4 text-[#F3DF99]" />
@@ -496,7 +496,7 @@ export function WeddingQuizSection() {
                       <button
                         type="button"
                         onClick={handleRetake}
-                        className="w-full min-h-[44px] px-4 py-2.5 border border-[#C59B27]/50 bg-[#FFFDF9] hover:border-[#9E1B24] text-xs text-[#1E1614] inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                        className="w-full min-h-[44px] px-4 py-2.5 border border-[#C59B27]/50 bg-[#FFFDF9] hover:border-[#9E1B24] text-xs text-[#1E1614] inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer rounded-xl"
                       >
                         <RotateCcw className="w-3.5 h-3.5 text-[#9E1B24]" />
                         <span>Retake Blueprint Quiz</span>
@@ -520,7 +520,7 @@ export function WeddingQuizSection() {
                       {matchedVenues.map((venue) => (
                         <article
                           key={venue.id}
-                          className="group bg-[#FBF7F0] border border-[#C59B27]/35 hover:border-[#9E1B24]/60 transition-colors flex flex-col justify-between"
+                          className="group bg-[#FBF7F0] border border-[#C59B27]/35 hover:border-[#9E1B24]/60 transition-colors flex flex-col justify-between rounded-2xl"
                         >
                           <div>
                             <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#F3EBE0]">
@@ -572,7 +572,7 @@ export function WeddingQuizSection() {
                                   'venues'
                                 )
                               }
-                              className="text-[#9E1B24] hover:text-[#1E1614] font-medium cursor-pointer"
+                              className="text-[#9E1B24] hover:text-[#1E1614] font-medium cursor-pointer rounded-xl"
                             >
                               Inspect →
                             </button>
@@ -621,7 +621,7 @@ export function WeddingQuizSection() {
                               type="button"
                               onClick={() => toggleEventType(opt.id)}
                               aria-pressed={active}
-                              className={`p-5 text-left border transition-all duration-200 cursor-pointer flex flex-col justify-between gap-3 min-h-[112px] ${
+                              className={`p-5 text-left border transition-all duration-200 cursor-pointer flex flex-col justify-between gap-3 min-h-[112px] rounded-xl ${
                                 active
                                   ? 'border-[#9E1B24] bg-[#F3EBE0] shadow-[inset_0_0_0_1px_#9E1B24]'
                                   : 'border-[#C59B27]/35 bg-[#FBF7F0] hover:border-[#9E1B24]/60'
@@ -675,7 +675,7 @@ export function WeddingQuizSection() {
                               type="button"
                               onClick={() => setSelectedThemeId(opt.id)}
                               aria-pressed={active}
-                              className={`group text-left border transition-all duration-200 cursor-pointer flex flex-col overflow-hidden ${
+                              className={`group text-left border transition-all duration-200 cursor-pointer flex flex-col overflow-hidden rounded-xl ${
                                 active
                                   ? 'border-[#9E1B24] bg-[#F3EBE0] shadow-[inset_0_0_0_1px_#9E1B24]'
                                   : 'border-[#C59B27]/35 bg-[#FBF7F0] hover:border-[#9E1B24]/60'
@@ -735,7 +735,7 @@ export function WeddingQuizSection() {
                                 type="button"
                                 onClick={() => setVenueCategory(cat)}
                                 aria-pressed={active}
-                                className={`min-h-[48px] px-3.5 py-2.5 text-left text-xs border transition-colors cursor-pointer flex items-center justify-between gap-2 ${
+                                className={`min-h-[48px] px-3.5 py-2.5 text-left text-xs border transition-colors cursor-pointer flex items-center justify-between gap-2 rounded-xl ${
                                   active
                                     ? 'border-[#9E1B24] bg-[#9E1B24] text-[#FFFDF9] font-medium'
                                     : 'border-[#C59B27]/35 bg-[#FBF7F0] text-[#1E1614] hover:border-[#9E1B24]'
@@ -760,11 +760,11 @@ export function WeddingQuizSection() {
                         </label>
                         <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
                           <div className="md:col-span-5 relative">
-                            <select
+                            <CustomSelect
                               id="quiz-location-select"
                               value={location}
-                              onChange={(e) => setLocation(e.target.value)}
-                              className="w-full h-11 appearance-none pl-3.5 pr-9 bg-[#FBF7F0] border border-[#C59B27]/45 text-sm text-[#1E1614] focus:outline-none focus:border-[#9E1B24] cursor-pointer"
+                              onValueChange={setLocation}
+                              className="h-11 border-[#C59B27]/45"
                             >
                               <option value="">
                                 Open to Atelier Recommendations
@@ -774,8 +774,7 @@ export function WeddingQuizSection() {
                                   {loc}
                                 </option>
                               ))}
-                            </select>
-                            <ChevronDown className="w-4 h-4 text-[#C59B27] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                            </CustomSelect>
                           </div>
 
                           <div className="md:col-span-7 flex flex-wrap gap-2">
@@ -786,7 +785,7 @@ export function WeddingQuizSection() {
                                   key={dest}
                                   type="button"
                                   onClick={() => setLocation(dest)}
-                                  className={`px-3 py-2 text-xs border transition-colors cursor-pointer ${
+                                  className={`px-3 py-2 text-xs border transition-colors cursor-pointer rounded-xl ${
                                     active
                                       ? 'border-[#C59B27] bg-[#F3EBE0] text-[#9E1B24] font-medium'
                                       : 'border-[#C59B27]/30 bg-[#FFFDF9] text-[#5C4F47] hover:border-[#9E1B24] hover:text-[#1E1614]'
@@ -828,7 +827,7 @@ export function WeddingQuizSection() {
                                 type="button"
                                 onClick={() => setGuestCount(opt.label)}
                                 aria-pressed={active}
-                                className={`min-h-[60px] px-4 py-3.5 border text-center transition-colors cursor-pointer ${
+                                className={`min-h-[60px] px-4 py-3.5 border text-center transition-colors cursor-pointer rounded-xl ${
                                   active
                                     ? 'border-[#9E1B24] bg-[#9E1B24] text-[#FFFDF9]'
                                     : 'border-[#C59B27]/35 bg-[#FBF7F0] text-[#1E1614] hover:border-[#9E1B24]'
@@ -865,7 +864,7 @@ export function WeddingQuizSection() {
                                 type="button"
                                 onClick={() => setBudgetTier(tier.label)}
                                 aria-pressed={active}
-                                className={`min-h-[60px] px-4 py-3.5 border text-center transition-colors cursor-pointer ${
+                                className={`min-h-[60px] px-4 py-3.5 border text-center transition-colors cursor-pointer rounded-xl ${
                                   active
                                     ? 'border-[#C59B27] bg-[#F3EBE0] text-[#9E1B24] font-semibold shadow-[inset_0_0_0_1px_#C59B27]'
                                     : 'border-[#C59B27]/35 bg-[#FBF7F0] text-[#1E1614] hover:border-[#9E1B24]'
@@ -902,14 +901,14 @@ export function WeddingQuizSection() {
                             onClick={() =>
                               setServicesNeeded([...VENDOR_CATEGORIES])
                             }
-                            className="px-3 py-1.5 text-xs border border-[#C59B27]/45 bg-[#F3EBE0] text-[#1E1614] hover:border-[#9E1B24] hover:text-[#9E1B24] transition-colors cursor-pointer"
+                            className="px-3 py-1.5 text-xs border border-[#C59B27]/45 bg-[#F3EBE0] text-[#1E1614] hover:border-[#9E1B24] hover:text-[#9E1B24] transition-colors cursor-pointer rounded-xl"
                           >
                             Select All 14 Turnkey
                           </button>
                           <button
                             type="button"
                             onClick={() => setServicesNeeded([])}
-                            className="px-3 py-1.5 text-xs text-[#5C4F47] hover:text-[#9E1B24] transition-colors cursor-pointer"
+                            className="px-3 py-1.5 text-xs text-[#5C4F47] hover:text-[#9E1B24] transition-colors cursor-pointer rounded-xl"
                           >
                             Clear
                           </button>
@@ -925,7 +924,7 @@ export function WeddingQuizSection() {
                               type="button"
                               onClick={() => toggleService(category)}
                               aria-pressed={active}
-                              className={`min-h-[44px] px-3.5 py-2.5 text-xs border text-left transition-colors cursor-pointer flex items-center justify-between gap-2 ${
+                              className={`min-h-[44px] px-3.5 py-2.5 text-xs border text-left transition-colors cursor-pointer flex items-center justify-between gap-2 rounded-xl ${
                                 active
                                   ? 'border-[#9E1B24] bg-[#9E1B24] text-[#FFFDF9] font-medium'
                                   : 'border-[#C59B27]/35 bg-[#FBF7F0] text-[#1E1614] hover:border-[#9E1B24]'
@@ -961,7 +960,7 @@ export function WeddingQuizSection() {
                       </div>
 
                       {/* Live Summary Bar */}
-                      <div className="p-4 bg-[#F3EBE0]/80 border border-[#C59B27]/35 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#1E1614]">
+                      <div className="p-4 bg-[#F3EBE0]/80 border border-[#C59B27]/35 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#1E1614] rounded-2xl">
                         <span className="font-medium text-[#9E1B24]">
                           {selectedThemeObj.label}
                         </span>
@@ -1002,7 +1001,7 @@ export function WeddingQuizSection() {
                             value={clientName}
                             onChange={(e) => setClientName(e.target.value)}
                             placeholder="e.g., Rhea & Kabir Malhotra"
-                            className="w-full h-11 px-3.5 bg-[#FBF7F0] border border-[#C59B27]/40 text-sm text-[#1E1614] placeholder:text-[#5C4F47]/60 focus:outline-none focus:border-[#9E1B24]"
+                            className="w-full h-11 px-3.5 bg-[#FBF7F0] border border-[#C59B27]/40 text-sm text-[#1E1614] placeholder:text-[#5C4F47]/60 focus:outline-none focus:border-[#9E1B24] rounded-xl"
                           />
                         </div>
 
@@ -1020,7 +1019,7 @@ export function WeddingQuizSection() {
                             value={clientPhone}
                             onChange={(e) => setClientPhone(e.target.value)}
                             placeholder="+91 98110 XXXXX"
-                            className="w-full h-11 px-3.5 bg-[#FBF7F0] border border-[#C59B27]/40 text-sm text-[#1E1614] placeholder:text-[#5C4F47]/60 tabular-nums focus:outline-none focus:border-[#9E1B24]"
+                            className="w-full h-11 px-3.5 bg-[#FBF7F0] border border-[#C59B27]/40 text-sm text-[#1E1614] placeholder:text-[#5C4F47]/60 tabular-nums focus:outline-none focus:border-[#9E1B24] rounded-xl"
                           />
                         </div>
 
@@ -1038,7 +1037,7 @@ export function WeddingQuizSection() {
                             value={clientEmail}
                             onChange={(e) => setClientEmail(e.target.value)}
                             placeholder="couple@domain.com"
-                            className="w-full h-11 px-3.5 bg-[#FBF7F0] border border-[#C59B27]/40 text-sm text-[#1E1614] placeholder:text-[#5C4F47]/60 focus:outline-none focus:border-[#9E1B24]"
+                            className="w-full h-11 px-3.5 bg-[#FBF7F0] border border-[#C59B27]/40 text-sm text-[#1E1614] placeholder:text-[#5C4F47]/60 focus:outline-none focus:border-[#9E1B24] rounded-xl"
                           />
                         </div>
 
@@ -1056,7 +1055,7 @@ export function WeddingQuizSection() {
                             value={eventMonthYear}
                             onChange={(e) => setEventMonthYear(e.target.value)}
                             placeholder="e.g., November 2026 or Feb 2027"
-                            className="w-full h-11 px-3.5 bg-[#FBF7F0] border border-[#C59B27]/40 text-sm text-[#1E1614] placeholder:text-[#5C4F47]/60 focus:outline-none focus:border-[#9E1B24]"
+                            className="w-full h-11 px-3.5 bg-[#FBF7F0] border border-[#C59B27]/40 text-sm text-[#1E1614] placeholder:text-[#5C4F47]/60 focus:outline-none focus:border-[#9E1B24] rounded-xl"
                           />
                         </div>
                       </div>
@@ -1082,7 +1081,7 @@ export function WeddingQuizSection() {
                   type="button"
                   onClick={handleBack}
                   disabled={step === 1}
-                  className="min-h-[44px] px-5 py-2.5 border border-[#C59B27]/45 bg-[#FBF7F0] hover:border-[#9E1B24] text-xs font-medium text-[#1E1614] inline-flex items-center gap-2 transition-colors disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                  className="min-h-[44px] px-5 py-2.5 border border-[#C59B27]/45 bg-[#FBF7F0] hover:border-[#9E1B24] text-xs font-medium text-[#1E1614] inline-flex items-center gap-2 transition-colors disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed rounded-xl"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" />
                   <span>Back</span>
@@ -1092,7 +1091,7 @@ export function WeddingQuizSection() {
                   <MagneticButton
                     type="button"
                     onClick={handleNext}
-                    className="min-h-[46px] px-7 py-2.5 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] text-xs font-medium tracking-wide inline-flex items-center gap-2 transition-colors cursor-pointer"
+                    className="min-h-[46px] px-7 py-2.5 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] text-xs font-medium tracking-wide inline-flex items-center gap-2 transition-colors cursor-pointer rounded-xl"
                   >
                     <span>Continue to {STEP_LABELS[step]}</span>
                     <ArrowRight className="w-3.5 h-3.5 text-[#F3DF99]" />
@@ -1101,7 +1100,7 @@ export function WeddingQuizSection() {
                   <MagneticButton
                     type="submit"
                     form="quiz-final-form"
-                    className="min-h-[48px] px-7 py-3 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] text-xs font-medium tracking-wide inline-flex items-center gap-2 transition-colors cursor-pointer"
+                    className="min-h-[48px] px-7 py-3 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] text-xs font-medium tracking-wide inline-flex items-center gap-2 transition-colors cursor-pointer rounded-xl"
                   >
                     <span>Reveal My Celebration Blueprint</span>
                     <ArrowRight className="w-3.5 h-3.5 text-[#F3DF99]" />

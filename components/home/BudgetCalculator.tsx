@@ -290,7 +290,7 @@ export function BudgetCalculator() {
         {/* Two-Column Interactive Workspace */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* LEFT: Interactive Inputs Panel */}
-          <div className="lg:col-span-6 bg-[#FFFDF9] border border-[#C59B27]/35 p-6 sm:p-9 space-y-8">
+          <div className="lg:col-span-6 bg-[#FFFDF9] border border-[#C59B27]/35 p-6 sm:p-9 space-y-8 rounded-2xl">
             {/* 1. Total Estimated Budget */}
             <div className="space-y-3">
               <div className="flex items-baseline justify-between gap-4">
@@ -348,7 +348,7 @@ export function BudgetCalculator() {
                     );
                     setTotalBudgetLakhs(val);
                   }}
-                  className="w-28 h-9 px-3 bg-[#FBF7F0] border border-[#C59B27]/35 text-sm text-[#1E1614] tabular-nums focus:outline-none focus:border-[#9E1B24]"
+                  className="w-28 h-9 px-3 bg-[#FBF7F0] border border-[#C59B27]/35 text-sm text-[#1E1614] tabular-nums focus:outline-none focus:border-[#9E1B24] rounded-xl"
                 />
               </div>
             </div>
@@ -372,7 +372,7 @@ export function BudgetCalculator() {
                       type="button"
                       onClick={() => toggleFunction(fn)}
                       aria-pressed={active}
-                      className={`px-3 py-2.5 text-xs border text-left transition-colors cursor-pointer flex items-center justify-between gap-1.5 ${
+                      className={`px-3 py-2.5 text-xs border text-left transition-colors cursor-pointer flex items-center justify-between gap-1.5 rounded-xl ${
                         active
                           ? 'border-[#9E1B24] bg-[#9E1B24] text-[#FFFDF9] font-medium'
                           : 'border-[#C59B27]/35 bg-[#FBF7F0] text-[#1E1614] hover:border-[#9E1B24]'
@@ -400,7 +400,7 @@ export function BudgetCalculator() {
                       type="button"
                       onClick={() => setDuration(opt)}
                       aria-pressed={active}
-                      className={`min-h-[44px] py-2.5 px-2 text-xs border text-center transition-colors cursor-pointer ${
+                      className={`min-h-[44px] py-2.5 px-2 text-xs border text-center transition-colors cursor-pointer rounded-xl ${
                         active
                           ? 'border-[#C59B27] bg-[#F3EBE0] text-[#9E1B24] font-semibold'
                           : 'border-[#C59B27]/35 bg-[#FBF7F0] text-[#1E1614] hover:border-[#9E1B24]'
@@ -427,7 +427,7 @@ export function BudgetCalculator() {
                       type="button"
                       onClick={() => setTheme(item)}
                       aria-pressed={active}
-                      className={`px-3.5 py-2 text-xs border transition-colors cursor-pointer ${
+                      className={`px-3.5 py-2 text-xs border transition-colors cursor-pointer rounded-xl ${
                         active
                           ? 'border-[#9E1B24] bg-[#9E1B24] text-[#FFFDF9] font-medium'
                           : 'border-[#C59B27]/35 bg-[#FBF7F0] text-[#1E1614] hover:border-[#9E1B24]'
@@ -476,7 +476,7 @@ export function BudgetCalculator() {
 
           {/* RIGHT: Live Output Panel + Proposal Capture */}
           <div className="lg:col-span-6 space-y-6">
-            <div className="bg-[#FFFDF9] border border-[#C59B27]/40 p-6 sm:p-9 space-y-6">
+            <div className="bg-[#FFFDF9] border border-[#C59B27]/40 p-6 sm:p-9 space-y-6 rounded-2xl">
               <div className="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-[#C59B27]/30">
                 <div>
                   <p className="text-xs tracking-[0.12em] text-[#9E1B24] uppercase font-medium flex items-center gap-1.5">
@@ -554,7 +554,7 @@ export function BudgetCalculator() {
                     });
                     showToast('Downloaded branded Wedding Budget Proposal PDF.');
                   }}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 border border-[#C59B27]/65 bg-[#FBF7F0] hover:border-[#9E1B24] hover:text-[#9E1B24] text-xs font-medium text-[#1E1614] transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 border border-[#C59B27]/65 bg-[#FBF7F0] hover:border-[#9E1B24] hover:text-[#9E1B24] text-xs font-medium text-[#1E1614] transition-colors cursor-pointer rounded-xl"
                 >
                   <FileDown className="w-3.5 h-3.5 text-[#9E1B24]" />
                   <span>Download Proposal as PDF</span>
@@ -563,7 +563,7 @@ export function BudgetCalculator() {
             </div>
 
             {/* Save Estimate & Request Custom Proposal Form */}
-            <div className="bg-[#F3EBE0] border border-[#C59B27]/40 p-6 sm:p-8 space-y-5">
+            <div className="bg-[#F3EBE0] border border-[#C59B27]/40 p-6 sm:p-8 space-y-5 rounded-2xl">
               <div className="space-y-1.5">
                 <h3 className="font-serif text-2xl sm:text-3xl text-[#1E1614]">
                   Save Estimate &amp; Request Custom Proposal
@@ -575,7 +575,7 @@ export function BudgetCalculator() {
               </div>
 
               {submittedSummary ? (
-                <div className="bg-[#FFFDF9] border border-[#C59B27]/50 p-5 space-y-3">
+                <div className="bg-[#FFFDF9] border border-[#C59B27]/50 p-5 space-y-3 rounded-2xl">
                   <div className="flex items-center gap-2 text-[#9E1B24] font-medium text-sm">
                     <Check className="w-4 h-4" />
                     <span>Budget Blueprint Saved to Our Concierge Desk</span>
@@ -588,7 +588,7 @@ export function BudgetCalculator() {
                   <button
                     type="button"
                     onClick={() => setSubmittedSummary(null)}
-                    className="text-xs font-medium text-[#9E1B24] hover:text-[#1E1614] underline underline-offset-4 cursor-pointer"
+                    className="text-xs font-medium text-[#9E1B24] hover:text-[#1E1614] underline underline-offset-4 cursor-pointer rounded-xl"
                   >
                     Create Another Estimate
                   </button>
@@ -602,7 +602,7 @@ export function BudgetCalculator() {
                       value={clientName}
                       onChange={(e) => setClientName(e.target.value)}
                       placeholder="Your Full Name *"
-                      className="h-11 px-3.5 bg-[#FFFDF9] border border-[#C59B27]/35 text-sm text-[#1E1614] placeholder:text-[#5C4F47]/60 focus:outline-none focus:border-[#9E1B24]"
+                      className="h-11 px-3.5 bg-[#FFFDF9] border border-[#C59B27]/35 text-sm text-[#1E1614] placeholder:text-[#5C4F47]/60 focus:outline-none focus:border-[#9E1B24] rounded-xl"
                     />
                     <input
                       type="tel"
@@ -610,7 +610,7 @@ export function BudgetCalculator() {
                       value={clientPhone}
                       onChange={(e) => setClientPhone(e.target.value)}
                       placeholder="Phone / WhatsApp *"
-                      className="h-11 px-3.5 bg-[#FFFDF9] border border-[#C59B27]/35 text-sm text-[#1E1614] placeholder:text-[#5C4F47]/60 focus:outline-none focus:border-[#9E1B24] tabular-nums"
+                      className="h-11 px-3.5 bg-[#FFFDF9] border border-[#C59B27]/35 text-sm text-[#1E1614] placeholder:text-[#5C4F47]/60 focus:outline-none focus:border-[#9E1B24] tabular-nums rounded-xl"
                     />
                     <input
                       type="email"
@@ -618,7 +618,7 @@ export function BudgetCalculator() {
                       value={clientEmail}
                       onChange={(e) => setClientEmail(e.target.value)}
                       placeholder="Email Address *"
-                      className="h-11 px-3.5 bg-[#FFFDF9] border border-[#C59B27]/35 text-sm text-[#1E1614] placeholder:text-[#5C4F47]/60 focus:outline-none focus:border-[#9E1B24]"
+                      className="h-11 px-3.5 bg-[#FFFDF9] border border-[#C59B27]/35 text-sm text-[#1E1614] placeholder:text-[#5C4F47]/60 focus:outline-none focus:border-[#9E1B24] rounded-xl"
                     />
                   </div>
 
@@ -631,7 +631,7 @@ export function BudgetCalculator() {
                   <MagneticButton
                     type="submit"
                     wrapperClassName="w-full flex"
-                    className="w-full h-12 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] text-sm font-medium tracking-[0.03em] inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                    className="w-full h-12 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] text-sm font-medium tracking-[0.03em] inline-flex items-center justify-center gap-2 transition-colors cursor-pointer rounded-xl"
                   >
                     <span>Save Estimate &amp; Request Custom Proposal</span>
                     <Send className="w-3.5 h-3.5 text-[#F3DF99]" />

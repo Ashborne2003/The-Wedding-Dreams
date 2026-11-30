@@ -254,7 +254,7 @@ export function GlobalPredictiveSearch({
           placeholder="Search venues, vendors..."
           aria-label="Global predictive search across venues, vendors, and real weddings"
           aria-expanded={open && trimmedQuery.length > 0}
-          className={`w-full h-full bg-transparent px-2.5 text-xs focus:outline-none ${
+          className={`w-full h-full bg-transparent px-2.5 text-xs focus:outline-none rounded-xl ${
             isHero
               ? 'text-[#FFFDF9] placeholder:text-[#FFFDF9]/75'
               : 'text-[#1E1614] placeholder:text-[#5C4F47]/65'
@@ -268,7 +268,7 @@ export function GlobalPredictiveSearch({
               inputRef.current?.focus();
             }}
             aria-label="Clear search query"
-            className={`mr-2 p-0.5 cursor-pointer transition-colors ${
+            className={`mr-2 p-0.5 cursor-pointer transition-colors rounded-xl ${
               isHero
                 ? 'text-[#FFFDF9]/80 hover:text-[#FFFDF9]'
                 : 'text-[#5C4F47] hover:text-[#9E1B24]'
@@ -296,7 +296,7 @@ export function GlobalPredictiveSearch({
                 : 'absolute right-0 top-full mt-2 w-[340px] sm:w-[400px] max-h-[72vh] overflow-y-auto'
             }`}
           >
-            <div className="px-3.5 py-2 bg-[#F3EBE0]/80 border-b border-[#C59B27]/30 flex items-center justify-between text-[11px] text-[#5C4F47]">
+            <div className="px-3.5 py-2 bg-[#F3EBE0]/80 border-b border-[#C59B27]/30 flex items-center justify-between text-[11px] text-[#5C4F47] rounded-2xl">
               <span className="uppercase tracking-[0.12em] font-medium text-[#9E1B24]">
                 Atelier Search
               </span>
@@ -326,7 +326,7 @@ export function GlobalPredictiveSearch({
                       <button
                         type="button"
                         onClick={() => handleViewAllDirectory('venues')}
-                        className="text-[11px] text-[#9E1B24] hover:text-[#1E1614] cursor-pointer"
+                        className="text-[11px] text-[#9E1B24] hover:text-[#1E1614] cursor-pointer rounded-xl"
                       >
                         Filter in Venues
                       </button>
@@ -338,7 +338,7 @@ export function GlobalPredictiveSearch({
                         role="option"
                         aria-selected={false}
                         onClick={() => handleSelectItem(item)}
-                        className="w-full p-2 flex items-center gap-3 text-left hover:bg-[#FBF7F0] transition-colors cursor-pointer group"
+                        className="w-full p-2 flex items-center gap-3 text-left hover:bg-[#FBF7F0] transition-colors cursor-pointer group rounded-xl"
                       >
                         <ResultThumb
                           url={item.thumbnailUrl}
@@ -368,7 +368,7 @@ export function GlobalPredictiveSearch({
                       <button
                         type="button"
                         onClick={() => handleViewAllDirectory('vendors')}
-                        className="text-[11px] text-[#9E1B24] hover:text-[#1E1614] cursor-pointer"
+                        className="text-[11px] text-[#9E1B24] hover:text-[#1E1614] cursor-pointer rounded-xl"
                       >
                         Filter in Vendors
                       </button>
@@ -380,7 +380,7 @@ export function GlobalPredictiveSearch({
                         role="option"
                         aria-selected={false}
                         onClick={() => handleSelectItem(item)}
-                        className="w-full p-2 flex items-center gap-3 text-left hover:bg-[#FBF7F0] transition-colors cursor-pointer group"
+                        className="w-full p-2 flex items-center gap-3 text-left hover:bg-[#FBF7F0] transition-colors cursor-pointer group rounded-xl"
                       >
                         <ResultThumb
                           url={item.thumbnailUrl}
@@ -415,7 +415,7 @@ export function GlobalPredictiveSearch({
                         role="option"
                         aria-selected={false}
                         onClick={() => handleSelectItem(item)}
-                        className="w-full p-2 flex items-center gap-3 text-left hover:bg-[#FBF7F0] transition-colors cursor-pointer group"
+                        className="w-full p-2 flex items-center gap-3 text-left hover:bg-[#FBF7F0] transition-colors cursor-pointer group rounded-xl"
                       >
                         <ResultThumb
                           url={item.thumbnailUrl}

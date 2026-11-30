@@ -245,7 +245,7 @@ export function CareersView() {
             transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
             className="max-w-3xl mx-auto text-center space-y-5"
           >
-            <div className="inline-flex items-center gap-2.5 px-4 py-1.5 bg-[#FFFDF9] border border-[#C59B27]/45 text-[11px] font-medium uppercase tracking-[0.2em] text-[#9A7412]">
+            <div className="inline-flex items-center gap-2.5 px-4 py-1.5 bg-[#FFFDF9] border border-[#C59B27]/45 text-[11px] font-medium uppercase tracking-[0.2em] text-[#9A7412] rounded-2xl">
               <Briefcase className="w-3.5 h-3.5 text-[#9E1B24]" />
               <span>Careers at The Wedding Dreams®</span>
             </div>
@@ -271,7 +271,7 @@ export function CareersView() {
               return (
                 <div
                   key={pillar.title}
-                  className="bg-[#FFFDF9]/95 border border-[#C59B27]/35 p-5 sm:p-6 flex items-start gap-4"
+                  className="bg-[#FFFDF9]/95 border border-[#C59B27]/35 p-5 sm:p-6 flex items-start gap-4 rounded-2xl"
                 >
                   <div className="w-10 h-10 shrink-0 bg-[#FBF7F0] border border-[#C59B27]/45 flex items-center justify-center text-[#9E1B24]">
                     <Icon className="w-4 h-4" strokeWidth={1.7} />
@@ -320,7 +320,7 @@ export function CareersView() {
                     role="tab"
                     aria-selected={active}
                     onClick={() => setSelectedDepartment(dept)}
-                    className={`px-3.5 py-2 text-xs font-medium border transition-colors cursor-pointer ${
+                    className={`px-3.5 py-2 text-xs font-medium border transition-colors cursor-pointer rounded-xl ${
                       active
                         ? 'bg-[#9E1B24] border-[#9E1B24] text-[#FFFDF9]'
                         : 'bg-[#FFFDF9] border-[#C59B27]/40 text-[#5C4F47] hover:border-[#9E1B24] hover:text-[#1E1614]'
@@ -338,7 +338,7 @@ export function CareersView() {
         {isFetchingOpenings ? (
           <CareersOpeningSkeletonGrid count={4} />
         ) : filteredJobs.length === 0 ? (
-          <div className="bg-[#FFFDF9] border border-[#C59B27]/35 p-10 sm:p-14 text-center space-y-4">
+          <div className="bg-[#FFFDF9] border border-[#C59B27]/35 p-10 sm:p-14 text-center space-y-4 rounded-2xl">
             <Briefcase
               className="w-8 h-8 text-[#C59B27] mx-auto"
               strokeWidth={1.5}
@@ -355,7 +355,7 @@ export function CareersView() {
                 <button
                   type="button"
                   onClick={() => setSelectedDepartment('All')}
-                  className="px-5 py-2.5 bg-[#FFFDF9] border border-[#C59B27]/55 text-xs font-medium text-[#1E1614] hover:border-[#9E1B24] cursor-pointer"
+                  className="px-5 py-2.5 bg-[#FFFDF9] border border-[#C59B27]/55 text-xs font-medium text-[#1E1614] hover:border-[#9E1B24] cursor-pointer rounded-xl"
                 >
                   Show All Open Roles
                 </button>
@@ -363,7 +363,7 @@ export function CareersView() {
               <button
                 type="button"
                 onClick={() => navigateTo('contact')}
-                className="px-5 py-2.5 bg-[#9E1B24] text-[#FFFDF9] text-xs font-medium hover:bg-[#82151D] cursor-pointer"
+                className="px-5 py-2.5 bg-[#9E1B24] text-[#FFFDF9] text-xs font-medium hover:bg-[#82151D] cursor-pointer rounded-xl"
               >
                 Reach Out to Our Studio
               </button>
@@ -447,7 +447,7 @@ export function CareersView() {
                   <button
                     type="button"
                     onClick={() => openApplyDrawer(job)}
-                    className="group inline-flex items-center justify-center gap-2 px-6 py-3 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] text-xs font-medium uppercase tracking-[0.1em] transition-colors cursor-pointer"
+                    className="group inline-flex items-center justify-center gap-2 px-6 py-3 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] text-xs font-medium uppercase tracking-[0.1em] transition-colors cursor-pointer rounded-xl"
                   >
                     <span>Apply Now</span>
                     <ArrowRight className="w-3.5 h-3.5 text-[#F3DF99] transition-transform group-hover:translate-x-0.5" />
@@ -481,7 +481,7 @@ export function CareersView() {
               className="w-full max-w-xl h-full bg-[#FBF7F0] border-l border-[#C59B27]/50 shadow-2xl flex flex-col overflow-hidden"
             >
               {/* Drawer Header */}
-              <div className="px-6 py-5 bg-[#FFFDF9] border-b border-[#C59B27]/35 flex items-start justify-between gap-4 shrink-0">
+              <div className="px-6 py-5 bg-[#FFFDF9] border-b border-[#C59B27]/35 flex items-start justify-between gap-4 shrink-0 rounded-2xl">
                 <div className="space-y-1 min-w-0">
                   <p className="text-[11px] uppercase tracking-[0.16em] text-[#9A7412] font-medium">
                     Atelier Application
@@ -502,7 +502,7 @@ export function CareersView() {
                   type="button"
                   onClick={closeApplyDrawer}
                   aria-label="Close application drawer"
-                  className="w-9 h-9 border border-[#C59B27]/40 bg-[#FBF7F0] hover:border-[#9E1B24] text-[#5C4F47] hover:text-[#9E1B24] flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                  className="w-9 h-9 border border-[#C59B27]/40 bg-[#FBF7F0] hover:border-[#9E1B24] text-[#5C4F47] hover:text-[#9E1B24] flex items-center justify-center transition-colors cursor-pointer shrink-0 rounded-xl"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -511,7 +511,7 @@ export function CareersView() {
               {/* Drawer Body */}
               <div className="flex-1 overflow-y-auto px-6 py-6">
                 {submittedApplicant ? (
-                  <div className="bg-[#FFFDF9] border border-[#C59B27]/50 p-8 text-center space-y-5 my-4">
+                  <div className="bg-[#FFFDF9] border border-[#C59B27]/50 p-8 text-center space-y-5 my-4 rounded-2xl">
                     <div className="w-14 h-14 mx-auto bg-[#F3EBE0] border border-[#C59B27] flex items-center justify-center text-[#9E1B24]">
                       <CheckCircle2 className="w-7 h-7" strokeWidth={1.6} />
                     </div>
@@ -536,7 +536,7 @@ export function CareersView() {
                       <button
                         type="button"
                         onClick={closeApplyDrawer}
-                        className="w-full sm:w-auto px-6 py-3 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] text-xs font-medium uppercase tracking-[0.1em] transition-colors cursor-pointer"
+                        className="w-full sm:w-auto px-6 py-3 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] text-xs font-medium uppercase tracking-[0.1em] transition-colors cursor-pointer rounded-xl"
                       >
                         Return to Open Roles
                       </button>
@@ -567,7 +567,7 @@ export function CareersView() {
                           }))
                         }
                         placeholder="e.g., Meera Singhania"
-                        className="w-full px-3.5 py-2.5 bg-[#FFFDF9] border border-[#C59B27]/45 focus:border-[#9E1B24] focus:outline-none text-sm text-[#1E1614]"
+                        className="w-full px-3.5 py-2.5 bg-[#FFFDF9] border border-[#C59B27]/45 focus:border-[#9E1B24] focus:outline-none text-sm text-[#1E1614] rounded-xl"
                       />
                     </div>
 
@@ -591,7 +591,7 @@ export function CareersView() {
                             }))
                           }
                           placeholder="name@domain.com"
-                          className="w-full px-3.5 py-2.5 bg-[#FFFDF9] border border-[#C59B27]/45 focus:border-[#9E1B24] focus:outline-none text-sm text-[#1E1614]"
+                          className="w-full px-3.5 py-2.5 bg-[#FFFDF9] border border-[#C59B27]/45 focus:border-[#9E1B24] focus:outline-none text-sm text-[#1E1614] rounded-xl"
                         />
                       </div>
 
@@ -614,7 +614,7 @@ export function CareersView() {
                             }))
                           }
                           placeholder="+91 98110 XXXXX"
-                          className="w-full px-3.5 py-2.5 bg-[#FFFDF9] border border-[#C59B27]/45 focus:border-[#9E1B24] focus:outline-none text-sm text-[#1E1614]"
+                          className="w-full px-3.5 py-2.5 bg-[#FFFDF9] border border-[#C59B27]/45 focus:border-[#9E1B24] focus:outline-none text-sm text-[#1E1614] rounded-xl"
                         />
                       </div>
                     </div>
@@ -642,7 +642,7 @@ export function CareersView() {
                             }))
                           }
                           placeholder="https://linkedin.com/in/yourprofile or Behance / Drive link"
-                          className="w-full pl-10 pr-3.5 py-2.5 bg-[#FFFDF9] border border-[#C59B27]/45 focus:border-[#9E1B24] focus:outline-none text-sm text-[#1E1614]"
+                          className="w-full pl-10 pr-3.5 py-2.5 bg-[#FFFDF9] border border-[#C59B27]/45 focus:border-[#9E1B24] focus:outline-none text-sm text-[#1E1614] rounded-xl"
                         />
                       </div>
                     </div>
@@ -664,11 +664,11 @@ export function CareersView() {
                         type="file"
                         accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
                         onChange={(e) => void handleResumeSelect(e)}
-                        className="hidden"
+                        className="hidden rounded-xl"
                       />
 
                       {form.resumeUrl ? (
-                        <div className="bg-[#FFFDF9] border border-[#C59B27] p-4 flex items-center justify-between gap-3">
+                        <div className="bg-[#FFFDF9] border border-[#C59B27] p-4 flex items-center justify-between gap-3 rounded-2xl">
                           <div className="flex items-center gap-3 min-w-0">
                             <div className="w-10 h-10 bg-[#F3EBE0] border border-[#C59B27]/45 flex items-center justify-center text-[#9E1B24] shrink-0">
                               <FileText className="w-4 h-4" />
@@ -688,7 +688,7 @@ export function CareersView() {
                             <button
                               type="button"
                               onClick={() => fileInputRef.current?.click()}
-                              className="px-2.5 py-1.5 bg-[#FBF7F0] border border-[#C59B27]/45 hover:border-[#9E1B24] text-[11px] font-medium text-[#1E1614] cursor-pointer"
+                              className="px-2.5 py-1.5 bg-[#FBF7F0] border border-[#C59B27]/45 hover:border-[#9E1B24] text-[11px] font-medium text-[#1E1614] cursor-pointer rounded-xl"
                             >
                               Replace
                             </button>
@@ -704,7 +704,7 @@ export function CareersView() {
                                 }))
                               }
                               aria-label="Remove resume"
-                              className="p-1.5 text-[#5C4F47] hover:text-[#9E1B24] cursor-pointer"
+                              className="p-1.5 text-[#5C4F47] hover:text-[#9E1B24] cursor-pointer rounded-xl"
                             >
                               <X className="w-4 h-4" />
                             </button>
@@ -715,7 +715,7 @@ export function CareersView() {
                           type="button"
                           disabled={uploadingResume}
                           onClick={() => fileInputRef.current?.click()}
-                          className="w-full p-6 bg-[#FFFDF9] border border-dashed border-[#C59B27]/70 hover:border-[#9E1B24] hover:bg-[#F3EBE0]/40 transition-colors text-center space-y-2 cursor-pointer disabled:opacity-60"
+                          className="w-full p-6 bg-[#FFFDF9] border border-dashed border-[#C59B27]/70 hover:border-[#9E1B24] hover:bg-[#F3EBE0]/40 transition-colors text-center space-y-2 cursor-pointer disabled:opacity-60 rounded-xl"
                         >
                           {uploadingResume ? (
                             <Loader2 className="w-6 h-6 text-[#9E1B24] animate-spin mx-auto" />
@@ -759,7 +759,7 @@ export function CareersView() {
                           }))
                         }
                         placeholder="Share your luxury event/design experience, notable weddings or projects you’ve led, and why The Wedding Dreams resonates with you..."
-                        className="w-full px-3.5 py-2.5 bg-[#FFFDF9] border border-[#C59B27]/45 focus:border-[#9E1B24] focus:outline-none text-sm text-[#1E1614] leading-relaxed"
+                        className="w-full px-3.5 py-2.5 bg-[#FFFDF9] border border-[#C59B27]/45 focus:border-[#9E1B24] focus:outline-none text-sm text-[#1E1614] leading-relaxed rounded-xl"
                       />
                     </div>
 
@@ -773,7 +773,7 @@ export function CareersView() {
                       <button
                         type="submit"
                         disabled={uploadingResume}
-                        className="w-full sm:flex-1 py-3.5 px-6 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] text-xs font-medium uppercase tracking-[0.12em] inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-60"
+                        className="w-full sm:flex-1 py-3.5 px-6 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] text-xs font-medium uppercase tracking-[0.12em] inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-60 rounded-xl"
                       >
                         <span>Submit Application</span>
                         <ArrowRight className="w-4 h-4 text-[#F3DF99]" />
@@ -781,7 +781,7 @@ export function CareersView() {
                       <button
                         type="button"
                         onClick={closeApplyDrawer}
-                        className="w-full sm:w-auto py-3.5 px-5 bg-[#FFFDF9] border border-[#C59B27]/45 hover:border-[#9E1B24] text-xs font-medium text-[#1E1614] cursor-pointer"
+                        className="w-full sm:w-auto py-3.5 px-5 bg-[#FFFDF9] border border-[#C59B27]/45 hover:border-[#9E1B24] text-xs font-medium text-[#1E1614] cursor-pointer rounded-xl"
                       >
                         Cancel
                       </button>

@@ -111,7 +111,7 @@ export function MediaDetailStage({
               setActiveIndex((prev) => (prev - 1 + items.length) % items.length);
             }}
             aria-label="Previous media item"
-            className="absolute left-3 top-1/2 -translate-y-1/2 z-30 w-9 h-9 bg-[#FFFDF9]/92 border border-[#C59B27]/55 text-[#1E1614] hover:border-[#9E1B24] hover:text-[#9E1B24] flex items-center justify-center transition-colors cursor-pointer"
+            className="absolute left-3 top-1/2 -translate-y-1/2 z-30 w-9 h-9 bg-[#FFFDF9]/92 border border-[#C59B27]/55 text-[#1E1614] hover:border-[#9E1B24] hover:text-[#9E1B24] flex items-center justify-center transition-colors cursor-pointer rounded-xl"
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
@@ -123,7 +123,7 @@ export function MediaDetailStage({
               setActiveIndex((prev) => (prev + 1) % items.length);
             }}
             aria-label="Next media item"
-            className="absolute right-3 top-1/2 -translate-y-1/2 z-30 w-9 h-9 bg-[#FFFDF9]/92 border border-[#C59B27]/55 text-[#1E1614] hover:border-[#9E1B24] hover:text-[#9E1B24] flex items-center justify-center transition-colors cursor-pointer"
+            className="absolute right-3 top-1/2 -translate-y-1/2 z-30 w-9 h-9 bg-[#FFFDF9]/92 border border-[#C59B27]/55 text-[#1E1614] hover:border-[#9E1B24] hover:text-[#9E1B24] flex items-center justify-center transition-colors cursor-pointer rounded-xl"
           >
             <ChevronRight className="w-4 h-4" />
           </button>
@@ -144,7 +144,7 @@ export function MediaDetailStage({
                     e.stopPropagation();
                     setActiveIndex(idx);
                   }}
-                  className={`pointer-events-auto px-2.5 py-1 text-[11px] border backdrop-blur-sm inline-flex items-center gap-1 transition-colors cursor-pointer tabular-nums ${
+                  className={`pointer-events-auto px-2.5 py-1 text-[11px] border backdrop-blur-sm inline-flex items-center gap-1 transition-colors cursor-pointer tabular-nums rounded-xl ${
                     active
                       ? 'border-[#9E1B24] bg-[#FFFDF9]/95 text-[#9E1B24] font-medium'
                       : 'border-[#FFFDF9]/50 bg-[#1E1614]/55 text-[#FFFDF9] hover:border-[#F3DF99]'

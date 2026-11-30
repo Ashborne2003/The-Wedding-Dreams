@@ -79,7 +79,7 @@ export function ClientTestimonialsMarquee() {
                 type="button"
                 onClick={() => setIsPaused((prev) => !prev)}
                 aria-pressed={isPaused}
-                className="min-h-[40px] px-4 py-2 bg-[#FFFDF9] border border-[#C59B27]/45 hover:border-[#9E1B24] text-xs font-medium text-[#1E1614] hover:text-[#9E1B24] inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
+                className="min-h-[40px] px-4 py-2 bg-[#FFFDF9] border border-[#C59B27]/45 hover:border-[#9E1B24] text-xs font-medium text-[#1E1614] hover:text-[#9E1B24] inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap rounded-xl"
               >
                 {isPaused ? (
                   <>
@@ -137,7 +137,7 @@ export function ClientTestimonialsMarquee() {
                   key={`${item.id}-${idx}`}
                   type="button"
                   onClick={() => setSpotlightId(item.id)}
-                  className={`group text-left w-[310px] sm:w-[390px] lg:w-[420px] shrink-0 bg-[#FFFDF9] border border-[#C59B27]/40 hover:border-[#9E1B24]/65 transition-all duration-400 p-7 sm:p-8 flex flex-col justify-between cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C59B27] ${
+                  className={`group text-left w-[310px] sm:w-[390px] lg:w-[420px] shrink-0 bg-[#FFFDF9] border border-[#C59B27]/40 hover:border-[#9E1B24]/65 transition-all duration-400 p-7 sm:p-8 flex flex-col justify-between cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C59B27] rounded-xl ${
                     isStaggeredDown ? 'md:translate-y-7' : 'md:-translate-y-1'
                   }`}
                 >
@@ -224,7 +224,7 @@ export function ClientTestimonialsMarquee() {
                 type="button"
                 onClick={() => setSpotlightId(null)}
                 aria-label="Close family story spotlight"
-                className="absolute top-4 right-4 z-20 w-10 h-10 flex items-center justify-center bg-[#FFFDF9]/92 border border-[#C59B27]/45 text-[#1E1614] hover:border-[#9E1B24] hover:text-[#9E1B24] transition-colors cursor-pointer"
+                className="absolute top-4 right-4 z-20 w-10 h-10 flex items-center justify-center bg-[#FFFDF9]/92 border border-[#C59B27]/45 text-[#1E1614] hover:border-[#9E1B24] hover:text-[#9E1B24] transition-colors cursor-pointer rounded-xl"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -282,7 +282,7 @@ export function ClientTestimonialsMarquee() {
                         type="button"
                         onClick={() => handleStepSpotlight(-1)}
                         aria-label="Previous family testimonial"
-                        className="w-10 h-10 flex items-center justify-center border border-[#C59B27]/45 bg-[#FFFDF9] hover:border-[#9E1B24] text-[#1E1614] transition-colors cursor-pointer"
+                        className="w-10 h-10 flex items-center justify-center border border-[#C59B27]/45 bg-[#FFFDF9] hover:border-[#9E1B24] text-[#1E1614] transition-colors cursor-pointer rounded-xl"
                       >
                         <ChevronLeft className="w-4 h-4" />
                       </button>
@@ -290,7 +290,7 @@ export function ClientTestimonialsMarquee() {
                         type="button"
                         onClick={() => handleStepSpotlight(1)}
                         aria-label="Next family testimonial"
-                        className="w-10 h-10 flex items-center justify-center border border-[#C59B27]/45 bg-[#FFFDF9] hover:border-[#9E1B24] text-[#1E1614] transition-colors cursor-pointer"
+                        className="w-10 h-10 flex items-center justify-center border border-[#C59B27]/45 bg-[#FFFDF9] hover:border-[#9E1B24] text-[#1E1614] transition-colors cursor-pointer rounded-xl"
                       >
                         <ChevronRight className="w-4 h-4" />
                       </button>
@@ -307,7 +307,7 @@ export function ClientTestimonialsMarquee() {
                           interestedIn: `Inspired by ${spotlightItem.coupleName} (${type})`,
                         });
                       }}
-                      className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] text-xs font-medium tracking-wide transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] text-xs font-medium tracking-wide transition-colors cursor-pointer rounded-xl"
                     >
                       <span>Plan a Celebration Like This</span>
                       <ArrowRight className="w-3.5 h-3.5 text-[#F3DF99]" />

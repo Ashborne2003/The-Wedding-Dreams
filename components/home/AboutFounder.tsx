@@ -171,7 +171,7 @@ export function AboutFounder() {
             </div>
 
             {/* Partnership Credentials Card */}
-            <div className="max-w-md mx-auto lg:mx-0 bg-[#FFFDF9] border border-[#C59B27]/30 p-6 space-y-5">
+            <div className="max-w-md mx-auto lg:mx-0 bg-[#FFFDF9] border border-[#C59B27]/30 p-6 space-y-5 rounded-2xl">
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <h3 className="font-serif text-2xl text-[#1E1614] font-medium">
@@ -274,7 +274,7 @@ export function AboutFounder() {
                     interestedIn: `Private Studio Consultation with ${displayFounderName}`,
                   })
                 }
-                className="group inline-flex items-center gap-3 px-6 py-3.5 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] text-sm font-medium tracking-wide transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer whitespace-nowrap"
+                className="group inline-flex items-center gap-3 px-6 py-3.5 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] text-sm font-medium tracking-wide transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer whitespace-nowrap rounded-xl"
               >
                 <span>Begin Your Wedding Conversation</span>
                 <ArrowRight

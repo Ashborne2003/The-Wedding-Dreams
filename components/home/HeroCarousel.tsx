@@ -4,7 +4,6 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import {
   ArrowRight,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Compass,
@@ -25,6 +24,7 @@ import { isIdbMediaUrl } from '@/lib/mediaDB';
 import { useMediaUrl } from '@/hooks/useMediaUrl';
 import { LuxuryImage } from '@/components/ui/LuxuryImage';
 import { MagneticButton } from '@/components/ui/MagneticButton';
+import { CustomSelect } from '@/components/ui/CustomSelect';
 
 type HeroSlideWithSnakeCase = HeroSlideItem & {
   video_url?: string;
@@ -45,6 +45,24 @@ function getHeroSlidePosterUrl(slide: HeroSlideItem | undefined): string {
 
 const MAX_HERO_VIDEO_SECONDS = 30;
 const FALLBACK_IMAGE_SLIDE_MS = 6000;
+
+const HERO_SLIDE_COPY = [
+  {
+    heading: 'Dream, Plan & Celebrate',
+    subtitle:
+      'Bespoke luxury weddings crafted with timeless elegance and seamless precision.',
+  },
+  {
+    heading: 'Royal Venues, Timeless Moments',
+    subtitle:
+      'Handpicked palaces, coastal resorts, and iconic destinations tailored to your vision.',
+  },
+  {
+    heading: 'Every Detail, Effortlessly Curated',
+    subtitle:
+      'From floral architecture to guest hospitality, we bring unforgettable celebrations to life.',
+  },
+] as const;
 
 /**
  * Strict Video-First Active Hero Slide Layer (30s Max Cap + Natural End Advance):
@@ -166,7 +184,8 @@ function ActiveHeroVideoLayer({
 }
 
 export function HeroCarousel() {
-  const { data, applyShortlistAndNavigate, navigateTo } = useTWDData();
+  const { data, applyShortlistAndNavigate, navigateTo, startInquiry } =
+    useTWDData();
   const prefersReducedMotion = useReducedMotion();
   const slides = data.siteContent.heroSlides;
   const [activeSlide, setActiveSlide] = useState(0);
@@ -183,6 +202,7 @@ export function HeroCarousel() {
   const slideCount = Math.max(1, slides.length);
   const safeActiveIndex = activeSlide % slideCount;
   const currentSlide = slides[safeActiveIndex] || slides[0];
+  const currentSlideCopy = HERO_SLIDE_COPY[safeActiveIndex];
   const currentSlideVideoUrl = getHeroSlideVideoUrl(currentSlide);
   const currentSlidePosterUrl = getHeroSlidePosterUrl(currentSlide);
   const activeSlideHasVideo = Boolean(currentSlideVideoUrl);
@@ -344,17 +364,11 @@ export function HeroCarousel() {
               transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
               className="font-serif text-[clamp(2.65rem,5.8vw,5.25rem)] leading-[1.03] font-normal text-[#FFFDF9] tracking-[-0.015em] text-balance max-w-3xl drop-shadow-[0_2px_20px_rgba(30,22,20,0.55)]"
             >
-              Dream, plan{' '}
-              <span className="italic text-[#F3DF99] font-normal">
-                aur celebrate
-              </span>
+              {currentSlideCopy?.heading ?? currentSlide.category}
             </motion.h1>
 
-            {/* Brand Tagline & Slide Copy (fixed min-h prevents CLS across slides) */}
+            {/* Slide Copy (fixed min-h prevents CLS across slides) */}
             <div className="space-y-2.5 sm:space-y-3 max-w-xl drop-shadow-[0_1px_12px_rgba(30,22,20,0.5)]">
-              <p className="font-serif text-xl sm:text-2xl text-[#FFFDF9] tracking-[0.02em]">
-                A complete event solution
-              </p>
               <div className="min-h-[3.5rem] sm:min-h-[3.25rem]">
                 <AnimatePresence mode="wait">
                   <motion.p
@@ -365,23 +379,34 @@ export function HeroCarousel() {
                     transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
                     className="text-sm sm:text-base leading-relaxed text-[#FFFDF9]/95"
                   >
-                    {currentSlide.subtitle}
+                    {currentSlideCopy?.subtitle ?? currentSlide.subtitle}
                   </motion.p>
                 </AnimatePresence>
               </div>
               <div className="pt-1 flex flex-wrap items-center gap-3">
                 <button
                   type="button"
-                  onClick={() => navigateTo('partner')}
-                  className="group inline-flex items-center gap-2 px-4 py-2.5 border border-[#F3DF99]/65 bg-[#1E1614]/35 hover:bg-[#FFFDF9] hover:border-[#C59B27] text-[#F3DF99] hover:text-[#9E1B24] text-xs font-medium tracking-[0.06em] backdrop-blur-xs transition-all duration-300 cursor-pointer"
+                  onClick={() => navigateTo('venues')}
+                  className="group inline-flex items-center gap-2 px-4 py-2.5 border border-[#F3DF99]/65 bg-[#1E1614]/35 hover:bg-[#FFFDF9] hover:border-[#C59B27] text-[#F3DF99] hover:text-[#9E1B24] text-xs font-medium tracking-[0.06em] backdrop-blur-xs transition-all duration-300 cursor-pointer rounded-xl"
                 >
-                  <Handshake className="w-3.5 h-3.5" strokeWidth={1.7} />
-                  <span>Become a Partner</span>
+                  <Compass className="w-3.5 h-3.5" strokeWidth={1.7} />
+                  <span>Explore Our Services</span>
                   <ArrowRight
                     className="w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-1"
                     strokeWidth={1.8}
                   />
                 </button>
+                <MagneticButton
+                  type="button"
+                  onClick={() => startInquiry()}
+                  className="group inline-flex items-center gap-2 px-4 py-2.5 border border-[#C59B27]/70 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] text-xs font-medium tracking-[0.06em] transition-all duration-300 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F3DF99] rounded-xl"
+                >
+                  <span>Plan Your Wedding</span>
+                  <ArrowRight
+                    className="w-3.5 h-3.5 text-[#F3DF99] transition-transform duration-300 group-hover:translate-x-1"
+                    strokeWidth={1.8}
+                  />
+                </MagneticButton>
               </div>
             </div>
           </div>
@@ -395,7 +420,7 @@ export function HeroCarousel() {
                   onClick={() => setIsMuted((prev) => !prev)}
                   aria-label={isMuted ? 'Unmute hero film' : 'Mute hero film'}
                   title={isMuted ? 'Unmute film audio' : 'Mute film audio'}
-                  className="h-11 px-3.5 flex items-center justify-center gap-2 border border-[#FFFDF9]/50 bg-[#FFFDF9]/18 backdrop-blur-md text-[#FFFDF9] hover:bg-[#FFFDF9]/90 hover:text-[#1E1614] hover:border-[#C59B27] transition-all duration-300 cursor-pointer text-xs"
+                  className="h-11 px-3.5 flex items-center justify-center gap-2 border border-[#FFFDF9]/50 bg-[#FFFDF9]/18 backdrop-blur-md text-[#FFFDF9] hover:bg-[#FFFDF9]/90 hover:text-[#1E1614] hover:border-[#C59B27] transition-all duration-300 cursor-pointer text-xs rounded-xl"
                 >
                   {isMuted ? (
                     <VolumeX className="w-4 h-4" strokeWidth={1.7} />
@@ -412,7 +437,7 @@ export function HeroCarousel() {
                 type="button"
                 onClick={handlePrev}
                 aria-label="Previous hero slide"
-                className="w-11 h-11 flex items-center justify-center border border-[#FFFDF9]/50 bg-[#FFFDF9]/18 backdrop-blur-md text-[#FFFDF9] hover:bg-[#FFFDF9]/90 hover:text-[#1E1614] hover:border-[#C59B27] transition-all duration-300 cursor-pointer"
+                className="w-11 h-11 flex items-center justify-center border border-[#FFFDF9]/50 bg-[#FFFDF9]/18 backdrop-blur-md text-[#FFFDF9] hover:bg-[#FFFDF9]/90 hover:text-[#1E1614] hover:border-[#C59B27] transition-all duration-300 cursor-pointer rounded-xl"
               >
                 <ChevronLeft className="w-4 h-4" strokeWidth={1.7} />
               </button>
@@ -420,7 +445,7 @@ export function HeroCarousel() {
                 type="button"
                 onClick={handleNext}
                 aria-label="Next hero slide"
-                className="w-11 h-11 flex items-center justify-center border border-[#FFFDF9]/50 bg-[#FFFDF9]/18 backdrop-blur-md text-[#FFFDF9] hover:bg-[#FFFDF9]/90 hover:text-[#1E1614] hover:border-[#C59B27] transition-all duration-300 cursor-pointer"
+                className="w-11 h-11 flex items-center justify-center border border-[#FFFDF9]/50 bg-[#FFFDF9]/18 backdrop-blur-md text-[#FFFDF9] hover:bg-[#FFFDF9]/90 hover:text-[#1E1614] hover:border-[#C59B27] transition-all duration-300 cursor-pointer rounded-xl"
               >
                 <ChevronRight className="w-4 h-4" strokeWidth={1.7} />
               </button>
@@ -435,7 +460,7 @@ export function HeroCarousel() {
                     type="button"
                     onClick={() => handleSelectSlide(idx)}
                     aria-label={`View slide ${slide.indexLabel}: ${slide.category}`}
-                    className="group flex flex-col items-start gap-1.5 py-1 cursor-pointer focus-visible:outline-none"
+                    className="group flex flex-col items-start gap-1.5 py-1 cursor-pointer focus-visible:outline-none rounded-xl"
                   >
                     <span
                       className={`text-xs tabular-nums transition-colors drop-shadow-[0_1px_4px_rgba(30,22,20,0.4)] ${
@@ -468,9 +493,9 @@ export function HeroCarousel() {
           initial={{ opacity: 0, y: 24 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.85, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
-          className="bg-[#FFFDF9]/95 backdrop-blur-md border border-[#C59B27]/35 shadow-[0_16px_44px_-18px_rgba(30,22,20,0.22)]"
+          className="bg-[#FFFDF9]/95 backdrop-blur-md border border-[#C59B27]/35 shadow-[0_16px_44px_-18px_rgba(30,22,20,0.22)] rounded-2xl overflow-hidden"
         >
-          <div className="px-5 py-3 border-b border-[#C59B27]/25 flex flex-wrap items-center justify-between gap-2 bg-[#FBF7F0]/70">
+          <div className="px-5 py-3 border-b border-[#C59B27]/25 flex flex-wrap items-center justify-between gap-2 bg-[#FBF7F0]/70 rounded-2xl">
             <div className="flex items-center gap-2 text-xs text-[#9E1B24] font-medium tracking-[0.08em]">
               <Compass className="w-3.5 h-3.5 text-[#C59B27]" strokeWidth={1.6} />
               <span>Curated Shortlist Concierge</span>
@@ -491,26 +516,17 @@ export function HeroCarousel() {
                 City &amp; Region
               </label>
               <div className="relative">
-                <select
+                <CustomSelect
                   id="hero-location"
                   value={selectedLocation}
-                  onChange={(e) => setSelectedLocation(e.target.value)}
-                  className="w-full appearance-none bg-transparent text-sm font-medium text-[#1E1614] pr-6 py-1 focus:outline-none cursor-pointer truncate"
+                  onValueChange={setSelectedLocation}
+                  className="h-11"
                 >
-                  <option value="" className="bg-[#FFFDF9] text-[#1E1614]">
-                    All 22 Destinations
-                  </option>
+                  <option value="">All 22 Destinations</option>
                   {LOCATIONS.map((loc) => (
-                    <option
-                      key={loc}
-                      value={loc}
-                      className="bg-[#FFFDF9] text-[#1E1614]"
-                    >
-                      {loc}
-                    </option>
+                    <option key={loc} value={loc}>{loc}</option>
                   ))}
-                </select>
-                <ChevronDown className="w-3.5 h-3.5 text-[#C59B27] absolute right-0 top-1/2 -translate-y-1/2 pointer-events-none" />
+                </CustomSelect>
               </div>
             </div>
 
@@ -523,26 +539,17 @@ export function HeroCarousel() {
                 Venue Category
               </label>
               <div className="relative">
-                <select
+                <CustomSelect
                   id="hero-venue-category"
                   value={selectedVenueCategory}
-                  onChange={(e) => setSelectedVenueCategory(e.target.value)}
-                  className="w-full appearance-none bg-transparent text-sm font-medium text-[#1E1614] pr-6 py-1 focus:outline-none cursor-pointer truncate"
+                  onValueChange={setSelectedVenueCategory}
+                  className="h-11"
                 >
-                  <option value="" className="bg-[#FFFDF9] text-[#1E1614]">
-                    Any Venue Style
-                  </option>
+                  <option value="">Any Venue Style</option>
                   {VENUE_CATEGORIES.map((cat) => (
-                    <option
-                      key={cat}
-                      value={cat}
-                      className="bg-[#FFFDF9] text-[#1E1614]"
-                    >
-                      {cat}
-                    </option>
+                    <option key={cat} value={cat}>{cat}</option>
                   ))}
-                </select>
-                <ChevronDown className="w-3.5 h-3.5 text-[#C59B27] absolute right-0 top-1/2 -translate-y-1/2 pointer-events-none" />
+                </CustomSelect>
               </div>
             </div>
 
@@ -555,26 +562,17 @@ export function HeroCarousel() {
                 Vendor Category
               </label>
               <div className="relative">
-                <select
+                <CustomSelect
                   id="hero-vendor-category"
                   value={selectedVendorCategory}
-                  onChange={(e) => setSelectedVendorCategory(e.target.value)}
-                  className="w-full appearance-none bg-transparent text-sm font-medium text-[#1E1614] pr-6 py-1 focus:outline-none cursor-pointer truncate"
+                  onValueChange={setSelectedVendorCategory}
+                  className="h-11"
                 >
-                  <option value="" className="bg-[#FFFDF9] text-[#1E1614]">
-                    Any Artisan
-                  </option>
+                  <option value="">Any Artisan</option>
                   {VENDOR_CATEGORIES.map((cat) => (
-                    <option
-                      key={cat}
-                      value={cat}
-                      className="bg-[#FFFDF9] text-[#1E1614]"
-                    >
-                      {cat}
-                    </option>
+                    <option key={cat} value={cat}>{cat}</option>
                   ))}
-                </select>
-                <ChevronDown className="w-3.5 h-3.5 text-[#C59B27] absolute right-0 top-1/2 -translate-y-1/2 pointer-events-none" />
+                </CustomSelect>
               </div>
             </div>
 
@@ -587,26 +585,17 @@ export function HeroCarousel() {
                 Guest Count
               </label>
               <div className="relative">
-                <select
+                <CustomSelect
                   id="hero-guest-count"
                   value={selectedGuestCount}
-                  onChange={(e) => setSelectedGuestCount(e.target.value)}
-                  className="w-full appearance-none bg-transparent text-sm font-medium text-[#1E1614] pr-6 py-1 focus:outline-none cursor-pointer truncate tabular-nums"
+                  onValueChange={setSelectedGuestCount}
+                  className="h-11 tabular-nums"
                 >
-                  <option value="" className="bg-[#FFFDF9] text-[#1E1614]">
-                    All Capacities
-                  </option>
+                  <option value="">All Capacities</option>
                   {GUEST_COUNT_OPTIONS.map((opt) => (
-                    <option
-                      key={opt}
-                      value={opt}
-                      className="bg-[#FFFDF9] text-[#1E1614]"
-                    >
-                      {opt} Guests
-                    </option>
+                    <option key={opt} value={opt}>{opt} Guests</option>
                   ))}
-                </select>
-                <ChevronDown className="w-3.5 h-3.5 text-[#C59B27] absolute right-0 top-1/2 -translate-y-1/2 pointer-events-none" />
+                </CustomSelect>
               </div>
             </div>
 
@@ -619,26 +608,17 @@ export function HeroCarousel() {
                 Celebration Theme
               </label>
               <div className="relative">
-                <select
+                <CustomSelect
                   id="hero-theme"
                   value={selectedTheme}
-                  onChange={(e) => setSelectedTheme(e.target.value)}
-                  className="w-full appearance-none bg-transparent text-sm font-medium text-[#1E1614] pr-6 py-1 focus:outline-none cursor-pointer truncate"
+                  onValueChange={setSelectedTheme}
+                  className="h-11"
                 >
-                  <option value="" className="bg-[#FFFDF9] text-[#1E1614]">
-                    All Aesthetics
-                  </option>
+                  <option value="">All Aesthetics</option>
                   {CELEBRATION_THEMES.map((theme) => (
-                    <option
-                      key={theme}
-                      value={theme}
-                      className="bg-[#FFFDF9] text-[#1E1614]"
-                    >
-                      {theme}
-                    </option>
+                    <option key={theme} value={theme}>{theme}</option>
                   ))}
-                </select>
-                <ChevronDown className="w-3.5 h-3.5 text-[#C59B27] absolute right-0 top-1/2 -translate-y-1/2 pointer-events-none" />
+                </CustomSelect>
               </div>
             </div>
 
@@ -647,7 +627,7 @@ export function HeroCarousel() {
               <MagneticButton
                 type="submit"
                 wrapperClassName="w-full flex"
-                className="group w-full min-h-[52px] px-5 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] text-sm font-medium tracking-[0.03em] flex items-center justify-center gap-2.5 transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer whitespace-nowrap"
+                className="group w-full min-h-[52px] px-5 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] text-sm font-medium tracking-[0.03em] flex items-center justify-center gap-2.5 transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer whitespace-nowrap rounded-xl"
               >
                 <span>Explore Matches</span>
                 <ArrowRight

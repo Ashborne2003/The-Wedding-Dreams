@@ -109,7 +109,7 @@ function StageBranchRow({
   );
 
   const cardBody = (
-    <div className="bg-[#FFFDF9] border border-[#C59B27]/40 p-6 sm:p-8 space-y-3 shadow-[0_14px_38px_-26px_rgba(30,22,20,0.22)]">
+    <div className="bg-[#FFFDF9] border border-[#C59B27]/40 p-6 sm:p-8 space-y-3 shadow-[0_14px_38px_-26px_rgba(30,22,20,0.22)] rounded-2xl">
       <div className="flex items-center justify-between gap-3">
         <span className="font-serif text-3xl sm:text-4xl text-[#C59B27] font-normal tabular-nums leading-none">
           {stage.number}.
@@ -399,7 +399,7 @@ export function PlanningProcessTree() {
                 interestedIn: 'Stage 01: Private Family Consultation',
               })
             }
-            className="group inline-flex items-center gap-2.5 px-7 py-3.5 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] text-sm font-medium tracking-[0.03em] transition-colors cursor-pointer"
+            className="group inline-flex items-center gap-2.5 px-7 py-3.5 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] text-sm font-medium tracking-[0.03em] transition-colors cursor-pointer rounded-xl"
           >
             <span>Begin Stage 01 · Book Family Consultation</span>
             <ArrowRight className="w-4 h-4 text-[#F3DF99] transition-transform duration-300 group-hover:translate-x-1" />

@@ -78,12 +78,12 @@ export function RealWeddingsView() {
           return (
             <article
               key={wedding.id}
-              className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center pb-20 border-b border-[#C59B27]/30 last:border-b-0 last:pb-0"
+              className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center pb-20 border-b border-[#C59B27]/30 last:border-b-0 last:pb-0 rounded-2xl"
             >
               <div
                 className={`lg:col-span-7 ${isReversed ? 'lg:order-2' : ''}`}
               >
-                <div className="group relative block w-full aspect-[16/10] overflow-hidden border border-[#C59B27]/40 bg-[#F3EBE0] p-2.5">
+                <div className="group relative block w-full aspect-[16/10] overflow-hidden border border-[#C59B27]/40 bg-[#F3EBE0] p-2.5 rounded-2xl">
                   <div className="relative w-full h-full overflow-hidden">
                     <SmartMediaSlider
                       coverImage={wedding.coverImage}
@@ -140,7 +140,7 @@ export function RealWeddingsView() {
                   <button
                     type="button"
                     onClick={() => openStory(wedding)}
-                    className="group inline-flex items-center gap-2.5 px-6 py-3 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] text-xs font-medium tracking-wide transition-colors cursor-pointer"
+                    className="group inline-flex items-center gap-2.5 px-6 py-3 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] text-xs font-medium tracking-wide transition-colors cursor-pointer rounded-xl"
                   >
                     <span>Read Full Monograph</span>
                     <ArrowRight className="w-3.5 h-3.5 text-[#F3DF99] transition-transform group-hover:translate-x-1" />
@@ -175,7 +175,7 @@ export function RealWeddingsView() {
                 type="button"
                 onClick={closeStory}
                 aria-label="Close wedding monograph"
-                className="absolute top-4 right-4 z-20 w-10 h-10 flex items-center justify-center bg-[#FFFDF9]/90 border border-[#C59B27]/45 text-[#1E1614] hover:text-[#9E1B24] cursor-pointer"
+                className="absolute top-4 right-4 z-20 w-10 h-10 flex items-center justify-center bg-[#FFFDF9]/90 border border-[#C59B27]/45 text-[#1E1614] hover:text-[#9E1B24] cursor-pointer rounded-xl"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -233,7 +233,7 @@ export function RealWeddingsView() {
                             theme: s.theme,
                           });
                         }}
-                        className="w-full py-3 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] text-xs font-medium tracking-wide cursor-pointer"
+                        className="w-full py-3 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] text-xs font-medium tracking-wide cursor-pointer rounded-xl"
                       >
                         Plan a Celebration Inspired by This Story
                       </button>
