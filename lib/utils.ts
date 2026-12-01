@@ -32,3 +32,22 @@ export async function withTimeout<T>(
     }
   }
 }
+
+/**
+ * Injects Cloudinary automatic format, eco quality, and codec optimization
+ * (`f_auto,q_auto:eco,vc_auto`) into `res.cloudinary.com/.../video/upload/` URLs.
+ */
+export function optimizeCloudinaryVideoUrl(url: string): string {
+  const trimmed = (url ?? '').trim();
+  if (!trimmed) return '';
+  if (!trimmed.includes('res.cloudinary.com/') || !trimmed.includes('/video/upload/')) {
+    return trimmed;
+  }
+  if (trimmed.includes('f_auto') || trimmed.includes('q_auto')) {
+    return trimmed;
+  }
+  return trimmed.replace(
+    '/video/upload/',
+    '/video/upload/f_auto,q_auto:eco,vc_auto/'
+  );
+}

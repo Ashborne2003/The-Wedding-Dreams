@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
+import { useLuxuryScrollAnimations } from '@/lib/gsap-animations';
 import {
   ArrowUpRight,
   Check,
@@ -61,6 +62,8 @@ export function VendorsView() {
   } = useTWDData();
   const isFetchingDirectory = cloudStatus.connectionState === 'syncing';
   const [selectedVendor, setSelectedVendor] = useState<Vendor | null>(null);
+  const viewRef = useRef<HTMLDivElement>(null);
+  useLuxuryScrollAnimations(viewRef, [isFetchingDirectory]);
 
   const activeVendor = useMemo(() => {
     if (selectedVendor) return selectedVendor;
@@ -248,11 +251,14 @@ export function VendorsView() {
   const hasActiveFilters = activeFilterChips.length > 0;
 
   return (
-    <div className="min-h-screen bg-[#FBF7F0] text-[#1E1614]">
+    <div ref={viewRef} className="min-h-screen bg-[#FBF7F0] text-[#1E1614]">
       {/* Sunlit Champagne Silk Editorial Masthead */}
       <section className="bg-[#F3EBE0] text-[#1E1614] pt-32 pb-14 border-b border-[#C59B27]/30">
         <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
+          <div
+            data-gsap="reveal"
+            className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end"
+          >
             <div className="lg:col-span-8 space-y-4">
               <div className="flex items-center gap-2 text-xs tracking-[0.16em] text-[#9E1B24] font-medium">
                 <Flower2 className="w-3.5 h-3.5 text-[#D97B86]" />
@@ -579,7 +585,10 @@ export function VendorsView() {
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7 lg:gap-8">
+          <div
+            data-gsap-stagger
+            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7 lg:gap-8"
+          >
             {filteredVendors.map((vendor) => {
               const isShortlisted = data.shortlistedVendorIds.includes(
                 vendor.id
@@ -587,6 +596,7 @@ export function VendorsView() {
               return (
                 <article
                   key={vendor.id}
+                  data-gsap-item
                   className="group bg-[#FFFDF9] border border-[#C59B27]/30 hover:border-[#9E1B24]/60 transition-colors duration-400 flex flex-col justify-between rounded-2xl"
                 >
                   <div>
@@ -697,7 +707,8 @@ export function VendorsView() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={closeVendorModal}
-            className="fixed inset-0 z-50 bg-[#1E1614]/55 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
+            data-lenis-prevent
+            className="fixed inset-0 z-50 bg-[#1E1614]/55 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6 overflow-y-auto overscroll-contain"
           >
             <motion.div
               initial={{ opacity: 0, y: 20 }}
@@ -705,7 +716,8 @@ export function VendorsView() {
               exit={{ opacity: 0, y: 12 }}
               transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
               onClick={(e) => e.stopPropagation()}
-              className="relative w-full max-w-5xl bg-[#FBF7F0] text-[#1E1614] border border-[#C59B27]/50 overflow-hidden my-auto max-h-[92vh] overflow-y-auto"
+              data-lenis-prevent
+              className="relative w-full max-w-5xl bg-[#FBF7F0] text-[#1E1614] border border-[#C59B27]/50 overflow-hidden my-auto max-h-[92vh] overflow-y-auto overscroll-contain rounded-2xl"
             >
               <div className="absolute top-4 right-4 z-20 flex items-center gap-2">
                 <button

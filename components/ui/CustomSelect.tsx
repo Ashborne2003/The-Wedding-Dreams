@@ -104,7 +104,10 @@ export function CustomSelect({
         setIsOpen(false);
       }
     };
-    const closeOnViewportChange = () => setIsOpen(false);
+    const closeOnViewportChange = (event: Event) => {
+      if (listboxRef.current?.contains(event.target as Node)) return;
+      setIsOpen(false);
+    };
 
     document.addEventListener('pointerdown', handlePointerDown);
     window.addEventListener('scroll', closeOnViewportChange, true);
@@ -251,6 +254,7 @@ export function CustomSelect({
             ref={listboxRef}
             id={listboxId}
             role="listbox"
+            data-lenis-prevent
             aria-label={ariaLabel}
             aria-labelledby={ariaLabelledBy}
             style={{
@@ -259,7 +263,7 @@ export function CustomSelect({
               left: menuPosition.left,
               width: menuPosition.width,
             }}
-            className="z-[9999] max-h-60 overflow-y-auto rounded-xl border border-[#C59B27] bg-[#FBF7F0] py-1 text-[#1E1614] shadow-[0_12px_30px_-12px_rgba(30,22,20,0.35)]"
+            className="z-[9999] max-h-60 overflow-y-auto overscroll-contain rounded-xl border border-[#C59B27] bg-[#FBF7F0] py-1 text-[#1E1614] shadow-[0_12px_30px_-12px_rgba(30,22,20,0.35)]"
           >
             {options.map((option, index) => (
               <li

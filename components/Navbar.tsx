@@ -1,12 +1,15 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import gsap from 'gsap';
+import { useGSAP } from '@gsap/react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ArrowRight, Menu, X } from 'lucide-react';
 import { useTWDData } from '@/context/TWDDataContext';
 import { ActiveView } from '@/lib/twd-types';
 import { MagneticButton } from '@/components/ui/MagneticButton';
 import { GlobalPredictiveSearch } from '@/components/ui/GlobalPredictiveSearch';
+import { isReducedMotionPreferred } from '@/lib/gsap-animations';
 
 const NAV_ITEMS: { label: string; view: ActiveView }[] = [
   { label: 'Venues', view: 'venues' },
@@ -40,6 +43,8 @@ export function BrandLogoMark({
           <img
             src={data.brand.logoDataUrl}
             alt={`${data.brand.companyName}®`}
+            width={240}
+            height={80}
             className={`h-full w-auto object-contain transition-all duration-300 ${
               compact
                 ? 'max-w-[140px] sm:max-w-[170px] xl:max-w-[215px]'
@@ -122,7 +127,7 @@ export function BrandLogoMark({
         </span>
         {showTagline && (
           <span
-            className={`text-[9.5px] sm:text-[10px] xl:text-[11.5px] tracking-[0.09em] xl:tracking-[0.11em] whitespace-nowrap leading-tight mt-1 transition-colors duration-500 ${
+            className={`text-[9.5px] sm:text-[10px] xl:text-[11.5px] tracking-[0.09em] xl:tracking-[0.11em] whitespace-nowrap truncate leading-tight mt-1 transition-colors duration-500 ${
               isHero
                 ? 'text-[#F3DF99]/95 drop-shadow-[0_1px_6px_rgba(30,22,20,0.5)]'
                 : 'text-[#5C4F47]'
@@ -140,6 +145,21 @@ export function Navbar() {
   const { activeView, navigateTo, startInquiry } = useTWDData();
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const headerRef = useRef<HTMLElement>(null);
+
+  useGSAP(
+    () => {
+      if (!headerRef.current || isReducedMotionPreferred()) return;
+      gsap.from(headerRef.current, {
+        y: -16,
+        opacity: 0,
+        duration: 0.75,
+        ease: 'power3.out',
+        clearProps: 'transform,opacity',
+      });
+    },
+    { scope: headerRef }
+  );
 
   useEffect(() => {
     const handleScroll = () => {
@@ -169,19 +189,20 @@ export function Navbar() {
   return (
     <>
       <header
+        ref={headerRef}
         className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
           isIvoryBar
             ? 'bg-[#FBF7F0]/94 backdrop-blur-md border-b border-[#C59B27]/30 py-2 shadow-[0_8px_30px_-20px_rgba(30,22,20,0.18)]'
             : 'bg-gradient-to-b from-[#1E1614]/52 via-[#1E1614]/18 to-transparent border-b border-transparent py-3.5'
         }`}
       >
-        <div className="w-full px-6 lg:px-10 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2.5 lg:gap-3 xl:gap-5">
+        <div className="w-full px-4 sm:px-6 lg:px-10 flex items-center justify-between lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-3 lg:gap-3 xl:gap-5">
           {/* Left: Large Prominent Clickable Brand Logo */}
           <button
             type="button"
             onClick={() => handleNavClick('home')}
             aria-label="The Wedding Dreams Home"
-            className="justify-self-start text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C59B27] transition-opacity duration-300 hover:opacity-90 cursor-pointer shrink-0 min-w-0 rounded-xl"
+            className="justify-self-start text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C59B27] transition-opacity duration-300 hover:opacity-90 cursor-pointer shrink-0 min-w-0 max-w-[calc(100%-56px)] lg:max-w-none overflow-hidden rounded-xl"
           >
             <BrandLogoMark tone={isIvoryBar ? 'light' : 'hero'} />
           </button>
@@ -291,11 +312,12 @@ export function Navbar() {
               role="dialog"
               aria-modal="true"
               aria-label="Mobile Navigation"
+              data-lenis-prevent
               initial={{ x: '100%' }}
               animate={{ x: 0 }}
               exit={{ x: '100%' }}
               transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-              className="fixed top-0 right-0 bottom-0 z-50 w-[86vw] max-w-sm lg:hidden bg-[#FBF7F0] border-l border-[#C59B27]/35 shadow-[-16px_0_40px_rgba(30,22,20,0.18)] flex flex-col justify-between overflow-y-auto text-[#1E1614]"
+              className="fixed top-0 right-0 bottom-0 z-50 w-[86vw] max-w-sm lg:hidden bg-[#FBF7F0] border-l border-[#C59B27]/35 shadow-[-16px_0_40px_rgba(30,22,20,0.18)] flex flex-col justify-between overflow-y-auto overscroll-contain text-[#1E1614]"
             >
               <div className="p-6">
                 <div className="flex items-center justify-between gap-3 pb-5 border-b border-[#C59B27]/30">

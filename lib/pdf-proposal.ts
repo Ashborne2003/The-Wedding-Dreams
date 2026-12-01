@@ -40,10 +40,34 @@ function formatBrandContactPhone(brand: BrandSettings): string {
   return digits ? `+${digits}` : '+91 98712 11995';
 }
 
+async function loadBrandLogoDataUrl(
+  brand: BrandSettings
+): Promise<string | null> {
+  if (typeof window === 'undefined') return null;
+  if (brand.logoDataUrl && brand.logoDataUrl.startsWith('data:image/')) {
+    return brand.logoDataUrl;
+  }
+  try {
+    const res = await fetch('/favicon.png');
+    if (!res.ok) return null;
+    const blob = await res.blob();
+    return await new Promise<string | null>((resolve) => {
+      const reader = new FileReader();
+      reader.onloadend = () =>
+        resolve(typeof reader.result === 'string' ? reader.result : null);
+      reader.onerror = () => resolve(null);
+      reader.readAsDataURL(blob);
+    });
+  } catch {
+    return null;
+  }
+}
+
 function applyRoyalPageChrome(
   doc: JsPDFInstance,
   brand: BrandSettings,
-  documentLabel: string
+  documentLabel: string,
+  logoDataUrl?: string | null
 ): number {
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
@@ -67,23 +91,34 @@ function applyRoyalPageChrome(
   );
   doc.rect(12.5, 12.5, pageWidth - 25, 32, 'F');
 
+  let textX = 20;
+  if (logoDataUrl) {
+    try {
+      const format = logoDataUrl.includes('image/jpeg') ? 'JPEG' : 'PNG';
+      doc.addImage(logoDataUrl, format, 18, 16.5, 22, 22);
+      textX = 44;
+    } catch {
+      textX = 20;
+    }
+  }
+
   // Brand Title & Tagline
   const companyTitle = (brand.companyName || 'The Wedding Dreams').toUpperCase();
   const tagline = brand.tagline || 'A complete event solution';
 
   doc.setFont('times', 'bold');
-  doc.setFontSize(18);
+  doc.setFontSize(17);
   doc.setTextColor(
     PALETTE.espresso[0],
     PALETTE.espresso[1],
     PALETTE.espresso[2]
   );
-  doc.text(companyTitle, 20, 26);
+  doc.text(companyTitle, textX, 26);
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9.5);
   doc.setTextColor(PALETTE.crimson[0], PALETTE.crimson[1], PALETTE.crimson[2]);
-  doc.text(tagline, 20, 32.5);
+  doc.text(tagline, textX, 32.5);
 
   // Right-aligned Document Type label
   doc.setFont('helvetica', 'bold');
@@ -168,10 +203,18 @@ function ensureSpace(
 
 export interface BudgetProposalPDFInput {
   totalBudgetLakhs: number;
-  perGuestINR: number;
+  perGuestINR?: number;
   guestCount: number;
   duration: string;
   theme: string;
+  destination?: string;
+  venueType?: string;
+  decorTier?: string;
+  nights?: number;
+  vendorsNeeded?: string[];
+  clientName?: string;
+  clientPhone?: string;
+  clientEmail?: string;
   selectedFunctions: string[];
   breakdown: {
     label: string;
@@ -186,13 +229,17 @@ export async function exportBudgetProposalPDF(
 ): Promise<void> {
   if (typeof window === 'undefined') return;
 
-  const { jsPDF } = await import('jspdf');
+  const [{ jsPDF }, logoDataUrl] = await Promise.all([
+    import('jspdf'),
+    loadBrandLogoDataUrl(input.brand),
+  ]);
   const doc = new jsPDF({ unit: 'mm', format: 'a4' });
   const pageWidth = doc.internal.pageSize.getWidth();
   let y = applyRoyalPageChrome(
     doc,
     input.brand,
-    'Wedding Budget Proposal'
+    'Wedding Budget Proposal',
+    logoDataUrl
   );
 
   // Proposal Headline
@@ -209,12 +256,12 @@ export async function exportBudgetProposalPDF(
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(10);
   doc.setTextColor(PALETTE.muted[0], PALETTE.muted[1], PALETTE.muted[2]);
-  doc.text(
-    'Prepared for private planning review across venues, architectural decor, hospitality & production.',
-    20,
-    y
-  );
-  y += 10;
+  const preparedLine = input.clientName
+    ? `Prepared exclusively for ${input.clientName}${input.clientPhone ? ` (${input.clientPhone})` : ''}${input.clientEmail ? ` · ${input.clientEmail}` : ''}`
+    : 'Prepared for private planning review across venues, architectural decor, hospitality & production.';
+  const prepWrapped = doc.splitTextToSize(preparedLine, pageWidth - 40);
+  doc.text(prepWrapped, 20, y);
+  y += prepWrapped.length * 4.8 + 5;
 
   // KPI Summary Card
   doc.setFillColor(
@@ -224,36 +271,51 @@ export async function exportBudgetProposalPDF(
   );
   doc.setDrawColor(PALETTE.gold[0], PALETTE.gold[1], PALETTE.gold[2]);
   doc.setLineWidth(0.35);
-  doc.rect(20, y, pageWidth - 40, 28, 'FD');
+  doc.rect(20, y, pageWidth - 40, 32, 'FD');
 
   const colW = (pageWidth - 40) / 3;
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8);
   doc.setTextColor(PALETTE.muted[0], PALETTE.muted[1], PALETTE.muted[2]);
-  doc.text('TOTAL ESTIMATED BUDGET', 26, y + 8);
-  doc.text('GUEST COUNT & DURATION', 26 + colW, y + 8);
-  doc.text('EST. INVESTMENT / GUEST', 26 + colW * 2, y + 8);
+  doc.text('TOTAL TENTATIVE BUDGET', 26, y + 8);
+  doc.text('DESTINATION & VENUE TYPE', 26 + colW, y + 8);
+  doc.text('SCALE, NIGHTS & TIER', 26 + colW * 2, y + 8);
 
   doc.setFont('times', 'bold');
   doc.setFontSize(15);
   doc.setTextColor(PALETTE.crimson[0], PALETTE.crimson[1], PALETTE.crimson[2]);
   doc.text(formatPdfLakhs(input.totalBudgetLakhs), 26, y + 17);
 
+  doc.setFontSize(11);
   doc.setTextColor(
     PALETTE.espresso[0],
     PALETTE.espresso[1],
     PALETTE.espresso[2]
   );
-  doc.text(`${input.guestCount} Guests · ${input.duration}`, 26 + colW, y + 17);
-  doc.text(formatPdfINR(input.perGuestINR), 26 + colW * 2, y + 17);
+  doc.text(
+    (input.destination || 'Delhi NCR').slice(0, 26),
+    26 + colW,
+    y + 16
+  );
+  doc.text(
+    `${input.guestCount} Guests · ${input.nights ?? 2} Nights`,
+    26 + colW * 2,
+    y + 16
+  );
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8.5);
   doc.setTextColor(PALETTE.muted[0], PALETTE.muted[1], PALETTE.muted[2]);
-  doc.text(`Aesthetic Theme: ${input.theme}`, 26, y + 23.5);
+  doc.text('Includes 10% contingency buffer', 26, y + 25);
+  doc.text(input.venueType || input.theme, 26 + colW, y + 25);
+  doc.text(
+    `Decor: ${input.decorTier || input.theme}`,
+    26 + colW * 2,
+    y + 25
+  );
 
-  y += 36;
+  y += 40;
 
   // Functions Included
   doc.setFont('helvetica', 'bold');
@@ -274,7 +336,33 @@ export async function exportBudgetProposalPDF(
     pageWidth - 40
   );
   doc.text(fnLines, 20, y);
-  y += fnLines.length * 5 + 8;
+  y += fnLines.length * 5 + 5;
+
+  if (input.vendorsNeeded && input.vendorsNeeded.length > 0) {
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(9);
+    doc.setTextColor(
+      PALETTE.crimson[0],
+      PALETTE.crimson[1],
+      PALETTE.crimson[2]
+    );
+    doc.text('SPECIALIST VENDORS SELECTED', 20, y);
+    y += 5.5;
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9.5);
+    doc.setTextColor(
+      PALETTE.espresso[0],
+      PALETTE.espresso[1],
+      PALETTE.espresso[2]
+    );
+    const vLines = doc.splitTextToSize(
+      input.vendorsNeeded.join('   ·   '),
+      pageWidth - 40
+    );
+    doc.text(vLines, 20, y);
+    y += vLines.length * 5 + 6;
+  }
 
   // Category Breakdown Table Header
   doc.setFont('helvetica', 'bold');
@@ -379,6 +467,217 @@ export async function exportBudgetProposalPDF(
   applyRoyalPageFooter(doc, input.brand);
   doc.save(
     `the-wedding-dreams-budget-proposal-${Math.round(input.totalBudgetLakhs)}L.pdf`
+  );
+}
+
+export interface QuizBlueprintPDFInput {
+  clientName: string;
+  clientPhone: string;
+  clientEmail: string;
+  personaTitle: string;
+  personaSummary: string;
+  vibe: string;
+  guestRange: string;
+  eventsDays: string;
+  topPriority: string;
+  budgetBand: string;
+  matchedVenues: { name: string; location: string; startingPrice: number }[];
+  matchedVendors: { name: string; category: string; location: string }[];
+  checklist: string[];
+  brand: BrandSettings;
+}
+
+export async function exportQuizBlueprintPDF(
+  input: QuizBlueprintPDFInput
+): Promise<void> {
+  if (typeof window === 'undefined') return;
+
+  const [{ jsPDF }, logoDataUrl] = await Promise.all([
+    import('jspdf'),
+    loadBrandLogoDataUrl(input.brand),
+  ]);
+  const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+  const pageWidth = doc.internal.pageSize.getWidth();
+  let y = applyRoyalPageChrome(
+    doc,
+    input.brand,
+    'Personalized Wedding Blueprint',
+    logoDataUrl
+  );
+
+  doc.setFont('times', 'bold');
+  doc.setFontSize(22);
+  doc.setTextColor(
+    PALETTE.espresso[0],
+    PALETTE.espresso[1],
+    PALETTE.espresso[2]
+  );
+  doc.text(input.personaTitle, 20, y);
+  y += 7;
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9.5);
+  doc.setTextColor(PALETTE.muted[0], PALETTE.muted[1], PALETTE.muted[2]);
+  doc.text(
+    `Prepared for ${input.clientName} (${input.clientPhone} · ${input.clientEmail})`,
+    20,
+    y
+  );
+  y += 7;
+
+  const summaryLines = doc.splitTextToSize(
+    input.personaSummary,
+    pageWidth - 40
+  );
+  doc.setFontSize(10);
+  doc.setTextColor(
+    PALETTE.espresso[0],
+    PALETTE.espresso[1],
+    PALETTE.espresso[2]
+  );
+  doc.text(summaryLines, 20, y);
+  y += summaryLines.length * 5 + 6;
+
+  // Discovery Summary Box
+  doc.setFillColor(
+    PALETTE.whiteCard[0],
+    PALETTE.whiteCard[1],
+    PALETTE.whiteCard[2]
+  );
+  doc.setDrawColor(PALETTE.gold[0], PALETTE.gold[1], PALETTE.gold[2]);
+  doc.setLineWidth(0.35);
+  doc.rect(20, y, pageWidth - 40, 26, 'FD');
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8.5);
+  doc.setTextColor(PALETTE.crimson[0], PALETTE.crimson[1], PALETTE.crimson[2]);
+  doc.text('YOUR 5-STEP CELEBRATION PROFILE', 25, y + 7);
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9);
+  doc.setTextColor(
+    PALETTE.espresso[0],
+    PALETTE.espresso[1],
+    PALETTE.espresso[2]
+  );
+  doc.text(
+    `Vibe: ${input.vibe}   ·   Scale: ${input.guestRange}   ·   Duration: ${input.eventsDays}`,
+    25,
+    y + 14
+  );
+  doc.text(
+    `Top Priority: ${input.topPriority}   ·   Estimated Budget Band: ${input.budgetBand}`,
+    25,
+    y + 20.5
+  );
+  y += 34;
+
+  // Matched Venues
+  if (input.matchedVenues.length > 0) {
+    y = ensureSpace(doc, y, 28, input.brand, 'Personalized Wedding Blueprint');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(9.5);
+    doc.setTextColor(
+      PALETTE.crimson[0],
+      PALETTE.crimson[1],
+      PALETTE.crimson[2]
+    );
+    doc.text('MATCHED HERITAGE VENUES', 20, y);
+    y += 6;
+
+    input.matchedVenues.forEach((v) => {
+      y = ensureSpace(doc, y, 10, input.brand, 'Personalized Wedding Blueprint');
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(9.5);
+      doc.setTextColor(
+        PALETTE.espresso[0],
+        PALETTE.espresso[1],
+        PALETTE.espresso[2]
+      );
+      doc.text(`• ${v.name}`, 23, y);
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(PALETTE.muted[0], PALETTE.muted[1], PALETTE.muted[2]);
+      doc.text(
+        `${v.location} · Starting Rs. ${v.startingPrice}L`,
+        pageWidth - 23,
+        y,
+        { align: 'right' }
+      );
+      y += 6.5;
+    });
+    y += 4;
+  }
+
+  // Matched Vendors
+  if (input.matchedVendors.length > 0) {
+    y = ensureSpace(doc, y, 28, input.brand, 'Personalized Wedding Blueprint');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(9.5);
+    doc.setTextColor(
+      PALETTE.crimson[0],
+      PALETTE.crimson[1],
+      PALETTE.crimson[2]
+    );
+    doc.text('MATCHED PRIORITY SPECIALISTS', 20, y);
+    y += 6;
+
+    input.matchedVendors.forEach((vnd) => {
+      y = ensureSpace(doc, y, 10, input.brand, 'Personalized Wedding Blueprint');
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(9.5);
+      doc.setTextColor(
+        PALETTE.espresso[0],
+        PALETTE.espresso[1],
+        PALETTE.espresso[2]
+      );
+      doc.text(`• ${vnd.name}`, 23, y);
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(PALETTE.muted[0], PALETTE.muted[1], PALETTE.muted[2]);
+      doc.text(`${vnd.category} · ${vnd.location}`, pageWidth - 23, y, {
+        align: 'right',
+      });
+      y += 6.5;
+    });
+    y += 4;
+  }
+
+  // Planning Checklist
+  if (input.checklist.length > 0) {
+    y = ensureSpace(doc, y, 30, input.brand, 'Personalized Wedding Blueprint');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(9.5);
+    doc.setTextColor(
+      PALETTE.crimson[0],
+      PALETTE.crimson[1],
+      PALETTE.crimson[2]
+    );
+    doc.text('RECOMMENDED TIMELINE & PLANNING CHECKLIST', 20, y);
+    y += 6;
+
+    input.checklist.forEach((step) => {
+      const lines = doc.splitTextToSize(`[ ] ${step}`, pageWidth - 46);
+      y = ensureSpace(
+        doc,
+        y,
+        lines.length * 5 + 3,
+        input.brand,
+        'Personalized Wedding Blueprint'
+      );
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9.5);
+      doc.setTextColor(
+        PALETTE.espresso[0],
+        PALETTE.espresso[1],
+        PALETTE.espresso[2]
+      );
+      doc.text(lines, 23, y);
+      y += lines.length * 4.8 + 2.5;
+    });
+  }
+
+  applyRoyalPageFooter(doc, input.brand);
+  doc.save(
+    `the-wedding-dreams-blueprint-${sanitizePdfFilename(input.personaTitle)}.pdf`
   );
 }
 

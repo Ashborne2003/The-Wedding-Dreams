@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ArrowRight, Check, Flower2, X } from 'lucide-react';
 import { useTWDData } from '@/context/TWDDataContext';
@@ -8,6 +8,7 @@ import { RealWedding } from '@/lib/twd-types';
 import { SmartMediaSlider } from '@/components/ui/SmartMediaSlider';
 import { MediaDetailStage } from '@/components/ui/MediaDetailStage';
 import { RealWeddingSpreadSkeletonList } from '@/components/ui/LuxurySkeletons';
+import { useLuxuryScrollAnimations } from '@/lib/gsap-animations';
 
 export function RealWeddingsView() {
   const {
@@ -19,6 +20,8 @@ export function RealWeddingsView() {
   } = useTWDData();
   const isFetchingDirectory = cloudStatus.connectionState === 'syncing';
   const [activeStory, setActiveStory] = useState<RealWedding | null>(null);
+  const viewRef = useRef<HTMLDivElement>(null);
+  useLuxuryScrollAnimations(viewRef, [isFetchingDirectory]);
 
   const currentStory = useMemo(() => {
     if (activeStory) return activeStory;
@@ -42,10 +45,13 @@ export function RealWeddingsView() {
   };
 
   return (
-    <div className="min-h-screen bg-[#FBF7F0] text-[#1E1614]">
+    <div ref={viewRef} className="min-h-screen bg-[#FBF7F0] text-[#1E1614]">
       {/* Sunlit Champagne Editorial Masthead */}
       <section className="bg-[#F3EBE0] text-[#1E1614] pt-32 pb-14 border-b border-[#C59B27]/30">
-        <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12">
+        <div
+          data-gsap="reveal"
+          className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12"
+        >
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
             <div className="lg:col-span-8 space-y-4">
               <div className="flex items-center gap-2 text-xs tracking-[0.16em] text-[#9E1B24] font-medium">
@@ -83,7 +89,10 @@ export function RealWeddingsView() {
               <div
                 className={`lg:col-span-7 ${isReversed ? 'lg:order-2' : ''}`}
               >
-                <div className="group relative block w-full aspect-[16/10] overflow-hidden border border-[#C59B27]/40 bg-[#F3EBE0] p-2.5 rounded-2xl">
+                <div
+                  data-gsap="scale-in"
+                  className="group relative block w-full aspect-[16/10] overflow-hidden border border-[#C59B27]/40 bg-[#F3EBE0] p-2.5 rounded-2xl"
+                >
                   <div className="relative w-full h-full overflow-hidden">
                     <SmartMediaSlider
                       coverImage={wedding.coverImage}
@@ -161,7 +170,8 @@ export function RealWeddingsView() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={closeStory}
-            className="fixed inset-0 z-50 bg-[#1E1614]/55 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
+            data-lenis-prevent
+            className="fixed inset-0 z-50 bg-[#1E1614]/55 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6 overflow-y-auto overscroll-contain"
           >
             <motion.div
               initial={{ opacity: 0, y: 20 }}
@@ -169,7 +179,8 @@ export function RealWeddingsView() {
               exit={{ opacity: 0, y: 12 }}
               transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
               onClick={(e) => e.stopPropagation()}
-              className="relative w-full max-w-5xl bg-[#FBF7F0] text-[#1E1614] border border-[#C59B27]/50 overflow-hidden my-auto max-h-[90vh] overflow-y-auto"
+              data-lenis-prevent
+              className="relative w-full max-w-5xl bg-[#FBF7F0] text-[#1E1614] border border-[#C59B27]/50 overflow-hidden my-auto max-h-[90vh] overflow-y-auto overscroll-contain rounded-2xl"
             >
               <button
                 type="button"

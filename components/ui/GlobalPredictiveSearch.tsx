@@ -289,11 +289,12 @@ export function GlobalPredictiveSearch({
             transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
             id="global-predictive-results"
             role="listbox"
+            data-lenis-prevent
             aria-label="Predictive search results"
-            className={`z-[70] bg-[#FFFDF9] border border-[#C59B27]/60 shadow-[0_24px_54px_-20px_rgba(30,22,20,0.34)] overflow-hidden ${
+            className={`z-[70] bg-[#FFFDF9] border border-[#C59B27]/60 shadow-[0_24px_54px_-20px_rgba(30,22,20,0.34)] overflow-hidden overscroll-contain ${
               variant === 'drawer'
                 ? 'absolute left-0 right-0 top-full mt-1.5 max-h-[60vh] overflow-y-auto'
-                : 'absolute right-0 top-full mt-2 w-[340px] sm:w-[400px] max-h-[72vh] overflow-y-auto'
+                : 'absolute right-0 top-full mt-2 w-[calc(100vw-2rem)] sm:w-[400px] max-h-[72vh] overflow-y-auto'
             }`}
           >
             <div className="px-3.5 py-2 bg-[#F3EBE0]/80 border-b border-[#C59B27]/30 flex items-center justify-between text-[11px] text-[#5C4F47] rounded-2xl">

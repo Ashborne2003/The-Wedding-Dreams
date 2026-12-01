@@ -33,6 +33,11 @@ export const metadata: Metadata = {
   title: 'The Wedding Dreams — A Complete Event Solution',
   description:
     'A complete event solution — Luxury Indian wedding planning, heritage venues across Delhi NCR, Udaipur, Dehradun & Nainital, bespoke ambience design, and curated wedding artisans.',
+  icons: {
+    icon: [{ url: '/favicon.png', type: 'image/png' }],
+    shortcut: '/favicon.png',
+    apple: '/favicon.png',
+  },
   openGraph: {
     title: 'The Wedding Dreams — A Complete Event Solution',
     description:
@@ -57,6 +62,18 @@ export default function RootLayout({
       lang="en"
       className={`${cormorantGaramond.variable} ${plusJakartaSans.variable} ${greatVibes.variable}`}
     >
+      <head>
+        <link
+          rel="preconnect"
+          href="https://res.cloudinary.com"
+          crossOrigin="anonymous"
+        />
+        <link
+          rel="preconnect"
+          href="https://irawhxxyttwlbfhljbmo.supabase.co"
+          crossOrigin="anonymous"
+        />
+      </head>
       <body
         className="bg-[#FBF7F0] text-[#1E1614] font-sans antialiased selection:bg-[#9E1B24] selection:text-[#FBF7F0] overflow-x-clip"
         suppressHydrationWarning

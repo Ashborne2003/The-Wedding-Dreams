@@ -1,7 +1,10 @@
 'use client';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import gsap from 'gsap';
+import { useGSAP } from '@gsap/react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
+import { isReducedMotionPreferred } from '@/lib/gsap-animations';
 import {
   ArrowRight,
   Compass,
@@ -17,6 +20,7 @@ import {
   VENUE_CATEGORIES,
 } from '@/lib/twd-types';
 import { isIdbMediaUrl } from '@/lib/mediaDB';
+import { optimizeCloudinaryVideoUrl } from '@/lib/utils';
 import { useMediaUrl } from '@/hooks/useMediaUrl';
 import { LuxuryImage } from '@/components/ui/LuxuryImage';
 import { MagneticButton } from '@/components/ui/MagneticButton';
@@ -88,9 +92,10 @@ function ActiveHeroVideoLayer({
   const hasAdvancedRef = useRef(false);
   const isMutedRef = useRef(isMuted);
 
-  const effectiveVideoUrl = isIdbMediaUrl(videoUrl)
+  const rawEffectiveVideoUrl = isIdbMediaUrl(videoUrl)
     ? resolvedUrl
     : resolvedUrl || videoUrl;
+  const effectiveVideoUrl = optimizeCloudinaryVideoUrl(rawEffectiveVideoUrl);
 
   const triggerAdvanceOnce = useCallback(() => {
     if (hasAdvancedRef.current) return;
@@ -148,7 +153,8 @@ function ActiveHeroVideoLayer({
         autoPlay
         muted={isMuted}
         playsInline
-        preload="auto"
+        preload="metadata"
+        aria-hidden="true"
         onLoadedData={(e) => {
           const el = e.currentTarget;
           if (hasAdvancedRef.current) return;
@@ -174,7 +180,9 @@ function ActiveHeroVideoLayer({
           triggerAdvanceOnce();
         }}
         className="w-full h-full object-cover brightness-[1.06]"
-      />
+      >
+        <track kind="captions" />
+      </video>
     </div>
   );
 }
@@ -183,6 +191,24 @@ export function HeroCarousel() {
   const { data, applyShortlistAndNavigate, navigateTo, startInquiry } =
     useTWDData();
   const prefersReducedMotion = useReducedMotion();
+  const heroContentRef = useRef<HTMLDivElement>(null);
+
+  useGSAP(
+    () => {
+      if (!heroContentRef.current || isReducedMotionPreferred()) return;
+      const targets = heroContentRef.current.querySelectorAll('[data-hero-reveal]');
+      if (targets.length === 0) return;
+      // Keep opacity: 1 for instant LCP paint; animate subtle vertical glide only
+      gsap.from(targets, {
+        y: 14,
+        duration: 0.7,
+        stagger: 0.08,
+        ease: 'power3.out',
+        clearProps: 'transform',
+      });
+    },
+    { scope: heroContentRef }
+  );
   const slides = data.siteContent.heroSlides;
   const [activeSlide, setActiveSlide] = useState(0);
   const [slideEpoch, setSlideEpoch] = useState(0);
@@ -246,25 +272,7 @@ export function HeroCarousel() {
       aria-label="The Wedding Dreams Hero Showcase"
       className="relative min-h-screen w-full flex flex-col justify-between bg-[#F3EBE0] overflow-hidden"
     >
-      {/* Preload metadata for inactive remote slides so transitions start instantaneously */}
-      <div className="hidden" aria-hidden="true">
-        {slides.map((slide, idx) => {
-          if (idx === safeActiveIndex) return null;
-          const slideVid = getHeroSlideVideoUrl(slide);
-          if (!slideVid || isIdbMediaUrl(slideVid)) return null;
-          return (
-            <video
-              key={`meta-${slide.id}`}
-              src={slideVid}
-              preload="metadata"
-              muted
-              playsInline
-            />
-          );
-        })}
-      </div>
-
-      {/* Full-Bleed Multi-Slide Video-First Hero Layer */}
+      {/* Full-Bleed Multi-Slide Video-First Hero Layer (only active slide video mounts) */}
       <div className="absolute inset-0 z-0">
         <AnimatePresence mode="wait">
           <motion.div
@@ -308,10 +316,13 @@ export function HeroCarousel() {
 
       {/* Main Editorial Center/Left Overlay */}
       <div className="relative z-10 flex-1 flex flex-col justify-center max-w-[1440px] w-full mx-auto px-5 sm:px-8 lg:px-12 pt-28 sm:pt-32 pb-8 sm:pb-10">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
+        <div
+          ref={heroContentRef}
+          className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end"
+        >
           <div className="lg:col-span-8 space-y-5 sm:space-y-6">
             {/* Unboxed Slide Kicker & Region Note (fixed min-h prevents CLS) */}
-            <div className="min-h-[1.5rem]">
+            <div data-hero-reveal className="min-h-[1.5rem]">
               <AnimatePresence mode="wait">
                 <motion.div
                   key={`kicker-${currentSlide.id}`}
@@ -343,19 +354,17 @@ export function HeroCarousel() {
               </AnimatePresence>
             </div>
 
-            {/* Primary Editorial Headline */}
-            <motion.h1
-              initial={prefersReducedMotion ? false : { opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
+            {/* Primary Editorial Headline (immediately visible at opacity: 1 for 0ms LCP paint) */}
+            <h1
+              data-hero-reveal
               className="font-serif text-[clamp(2.65rem,5.8vw,5.25rem)] leading-[1.03] font-normal text-[#FFFDF9] tracking-[-0.015em] text-balance max-w-3xl drop-shadow-[0_2px_20px_rgba(30,22,20,0.55)]"
             >
               {currentSlideCopy?.heading ?? currentSlide.category}
-            </motion.h1>
+            </h1>
 
             {/* Slide Copy (fixed min-h prevents CLS across slides) */}
             <div className="space-y-2.5 sm:space-y-3 max-w-xl drop-shadow-[0_1px_12px_rgba(30,22,20,0.5)]">
-              <div className="min-h-[3.5rem] sm:min-h-[3.25rem]">
+              <div data-hero-reveal className="min-h-[3.5rem] sm:min-h-[3.25rem]">
                 <AnimatePresence mode="wait">
                   <motion.p
                     key={`desc-${currentSlide.id}`}
@@ -369,7 +378,7 @@ export function HeroCarousel() {
                   </motion.p>
                 </AnimatePresence>
               </div>
-              <div className="pt-1 flex flex-wrap items-center gap-3">
+              <div data-hero-reveal className="pt-1 flex flex-wrap items-center gap-3">
                 <button
                   type="button"
                   onClick={() => navigateTo('venues')}

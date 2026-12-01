@@ -197,13 +197,14 @@ export function Footer() {
                 <div className="space-y-0.5">
                   <a
                     href="tel:+919871211995"
-                    className="block hover:text-[#9E1B24] transition-colors"
+                    className="py-1.5 inline-block hover:text-[#9E1B24] transition-colors"
                   >
                     +91 98712 11995
                   </a>
+                  <br />
                   <a
                     href="tel:+919810469958"
-                    className="block hover:text-[#9E1B24] transition-colors"
+                    className="py-1.5 inline-block hover:text-[#9E1B24] transition-colors"
                   >
                     +91 98104 69958
                   </a>
@@ -216,7 +217,7 @@ export function Footer() {
                 />
                 <a
                   href="mailto:theweddingdreams2004@gmail.com"
-                  className="hover:text-[#9E1B24] transition-colors break-all"
+                  className="py-1.5 inline-block hover:text-[#9E1B24] transition-colors break-all"
                 >
                   theweddingdreams2004@gmail.com
                 </a>

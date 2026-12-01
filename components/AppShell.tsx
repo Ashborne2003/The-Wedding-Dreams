@@ -1,11 +1,12 @@
 'use client';
 
-import React from 'react';
+import React, { useRef } from 'react';
 import dynamic from 'next/dynamic';
 import { motion, AnimatePresence } from 'motion/react';
 import { CheckCircle2, X } from 'lucide-react';
 import { TWDDataProvider, useTWDData } from '@/context/TWDDataContext';
 import { ActiveView } from '@/lib/twd-types';
+import { useLuxuryScrollAnimations } from '@/lib/gsap-animations';
 import { Navbar } from '@/components/Navbar';
 import { Footer } from '@/components/Footer';
 import { HeroCarousel } from '@/components/home/HeroCarousel';
@@ -65,8 +66,11 @@ const AdminPortalView = dynamic(
 );
 
 function HomeView() {
+  const homeRef = useRef<HTMLDivElement>(null);
+  useLuxuryScrollAnimations(homeRef);
+
   return (
-    <>
+    <div ref={homeRef}>
       <HeroCarousel />
       <FeaturedVenuesShowcase />
       <FeaturedVendorsStrip />
@@ -79,7 +83,7 @@ function HomeView() {
       <BecomePartnerShowcase />
       <ClientTestimonialsMarquee />
       <JoinWithUsSection />
-    </>
+    </div>
   );
 }
 

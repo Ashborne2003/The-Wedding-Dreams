@@ -207,7 +207,8 @@ export function ClientTestimonialsMarquee() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setSpotlightId(null)}
-            className="fixed inset-0 z-[70] bg-[#1E1614]/55 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
+            data-lenis-prevent
+            className="fixed inset-0 z-[70] bg-[#1E1614]/55 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6 overflow-y-auto overscroll-contain"
           >
             <motion.div
               role="dialog"

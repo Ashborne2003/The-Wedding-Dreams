@@ -1073,8 +1073,7 @@ export const INITIAL_SITE_CONTENT: SiteContent = {
       subtitle:
         'Sunlit sandstone palaces across Udaipur, Jaipur, and the serene Himalayan foothills of Uttarakhand.',
       locationNote: 'Udaipur · Jaipur · Mussoorie · Jim Corbett',
-      videoUrl:
-        'https://assets.mixkit.co/videos/preview/mixkit-candles-illuminating-a-romantic-outdoor-dinner-42879-large.mp4',
+      videoUrl: '',
       posterUrl: '/images/hero-destination-palace.jpg',
       defaultTheme: 'Royal Heritage',
     },
@@ -1085,8 +1084,7 @@ export const INITIAL_SITE_CONTENT: SiteContent = {
       subtitle:
         'Luminous architectural ballrooms crowned by cascading orchid crystal chandeliers and royal table artistry.',
       locationNote: 'Aerocity Delhi · South Delhi · Gurugram · Chattarpur',
-      videoUrl:
-        'https://assets.mixkit.co/videos/preview/mixkit-wedding-reception-hall-decorated-with-lights-42868-large.mp4',
+      videoUrl: '',
       posterUrl: '/images/hero-grand-reception.jpg',
       defaultTheme: 'Sufi Night',
     },
@@ -1097,8 +1095,7 @@ export const INITIAL_SITE_CONTENT: SiteContent = {
       subtitle:
         'Intimate garden pavilions woven with blush roses, fragrant Madurai jasmine, and glowing antique brass lanterns.',
       locationNote: 'Bandh Road · South Delhi · Mukteshwar · Neemrana',
-      videoUrl:
-        'https://assets.mixkit.co/videos/preview/mixkit-white-flowers-decoration-at-a-wedding-42875-large.mp4',
+      videoUrl: '',
       posterUrl: '/images/hero-engagement-floral.jpg',
       defaultTheme: 'Pastel Floral',
     },

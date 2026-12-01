@@ -243,11 +243,12 @@ function normalizeSiteContent(raw: Partial<SiteContent> | undefined): SiteConten
             video_url?: string;
             poster_url?: string;
           };
+          const rawVideo = (ext.videoUrl || ext.video_url || '').trim();
           return {
             ...slide,
             id: slide.id || `hero-slide-${idx + 1}`,
             indexLabel: slide.indexLabel || String(idx + 1).padStart(2, '0'),
-            videoUrl: (ext.videoUrl || ext.video_url || '').trim(),
+            videoUrl: rawVideo.includes('assets.mixkit.co') ? '' : rawVideo,
             posterUrl:
               (ext.posterUrl || ext.poster_url || '').trim() ||
               '/images/hero-destination-palace.jpg',

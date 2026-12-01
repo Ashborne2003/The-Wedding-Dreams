@@ -120,7 +120,10 @@ export function AboutFounder() {
 
       <div className="relative z-20 max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 pt-24 md:pt-28 lg:pt-36">
         {/* Top Kicker */}
-        <div className="pb-12 lg:pb-16 border-b border-[#C59B27]/30 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div
+          data-gsap="reveal"
+          className="pb-12 lg:pb-16 border-b border-[#C59B27]/30 flex flex-col sm:flex-row sm:items-end justify-between gap-4"
+        >
           <div className="space-y-3">
             <div className="flex items-center gap-2 text-xs tracking-[0.16em] text-[#9E1B24] font-medium">
               <Flower2 className="w-3.5 h-3.5 text-[#D97B86]" strokeWidth={1.5} />
@@ -157,7 +160,10 @@ export function AboutFounder() {
               />
 
               {/* Portrait Container */}
-              <div className="relative aspect-[3/4] w-full overflow-hidden border border-[#C59B27]/45 bg-[#F3EBE0]">
+              <div
+                data-gsap="scale-in"
+                className="relative aspect-[3/4] w-full overflow-hidden border border-[#C59B27]/45 bg-[#F3EBE0]"
+              >
                 <LuxuryImage
                   src={displayFounderPortrait}
                   alt={`${displayFounderName} — ${displayFounderRole}`}
@@ -189,7 +195,10 @@ export function AboutFounder() {
 
               <div className="grid grid-cols-3 gap-4 pt-4 border-t border-[#C59B27]/25">
                 <div>
-                  <p className="font-serif text-2xl sm:text-3xl text-[#1E1614] tabular-nums">
+                  <p
+                    data-gsap-counter={founder.statWeddings}
+                    className="font-serif text-2xl sm:text-3xl text-[#1E1614] tabular-nums"
+                  >
                     {founder.statWeddings}
                   </p>
                   <p className="text-[11px] text-[#5C4F47] mt-0.5 leading-snug">
@@ -197,7 +206,10 @@ export function AboutFounder() {
                   </p>
                 </div>
                 <div>
-                  <p className="font-serif text-2xl sm:text-3xl text-[#1E1614] tabular-nums">
+                  <p
+                    data-gsap-counter={founder.statDestinations}
+                    className="font-serif text-2xl sm:text-3xl text-[#1E1614] tabular-nums"
+                  >
                     {founder.statDestinations}
                   </p>
                   <p className="text-[11px] text-[#5C4F47] mt-0.5 leading-snug">
@@ -205,7 +217,10 @@ export function AboutFounder() {
                   </p>
                 </div>
                 <div>
-                  <p className="font-serif text-2xl sm:text-3xl text-[#1E1614] tabular-nums">
+                  <p
+                    data-gsap-counter={founder.statYears}
+                    className="font-serif text-2xl sm:text-3xl text-[#1E1614] tabular-nums"
+                  >
                     {founder.statYears}
                   </p>
                   <p className="text-[11px] text-[#5C4F47] mt-0.5 leading-snug">

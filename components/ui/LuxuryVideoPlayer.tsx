@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useMediaUrl } from '@/hooks/useMediaUrl';
 import { formatDurationSec } from '@/lib/mediaDB';
+import { optimizeCloudinaryVideoUrl } from '@/lib/utils';
 
 interface LuxuryVideoPlayerProps {
   src: string;
@@ -38,7 +39,10 @@ export function LuxuryVideoPlayer({
   const { resolvedUrl, isLoading } = useMediaUrl(src);
   const { resolvedUrl: resolvedPoster } = useMediaUrl(posterUrl);
 
-  const effectiveSrc = src.startsWith('idb://') ? resolvedUrl : resolvedUrl || src;
+  const rawEffectiveSrc = src.startsWith('idb://')
+    ? resolvedUrl
+    : resolvedUrl || src;
+  const effectiveSrc = optimizeCloudinaryVideoUrl(rawEffectiveSrc);
   const initialMuted = defaultMuted ?? autoPlayOnMount;
 
   const containerRef = useRef<HTMLDivElement>(null);

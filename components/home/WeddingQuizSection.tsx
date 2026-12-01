@@ -7,14 +7,16 @@ import {
   ArrowRight,
   Calendar,
   Check,
+  ClipboardCheck,
   Compass,
   Crown,
+  FileDown,
   Flower2,
   Loader2,
+  Lock,
   MapPin,
   Music,
   RotateCcw,
-  Send,
   Sparkles,
   Star,
   Users,
@@ -22,6 +24,7 @@ import {
 } from 'lucide-react';
 import { useTWDData } from '@/context/TWDDataContext';
 import { generateUuid } from '@/lib/supabase-sync';
+import { exportQuizBlueprintPDF } from '@/lib/pdf-proposal';
 import { CelebrationTheme, Vendor, Venue } from '@/lib/twd-types';
 import { LuxuryImage } from '@/components/ui/LuxuryImage';
 import { MagneticButton } from '@/components/ui/MagneticButton';
@@ -199,6 +202,8 @@ const STEP_LABELS = [
   'Budget Range',
 ] as const;
 
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 function isValidPhone(raw: string): boolean {
   const digits = raw.replace(/\D/g, '');
   return digits.length >= 8 && digits.length <= 15;
@@ -224,12 +229,18 @@ export function WeddingQuizSection() {
   const [priorityId, setPriorityId] = useState<string>('Decor & Architecture');
   const [budgetRangeId, setBudgetRangeId] = useState<string>('₹1 Cr – ₹2.5 Cr');
 
-  // Result Lead Capture ("Plan This Wedding")
+  // Result Lead Capture ("Unlock Personalized Blueprint")
   const [clientName, setClientName] = useState('');
   const [clientPhone, setClientPhone] = useState('');
+  const [clientEmail, setClientEmail] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [leadError, setLeadError] = useState<string | null>(null);
   const [leadSubmitted, setLeadSubmitted] = useState(false);
+  const [unlockedClient, setUnlockedClient] = useState<{
+    name: string;
+    phone: string;
+    email: string;
+  } | null>(null);
 
   const selectedVibe = useMemo(
     () => VIBE_OPTIONS.find((v) => v.id === vibeId) ?? VIBE_OPTIONS[0],
@@ -308,6 +319,48 @@ export function WeddingQuizSection() {
     return fallback.slice(0, 3);
   }, [data.vendors, selectedPriority]);
 
+  const planningChecklist = useMemo<string[]>(() => {
+    const items: string[] = [
+      `9–12 Months Out: Lock ${selectedVibe.label} venue buyout & room block for ${selectedGuests.label.toLowerCase()}.`,
+      `7–9 Months Out: Finalize ${selectedPriority.label} lead studio and architectural moodboard.`,
+      `5–6 Months Out: Map ${selectedEvents.label} itinerary, acoustic staging, and catering tasting.`,
+      `3–4 Months Out: Confirm guest RSVP concierge, travel transfers, and bespoke stationery suite.`,
+      `4–6 Weeks Out: Complete technical show-calling walkthrough and 10% contingency sign-off.`,
+    ];
+    return items;
+  }, [selectedVibe, selectedGuests, selectedPriority, selectedEvents]);
+
+  const personaSummaryText = `${selectedVibe.personaCopy} Planned for ${selectedGuests.label.toLowerCase()} across ${selectedEvents.label.toLowerCase()}, ${selectedPriority.personaSuffix}`;
+
+  const buildQuizPdfPayload = (client: {
+    name: string;
+    phone: string;
+    email: string;
+  }) => ({
+    clientName: client.name,
+    clientPhone: client.phone,
+    clientEmail: client.email,
+    personaTitle: selectedVibe.personaTitle,
+    personaSummary: personaSummaryText,
+    vibe: selectedVibe.label,
+    guestRange: selectedGuests.label,
+    eventsDays: selectedEvents.label,
+    topPriority: selectedPriority.label,
+    budgetBand: selectedBudget.label,
+    matchedVenues: matchedVenues.map((v) => ({
+      name: v.name,
+      location: v.location,
+      startingPrice: v.startingPrice,
+    })),
+    matchedVendors: matchedVendors.map((vnd) => ({
+      name: vnd.name,
+      category: vnd.category,
+      location: vnd.location,
+    })),
+    checklist: planningChecklist,
+    brand: data.brand,
+  });
+
   const handleNext = () => {
     if (step < TOTAL_STEPS) {
       setDirection(1);
@@ -334,6 +387,7 @@ export function WeddingQuizSection() {
   const handleRetake = () => {
     setIsCompleted(false);
     setLeadSubmitted(false);
+    setUnlockedClient(null);
     setLeadError(null);
     setStep(1);
     setDirection(-1);
@@ -346,6 +400,7 @@ export function WeddingQuizSection() {
 
     const trimmedName = clientName.trim();
     const trimmedPhone = phoneTrim(clientPhone);
+    const trimmedEmail = clientEmail.trim();
 
     if (trimmedName.length < 2) {
       setLeadError('Please enter your full name.');
@@ -355,15 +410,19 @@ export function WeddingQuizSection() {
       setLeadError('Please enter a valid phone / WhatsApp number (at least 8 digits).');
       return;
     }
+    if (!EMAIL_REGEX.test(trimmedEmail)) {
+      setLeadError('Please enter a valid email address.');
+      return;
+    }
 
     setIsSubmitting(true);
     try {
-      const quizSummaryNote = `Wedding Quiz Blueprint (${selectedVibe.personaTitle}) — 1. Vibe: ${selectedVibe.label} | 2. Guests: ${selectedGuests.label} | 3. Events/Days: ${selectedEvents.label} | 4. Top Priority: ${selectedPriority.label} | 5. Budget: ${selectedBudget.label}`;
+      const quizSummaryNote = `Wedding Quiz Lead (${selectedVibe.personaTitle}) — 1. Vibe: ${selectedVibe.label} | 2. Guests: ${selectedGuests.label} | 3. Events/Days: ${selectedEvents.label} | 4. Top Priority: ${selectedPriority.label} | 5. Budget: ${selectedBudget.label}`;
 
       const result = await addLeadAsync({
         coupleName: trimmedName,
         phone: trimmedPhone,
-        email: '',
+        email: trimmedEmail,
         eventDate: selectedEvents.label,
         location: matchedVenues[0]?.location || 'Delhi NCR',
         guestCount: selectedGuests.id,
@@ -371,7 +430,7 @@ export function WeddingQuizSection() {
         budgetRange: selectedBudget.label,
         estimatedValueLakhs: selectedBudget.estLakhs,
         source: 'Wedding Quiz',
-        interestedIn: `Wedding Quiz: ${selectedVibe.personaTitle}`,
+        interestedIn: `Wedding Quiz Lead: ${selectedVibe.personaTitle}`,
         quizResponses: {
           eventTypes: [...selectedEvents.eventsList],
           theme: selectedVibe.label,
@@ -400,12 +459,22 @@ export function WeddingQuizSection() {
         return;
       }
 
+      const clientInfo = {
+        name: trimmedName,
+        phone: trimmedPhone,
+        email: trimmedEmail,
+      };
+      setUnlockedClient(clientInfo);
       setLeadSubmitted(true);
+
+      await exportQuizBlueprintPDF(buildQuizPdfPayload(clientInfo));
+
       showToast(
-        `Your ${selectedVibe.personaTitle} blueprint has been saved to our concierge CRM.`
+        `Your ${selectedVibe.personaTitle} blueprint is unlocked & PDF downloaded.`
       );
       setClientName('');
       setClientPhone('');
+      setClientEmail('');
     } catch (err) {
       setLeadError(
         err instanceof Error
@@ -429,7 +498,10 @@ export function WeddingQuizSection() {
     >
       <div className="max-w-[1220px] mx-auto px-5 sm:px-8 lg:px-12 space-y-10">
         {/* Section Header */}
-        <div className="text-center max-w-3xl mx-auto space-y-3.5">
+        <div
+          data-gsap="reveal"
+          className="text-center max-w-3xl mx-auto space-y-3.5"
+        >
           <div className="inline-flex items-center justify-center gap-2 text-xs tracking-[0.18em] text-[#9A7412] font-semibold uppercase">
             <Flower2 className="w-3.5 h-3.5 text-[#C59B27]" strokeWidth={1.6} />
             <span>5-Step Luxury Discovery</span>
@@ -586,167 +658,230 @@ export function WeddingQuizSection() {
                     </div>
                   </div>
 
-                  {/* Matched Venues */}
-                  <div className="space-y-4">
-                    <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <h4 className="font-serif text-2xl text-[#1E1614]">
-                        Recommended Venues from Our Portfolio
-                      </h4>
-                      <span className="text-xs text-[#5C4F47]">
-                        Curated for {selectedVibe.label} · {selectedGuests.label}
-                      </span>
-                    </div>
+                  {/* Gated Reveal: Matched Venues, Vendors & Planning Checklist */}
+                  <div className="relative space-y-8">
+                    <div
+                      className={`space-y-8 transition-all duration-500 ${
+                        leadSubmitted
+                          ? ''
+                          : 'blur-[5px] select-none pointer-events-none'
+                      }`}
+                    >
+                      {/* Matched Venues */}
+                      <div className="space-y-4">
+                        <div className="flex flex-wrap items-baseline justify-between gap-2">
+                          <h4 className="font-serif text-2xl text-[#1E1614]">
+                            Recommended Venues from Our Portfolio
+                          </h4>
+                          <span className="text-xs text-[#5C4F47]">
+                            Curated for {selectedVibe.label} ·{' '}
+                            {selectedGuests.label}
+                          </span>
+                        </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-                      {matchedVenues.map((venue) => (
-                        <article
-                          key={venue.id}
-                          className="group bg-[#FBF7F0] border border-[#C59B27]/35 hover:border-[#9E1B24]/60 transition-colors flex flex-col justify-between rounded-2xl overflow-hidden"
-                        >
-                          <div>
-                            <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#F3EBE0]">
-                              <LuxuryImage
-                                src={venue.imageUrl}
-                                alt={venue.name}
-                                sizes="(max-width: 768px) 100vw, 33vw"
-                                className="object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.05]"
-                              />
-                              <div className="absolute inset-0 bg-gradient-to-t from-[#1E1614]/55 via-transparent to-transparent" />
-                              <span className="absolute bottom-3 left-3.5 text-[11px] text-[#F3DF99] truncate right-3.5">
-                                {venue.category}
-                              </span>
-                            </div>
-                            <div className="p-4 space-y-1.5">
-                              <div className="flex items-center justify-between text-xs text-[#5C4F47]">
-                                <span className="inline-flex items-center gap-1 truncate">
-                                  <MapPin className="w-3 h-3 text-[#9E1B24] shrink-0" />
-                                  <span className="truncate">
-                                    {venue.location}
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+                          {matchedVenues.map((venue) => (
+                            <article
+                              key={venue.id}
+                              className="group bg-[#FBF7F0] border border-[#C59B27]/35 hover:border-[#9E1B24]/60 transition-colors flex flex-col justify-between rounded-2xl overflow-hidden"
+                            >
+                              <div>
+                                <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#F3EBE0]">
+                                  <LuxuryImage
+                                    src={venue.imageUrl}
+                                    alt={venue.name}
+                                    sizes="(max-width: 768px) 100vw, 33vw"
+                                    className="object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.05]"
+                                  />
+                                  <div className="absolute inset-0 bg-gradient-to-t from-[#1E1614]/55 via-transparent to-transparent" />
+                                  <span className="absolute bottom-3 left-3.5 text-[11px] text-[#F3DF99] truncate right-3.5">
+                                    {venue.category}
+                                  </span>
+                                </div>
+                                <div className="p-4 space-y-1.5">
+                                  <div className="flex items-center justify-between text-xs text-[#5C4F47]">
+                                    <span className="inline-flex items-center gap-1 truncate">
+                                      <MapPin className="w-3 h-3 text-[#9E1B24] shrink-0" />
+                                      <span className="truncate">
+                                        {venue.location}
+                                      </span>
+                                    </span>
+                                    <span className="inline-flex items-center gap-1 tabular-nums text-[#1E1614] font-medium shrink-0">
+                                      <Star className="w-3 h-3 text-[#C59B27] fill-[#C59B27]" />
+                                      {venue.rating.toFixed(1)}
+                                    </span>
+                                  </div>
+                                  <h5 className="font-serif text-xl text-[#1E1614] leading-snug line-clamp-1">
+                                    {venue.name}
+                                  </h5>
+                                  <p className="text-[11px] text-[#5C4F47] flex items-center gap-1.5 tabular-nums">
+                                    <Users className="w-3 h-3 text-[#C59B27]" />
+                                    {venue.guestCapacity}
+                                  </p>
+                                </div>
+                              </div>
+                              <div className="px-4 py-3 border-t border-[#C59B27]/25 flex items-center justify-between text-xs">
+                                <span className="font-serif text-lg text-[#1E1614] tabular-nums">
+                                  ₹{venue.startingPrice}L{' '}
+                                  <span className="font-sans text-[10px] text-[#5C4F47]">
+                                    onwards
                                   </span>
                                 </span>
-                                <span className="inline-flex items-center gap-1 tabular-nums text-[#1E1614] font-medium shrink-0">
-                                  <Star className="w-3 h-3 text-[#C59B27] fill-[#C59B27]" />
-                                  {venue.rating.toFixed(1)}
-                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    applyShortlistAndNavigate(
+                                      { searchQuery: venue.name },
+                                      'venues'
+                                    )
+                                  }
+                                  className="text-[#9E1B24] hover:text-[#1E1614] font-medium cursor-pointer rounded-xl"
+                                >
+                                  Inspect →
+                                </button>
                               </div>
-                              <h5 className="font-serif text-xl text-[#1E1614] leading-snug line-clamp-1">
-                                {venue.name}
-                              </h5>
-                              <p className="text-[11px] text-[#5C4F47] flex items-center gap-1.5 tabular-nums">
-                                <Users className="w-3 h-3 text-[#C59B27]" />
-                                {venue.guestCapacity}
-                              </p>
-                            </div>
-                          </div>
-                          <div className="px-4 py-3 border-t border-[#C59B27]/25 flex items-center justify-between text-xs">
-                            <span className="font-serif text-lg text-[#1E1614] tabular-nums">
-                              ₹{venue.startingPrice}L{' '}
-                              <span className="font-sans text-[10px] text-[#5C4F47]">
-                                onwards
-                              </span>
+                            </article>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Matched Vendors for Priority */}
+                      {matchedVendors.length > 0 && (
+                        <div className="space-y-4">
+                          <div className="flex flex-wrap items-baseline justify-between gap-2">
+                            <h4 className="font-serif text-2xl text-[#1E1614]">
+                              Matched {selectedPriority.label} Specialists
+                            </h4>
+                            <span className="text-xs text-[#5C4F47]">
+                              Handpicked from our 14-category guild
                             </span>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                applyShortlistAndNavigate(
-                                  { searchQuery: venue.name },
-                                  'venues'
-                                )
-                              }
-                              className="text-[#9E1B24] hover:text-[#1E1614] font-medium cursor-pointer rounded-xl"
-                            >
-                              Inspect →
-                            </button>
                           </div>
-                        </article>
-                      ))}
+
+                          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+                            {matchedVendors.map((vendor) => (
+                              <article
+                                key={vendor.id}
+                                className="bg-[#FBF7F0] border border-[#C59B27]/35 hover:border-[#9E1B24]/60 transition-colors p-4 flex flex-col justify-between gap-3 rounded-2xl"
+                              >
+                                <div className="space-y-1.5">
+                                  <div className="flex items-center justify-between text-[11px] text-[#9E1B24] font-medium">
+                                    <span className="truncate pr-2">
+                                      {vendor.category}
+                                    </span>
+                                    <span className="inline-flex items-center gap-1 text-[#1E1614] shrink-0">
+                                      <Star className="w-3 h-3 text-[#C59B27] fill-[#C59B27]" />
+                                      {vendor.rating.toFixed(1)}
+                                    </span>
+                                  </div>
+                                  <h5 className="font-serif text-lg text-[#1E1614] leading-snug line-clamp-1">
+                                    {vendor.name}
+                                  </h5>
+                                  <p className="text-xs text-[#5C4F47] line-clamp-2">
+                                    {vendor.description}
+                                  </p>
+                                </div>
+                                <div className="pt-2 border-t border-[#C59B27]/20 flex items-center justify-between text-xs">
+                                  <span className="text-[#5C4F47] truncate pr-2">
+                                    {vendor.location}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      applyShortlistAndNavigate(
+                                        { searchQuery: vendor.name },
+                                        'vendors'
+                                      )
+                                    }
+                                    className="text-[#9E1B24] hover:text-[#1E1614] font-medium cursor-pointer shrink-0"
+                                  >
+                                    View →
+                                  </button>
+                                </div>
+                              </article>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Recommended Timeline & Planning Checklist */}
+                      <div className="bg-[#FBF7F0] border border-[#C59B27]/35 p-5 sm:p-6 space-y-3 rounded-2xl">
+                        <div className="flex items-center gap-2 text-xs uppercase tracking-[0.12em] text-[#9E1B24] font-medium">
+                          <ClipboardCheck className="w-4 h-4 text-[#C59B27]" />
+                          <span>Recommended Timeline &amp; Planning Checklist</span>
+                        </div>
+                        <ul className="space-y-2 text-xs sm:text-sm text-[#1E1614]">
+                          {planningChecklist.map((item) => (
+                            <li
+                              key={item}
+                              className="flex items-start gap-2.5 leading-relaxed"
+                            >
+                              <Check className="w-3.5 h-3.5 text-[#C59B27] shrink-0 mt-1" />
+                              <span>{item}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
                     </div>
+
+                    {!leadSubmitted && (
+                      <div className="absolute inset-0 flex items-center justify-center p-4">
+                        <div className="bg-[#FFFDF9]/95 border border-[#C59B27]/65 px-6 py-5 rounded-2xl shadow-md text-center max-w-md space-y-1.5">
+                          <Lock className="w-5 h-5 text-[#9E1B24] mx-auto" />
+                          <p className="font-serif text-xl text-[#1E1614]">
+                            Unlock Your Full Wedding Blueprint
+                          </p>
+                          <p className="text-xs text-[#5C4F47] leading-relaxed">
+                            Submit your name, phone, and email below to reveal
+                            your matched venues, priority specialists, planning
+                            checklist, and auto-download your branded PDF.
+                          </p>
+                        </div>
+                      </div>
+                    )}
                   </div>
 
-                  {/* Matched Vendors for Priority */}
-                  {matchedVendors.length > 0 && (
-                    <div className="space-y-4">
-                      <div className="flex flex-wrap items-baseline justify-between gap-2">
-                        <h4 className="font-serif text-2xl text-[#1E1614]">
-                          Matched {selectedPriority.label} Specialists
-                        </h4>
-                        <span className="text-xs text-[#5C4F47]">
-                          Handpicked from our 14-category guild
-                        </span>
-                      </div>
-
-                      <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-                        {matchedVendors.map((vendor) => (
-                          <article
-                            key={vendor.id}
-                            className="bg-[#FBF7F0] border border-[#C59B27]/35 hover:border-[#9E1B24]/60 transition-colors p-4 flex flex-col justify-between gap-3 rounded-2xl"
-                          >
-                            <div className="space-y-1.5">
-                              <div className="flex items-center justify-between text-[11px] text-[#9E1B24] font-medium">
-                                <span className="truncate pr-2">
-                                  {vendor.category}
-                                </span>
-                                <span className="inline-flex items-center gap-1 text-[#1E1614] shrink-0">
-                                  <Star className="w-3 h-3 text-[#C59B27] fill-[#C59B27]" />
-                                  {vendor.rating.toFixed(1)}
-                                </span>
-                              </div>
-                              <h5 className="font-serif text-lg text-[#1E1614] leading-snug line-clamp-1">
-                                {vendor.name}
-                              </h5>
-                              <p className="text-xs text-[#5C4F47] line-clamp-2">
-                                {vendor.description}
-                              </p>
-                            </div>
-                            <div className="pt-2 border-t border-[#C59B27]/20 flex items-center justify-between text-xs">
-                              <span className="text-[#5C4F47] truncate pr-2">
-                                {vendor.location}
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  applyShortlistAndNavigate(
-                                    { searchQuery: vendor.name },
-                                    'vendors'
-                                  )
-                                }
-                                className="text-[#9E1B24] hover:text-[#1E1614] font-medium cursor-pointer shrink-0"
-                              >
-                                View →
-                              </button>
-                            </div>
-                          </article>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* "Plan This Wedding" Lead Capture */}
+                  {/* "Unlock Blueprint & Download PDF" Lead Capture */}
                   <div className="bg-[#F3EBE0] border border-[#C59B27]/45 p-6 sm:p-8 space-y-4 rounded-2xl">
                     <div className="space-y-1">
                       <h4 className="font-serif text-2xl sm:text-3xl text-[#1E1614]">
-                        Plan This Wedding with Our Atelier
+                        {leadSubmitted
+                          ? 'Your Personalized Wedding Blueprint is Ready'
+                          : 'Unlock Full Blueprint & Download PDF'}
                       </h4>
                       <p className="text-xs sm:text-sm text-[#5C4F47]">
-                        Share your name and phone number to save your 5-step
-                        blueprint and receive private availability &amp; pricing.
+                        {leadSubmitted
+                          ? 'Your branded Wedding Blueprint PDF has been downloaded and logged to our concierge desk.'
+                          : 'Enter your contact details to reveal all matched venues, specialists, checklist, and download your Wedding Blueprint PDF.'}
                       </p>
                     </div>
 
-                    {leadSubmitted ? (
-                      <div className="bg-[#FFFDF9] border border-[#C59B27]/50 p-5 flex items-start gap-3 rounded-2xl">
-                        <Check className="w-5 h-5 text-[#9E1B24] shrink-0 mt-0.5" />
-                        <div className="space-y-1">
-                          <p className="text-sm font-medium text-[#1E1614]">
-                            Your Wedding Blueprint is Saved
-                          </p>
-                          <p className="text-xs text-[#5C4F47] leading-relaxed">
-                            Our senior wedding concierge has received your{' '}
-                            <strong>{selectedVibe.personaTitle}</strong> brief
-                            and will reach out shortly with tailored venue &amp;
-                            artisan proposals.
-                          </p>
+                    {leadSubmitted && unlockedClient ? (
+                      <div className="bg-[#FFFDF9] border border-[#C59B27]/50 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl">
+                        <div className="flex items-start gap-3">
+                          <Check className="w-5 h-5 text-[#9E1B24] shrink-0 mt-0.5" />
+                          <div className="space-y-1">
+                            <p className="text-sm font-medium text-[#1E1614]">
+                              Unlocked for {unlockedClient.name}
+                            </p>
+                            <p className="text-xs text-[#5C4F47] leading-relaxed">
+                              Our senior concierge has received your{' '}
+                              <strong>{selectedVibe.personaTitle}</strong>{' '}
+                              blueprint.
+                            </p>
+                          </div>
                         </div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void exportQuizBlueprintPDF(
+                              buildQuizPdfPayload(unlockedClient)
+                            )
+                          }
+                          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] text-xs font-medium transition-colors cursor-pointer shrink-0 rounded-xl"
+                        >
+                          <FileDown className="w-3.5 h-3.5 text-[#F3DF99]" />
+                          <span>Download Blueprint PDF Again</span>
+                        </button>
                       </div>
                     ) : (
                       <form
@@ -761,7 +896,7 @@ export function WeddingQuizSection() {
                             value={clientName}
                             onChange={(e) => setClientName(e.target.value)}
                             disabled={isSubmitting}
-                            placeholder="Your Full Name *"
+                            placeholder="Full Name *"
                             aria-label="Full Name"
                             className="h-11 px-3.5 bg-[#FFFDF9] border border-[#C59B27]/40 text-sm text-[#1E1614] placeholder:text-[#5C4F47]/60 focus:outline-none focus:border-[#9E1B24] rounded-xl disabled:opacity-60"
                           />
@@ -775,25 +910,37 @@ export function WeddingQuizSection() {
                             aria-label="Phone Number"
                             className="h-11 px-3.5 bg-[#FFFDF9] border border-[#C59B27]/40 text-sm text-[#1E1614] placeholder:text-[#5C4F47]/60 focus:outline-none focus:border-[#9E1B24] tabular-nums rounded-xl disabled:opacity-60"
                           />
-                          <MagneticButton
-                            type="submit"
+                          <input
+                            type="email"
+                            required
+                            value={clientEmail}
+                            onChange={(e) => setClientEmail(e.target.value)}
                             disabled={isSubmitting}
-                            wrapperClassName="w-full flex"
-                            className="w-full h-11 px-5 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] text-xs sm:text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-70 rounded-xl"
-                          >
-                            {isSubmitting ? (
-                              <>
-                                <Loader2 className="w-4 h-4 animate-spin text-[#F3DF99]" />
-                                <span>Saving Blueprint...</span>
-                              </>
-                            ) : (
-                              <>
-                                <span>Plan This Wedding</span>
-                                <Send className="w-3.5 h-3.5 text-[#F3DF99]" />
-                              </>
-                            )}
-                          </MagneticButton>
+                            placeholder="Email Address *"
+                            aria-label="Email Address"
+                            className="h-11 px-3.5 bg-[#FFFDF9] border border-[#C59B27]/40 text-sm text-[#1E1614] placeholder:text-[#5C4F47]/60 focus:outline-none focus:border-[#9E1B24] rounded-xl disabled:opacity-60"
+                          />
                         </div>
+                        <MagneticButton
+                          type="submit"
+                          disabled={isSubmitting}
+                          wrapperClassName="w-full flex"
+                          className="w-full h-12 px-5 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] text-xs sm:text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-70 rounded-xl"
+                        >
+                          {isSubmitting ? (
+                            <>
+                              <Loader2 className="w-4 h-4 animate-spin text-[#F3DF99]" />
+                              <span>Unlocking &amp; Generating Blueprint PDF...</span>
+                            </>
+                          ) : (
+                            <>
+                              <FileDown className="w-4 h-4 text-[#F3DF99]" />
+                              <span>
+                                Unlock Full Blueprint &amp; Download PDF
+                              </span>
+                            </>
+                          )}
+                        </MagneticButton>
                         {leadError && (
                           <p
                             role="alert"

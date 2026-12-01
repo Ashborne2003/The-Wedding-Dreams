@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from 'motion/react';
 
 export const FLORAL_VIDEOS = {
@@ -22,29 +22,59 @@ export function AmbientFloralVideo({
 }: AmbientFloralVideoProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const prefersReducedMotion = useReducedMotion();
+  const [hasEnteredViewport, setHasEnteredViewport] = useState(false);
 
   useEffect(() => {
     const el = videoRef.current;
     if (!el) return;
 
+    if (typeof IntersectionObserver === 'undefined') {
+      setHasEnteredViewport(true);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (!entry) return;
+        if (entry.isIntersecting) {
+          setHasEnteredViewport(true);
+          if (!prefersReducedMotion) {
+            el.play().catch(() => {
+              // Autoplay may be deferred by browser power-saving policies
+            });
+          }
+        } else {
+          el.pause();
+        }
+      },
+      { rootMargin: '200px 0px' }
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [prefersReducedMotion]);
+
+  useEffect(() => {
+    const el = videoRef.current;
+    if (!el || !hasEnteredViewport) return;
+
     if (prefersReducedMotion) {
       el.pause();
     } else {
-      el.play().catch(() => {
-        // Autoplay may be deferred by browser power-saving policies
-      });
+      el.play().catch(() => {});
     }
-  }, [prefersReducedMotion]);
+  }, [hasEnteredViewport, prefersReducedMotion]);
 
   return (
     <video
       ref={videoRef}
-      src={src}
-      autoPlay={!prefersReducedMotion}
+      src={hasEnteredViewport ? src : undefined}
+      autoPlay={hasEnteredViewport && !prefersReducedMotion}
       loop
       muted
       playsInline
-      preload="metadata"
+      preload="none"
       aria-hidden="true"
       className={`pointer-events-none select-none mix-blend-multiply h-auto object-contain ${className}`}
       style={{
@@ -52,6 +82,8 @@ export function AmbientFloralVideo({
         WebkitMaskImage:
           'radial-gradient(ellipse at center, black 58%, transparent 100%)',
       }}
-    />
+    >
+      <track kind="captions" />
+    </video>
   );
 }

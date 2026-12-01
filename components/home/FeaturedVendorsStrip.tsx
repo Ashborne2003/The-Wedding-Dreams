@@ -93,7 +93,10 @@ export function FeaturedVendorsStrip() {
     >
       <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 space-y-10">
         {/* Section Header */}
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+        <div
+          data-gsap="reveal"
+          className="flex flex-col lg:flex-row lg:items-end justify-between gap-6"
+        >
           <div className="space-y-3 max-w-2xl">
             <div className="flex items-center gap-2 text-xs tracking-[0.16em] text-[#9E1B24] font-medium">
               <Flower2 className="w-3.5 h-3.5 text-[#D97B86]" strokeWidth={1.6} />
@@ -177,12 +180,16 @@ export function FeaturedVendorsStrip() {
             gridClassName="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7"
           />
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7">
+          <div
+            data-gsap-stagger
+            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7"
+          >
             {previewVendors.map((vendor) => {
             const isShortlisted = data.shortlistedVendorIds.includes(vendor.id);
             return (
               <article
                 key={vendor.id}
+                data-gsap-item
                 className="group bg-[#FFFDF9] border border-[#C59B27]/30 hover:border-[#9E1B24]/60 transition-colors duration-400 flex flex-col justify-between rounded-2xl"
               >
                 <div>

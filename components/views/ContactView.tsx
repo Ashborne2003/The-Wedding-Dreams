@@ -8,10 +8,10 @@ import {
   Instagram,
   Mail,
   MapPin,
-  MessageCircle,
   Phone,
   Youtube,
 } from 'lucide-react';
+import { WhatsAppIcon } from '@/components/ui/WhatsAppIcon';
 import { useTWDData } from '@/context/TWDDataContext';
 import {
   CELEBRATION_THEMES,
@@ -156,7 +156,7 @@ export function ContactView() {
                   <p className="font-medium text-[#1E1614]">
                     <a
                       href="tel:+919871211995"
-                      className="hover:text-[#9E1B24] transition-colors"
+                      className="py-1.5 inline-block hover:text-[#9E1B24] transition-colors"
                     >
                       +91 98712 11995
                     </a>{' '}
@@ -167,7 +167,7 @@ export function ContactView() {
                   <p className="font-medium text-[#1E1614]">
                     <a
                       href="tel:+919810469958"
-                      className="hover:text-[#9E1B24] transition-colors"
+                      className="py-1.5 inline-block hover:text-[#9E1B24] transition-colors"
                     >
                       +91 98104 69958
                     </a>
@@ -202,7 +202,7 @@ export function ContactView() {
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-2 px-3.5 py-2 border border-[#C59B27]/50 bg-[#FFFDF9] hover:border-[#9E1B24] hover:text-[#9E1B24] text-xs font-medium text-[#1E1614] transition-colors rounded-xl"
                 >
-                  <MessageCircle className="w-3.5 h-3.5 text-[#9E1B24]" />
+                  <WhatsAppIcon className="w-3.5 h-3.5 text-[#25D366]" />
                   <span>WhatsApp Concierge</span>
                 </a>
                 <a

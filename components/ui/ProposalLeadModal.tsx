@@ -158,7 +158,8 @@ export function ProposalLeadModal({
           onClick={() => {
             if (!isSubmitting) onClose();
           }}
-          className="fixed inset-0 z-[70] bg-[#1E1614]/60 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
+          data-lenis-prevent
+          className="fixed inset-0 z-[70] bg-[#1E1614]/60 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6 overflow-y-auto overscroll-contain"
         >
           <motion.div
             role="dialog"

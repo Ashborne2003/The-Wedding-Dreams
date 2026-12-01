@@ -12,8 +12,7 @@ import {
 } from 'lucide-react';
 import { useTWDData } from '@/context/TWDDataContext';
 
-const CAREERS_AMBIENT_VIDEO_URL =
-  'https://assets.mixkit.co/videos/preview/mixkit-wedding-reception-hall-decorated-with-lights-42868-large.mp4';
+const CAREERS_AMBIENT_VIDEO_URL = '';
 const CAREERS_FALLBACK_POSTER = '/images/hero-grand-reception.jpg';
 
 const CULTURE_PERKS = [

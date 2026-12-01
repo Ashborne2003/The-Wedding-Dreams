@@ -509,7 +509,10 @@ export function CareersView() {
               </div>
 
               {/* Drawer Body */}
-              <div className="flex-1 overflow-y-auto px-6 py-6">
+              <div
+                data-lenis-prevent
+                className="flex-1 overflow-y-auto overscroll-contain px-6 py-6"
+              >
                 {submittedApplicant ? (
                   <div className="bg-[#FFFDF9] border border-[#C59B27]/50 p-8 text-center space-y-5 my-4 rounded-2xl">
                     <div className="w-14 h-14 mx-auto bg-[#F3EBE0] border border-[#C59B27] flex items-center justify-center text-[#9E1B24]">
