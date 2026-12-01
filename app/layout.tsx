@@ -32,18 +32,18 @@ const greatVibes = Great_Vibes({
 export const metadata: Metadata = {
   title: 'The Wedding Dreams — A Complete Event Solution',
   description:
-    'A complete event solution — Luxury Indian wedding planning, heritage venues across Delhi NCR, Rajasthan & Uttarakhand, architectural scenography, and curated wedding artisans.',
+    'A complete event solution — Luxury Indian wedding planning, heritage venues across Delhi NCR, Udaipur, Dehradun & Nainital, bespoke ambience design, and curated wedding artisans.',
   openGraph: {
     title: 'The Wedding Dreams — A Complete Event Solution',
     description:
-      'Dream, plan aur celebrate. Luxury Indian destination weddings, architectural mandaps, curated heritage venues, and bespoke wedding artisans.',
+      'Born from Dhami Tent House (est. 1982). Luxury Indian destination weddings, bespoke ambience design, curated heritage venues, and turnkey celebration execution.',
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
     title: 'The Wedding Dreams — A Complete Event Solution',
     description:
-      'Dream, plan aur celebrate. Luxury Indian destination weddings, architectural mandaps, curated heritage venues, and bespoke wedding artisans.',
+      'Born from Dhami Tent House (est. 1982). Luxury Indian destination weddings, bespoke ambience design, curated heritage venues, and turnkey celebration execution.',
   },
 };
 

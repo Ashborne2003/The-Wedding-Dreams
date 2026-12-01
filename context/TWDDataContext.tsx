@@ -203,19 +203,28 @@ function normalizeLeads(rawLeads: unknown): CRMLead[] {
 }
 
 function normalizeSiteContent(raw: Partial<SiteContent> | undefined): SiteContent {
-  const normalizedFounder: FounderContent = {
-    ...INITIAL_SITE_CONTENT.founder,
-    ...(raw?.founder || {}),
-    bioParagraphs:
-      Array.isArray(raw?.founder?.bioParagraphs) &&
-      raw.founder.bioParagraphs.length > 0
-        ? raw.founder.bioParagraphs
-        : INITIAL_SITE_CONTENT.founder.bioParagraphs,
-  };
+  const isLegacyPlaceholderFounder =
+    raw?.founder?.name === 'Meera Raghuvanshi';
+
+  const normalizedFounder: FounderContent = isLegacyPlaceholderFounder
+    ? INITIAL_SITE_CONTENT.founder
+    : {
+        ...INITIAL_SITE_CONTENT.founder,
+        ...(raw?.founder || {}),
+        bioParagraphs:
+          Array.isArray(raw?.founder?.bioParagraphs) &&
+          raw.founder.bioParagraphs.length > 0
+            ? raw.founder.bioParagraphs
+            : INITIAL_SITE_CONTENT.founder.bioParagraphs,
+      };
 
   const rawTeam =
     Array.isArray(raw?.teamMembers) && raw.teamMembers.length > 0
-      ? raw.teamMembers.slice(0, CMS_LIMITS.TEAM_MEMBERS)
+      ? raw.teamMembers.slice(0, CMS_LIMITS.TEAM_MEMBERS).map((member) =>
+          member.isFounder && member.name === 'Meera Raghuvanshi'
+            ? INITIAL_SITE_CONTENT.teamMembers[0]
+            : member
+        )
       : INITIAL_SITE_CONTENT.teamMembers.map((member) =>
           member.isFounder
             ? {

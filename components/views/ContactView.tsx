@@ -5,9 +5,12 @@ import {
   ArrowRight,
   CheckCircle2,
   Flower2,
+  Instagram,
   Mail,
   MapPin,
+  MessageCircle,
   Phone,
+  Youtube,
 } from 'lucide-react';
 import { useTWDData } from '@/context/TWDDataContext';
 import {
@@ -138,21 +141,39 @@ export function ContactView() {
                 <MapPin className="w-4 h-4 text-[#C59B27] shrink-0 mt-1" />
                 <div>
                   <p className="font-medium text-[#1E1614]">
-                    New Delhi Flagship Atelier
+                    The Wedding Dreams — New Delhi Office
                   </p>
                   <p className="text-[#5C4F47] text-xs mt-0.5 leading-relaxed">
-                    14 Mehrauli Heritage Lane, Near Qutub Institutional Area,
-                    South Delhi 110030
+                    1/202/35, Sadar Bazar Road, Near Gurudwara, Delhi Cantt, New
+                    Delhi – 110010
                   </p>
                 </div>
               </div>
 
               <div className="flex items-start gap-3.5">
                 <Phone className="w-4 h-4 text-[#C59B27] shrink-0 mt-1" />
-                <div className="tabular-nums">
-                  <p className="font-medium text-[#1E1614]">+91 98110 24800</p>
-                  <p className="text-[#5C4F47] text-xs mt-0.5">
-                    Tuesday – Sunday · 10:30 AM – 7:30 PM IST
+                <div className="tabular-nums space-y-0.5">
+                  <p className="font-medium text-[#1E1614]">
+                    <a
+                      href="tel:+919871211995"
+                      className="hover:text-[#9E1B24] transition-colors"
+                    >
+                      +91 98712 11995
+                    </a>{' '}
+                    <span className="text-xs font-normal text-[#5C4F47]">
+                      (Primary / WhatsApp)
+                    </span>
+                  </p>
+                  <p className="font-medium text-[#1E1614]">
+                    <a
+                      href="tel:+919810469958"
+                      className="hover:text-[#9E1B24] transition-colors"
+                    >
+                      +91 98104 69958
+                    </a>
+                  </p>
+                  <p className="text-[#5C4F47] text-xs pt-0.5">
+                    10:00 AM – 6:00 PM (Mon – Sun)
                   </p>
                 </div>
               </div>
@@ -161,12 +182,47 @@ export function ContactView() {
                 <Mail className="w-4 h-4 text-[#C59B27] shrink-0 mt-1" />
                 <div>
                   <p className="font-medium text-[#1E1614]">
-                    concierge@theweddingdreams.in
+                    <a
+                      href="mailto:theweddingdreams2004@gmail.com"
+                      className="hover:text-[#9E1B24] transition-colors"
+                    >
+                      theweddingdreams2004@gmail.com
+                    </a>
                   </p>
                   <p className="text-[#5C4F47] text-xs mt-0.5">
-                    Delhi NCR · Udaipur · Jaipur · Uttarakhand
+                    Delhi NCR · Udaipur · Dehradun · Nainital
                   </p>
                 </div>
+              </div>
+
+              <div className="pt-2 flex flex-wrap items-center gap-3">
+                <a
+                  href="https://wa.me/919871211995"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 px-3.5 py-2 border border-[#C59B27]/50 bg-[#FFFDF9] hover:border-[#9E1B24] hover:text-[#9E1B24] text-xs font-medium text-[#1E1614] transition-colors rounded-xl"
+                >
+                  <MessageCircle className="w-3.5 h-3.5 text-[#9E1B24]" />
+                  <span>WhatsApp Concierge</span>
+                </a>
+                <a
+                  href="https://www.instagram.com/theweddingdreams"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="The Wedding Dreams on Instagram"
+                  className="w-9 h-9 border border-[#C59B27]/45 bg-[#FFFDF9] hover:border-[#9E1B24] hover:text-[#9E1B24] text-[#1E1614] inline-flex items-center justify-center transition-colors rounded-xl"
+                >
+                  <Instagram className="w-4 h-4" strokeWidth={1.6} />
+                </a>
+                <a
+                  href="https://www.youtube.com/@theweddingdreams"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="The Wedding Dreams on YouTube"
+                  className="w-9 h-9 border border-[#C59B27]/45 bg-[#FFFDF9] hover:border-[#9E1B24] hover:text-[#9E1B24] text-[#1E1614] inline-flex items-center justify-center transition-colors rounded-xl"
+                >
+                  <Youtube className="w-4 h-4" strokeWidth={1.6} />
+                </a>
               </div>
             </div>
           </div>
@@ -290,7 +346,7 @@ export function ContactView() {
                       type="tel"
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
-                      placeholder="+91 98110 XXXXX"
+                      placeholder="+91 98712 XXXXX"
                       className="w-full h-11 px-3.5 bg-[#FBF7F0] border border-[#C59B27]/35 text-sm text-[#1E1614] tabular-nums focus:outline-none focus:border-[#9E1B24] rounded-xl"
                     />
                     {errors.phone && (

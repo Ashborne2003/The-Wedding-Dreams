@@ -21,7 +21,6 @@ import {
 import { useTWDData } from '@/context/TWDDataContext';
 import { estimateLeadLakhs, formatLakhsOrCrores } from '@/lib/crm-utils';
 import { ConfirmDialog } from '@/components/admin/ConfirmDialog';
-import { StorageVaultMeter } from '@/components/admin/StorageVaultMeter';
 import {
   AdminDashboardKpiSkeleton,
   AdminListRowsSkeleton,
@@ -415,9 +414,6 @@ export function DashboardOverviewTab({
           </p>
         )}
       </div>
-
-      {/* Real-Time Browser IndexedDB Storage Usage & Cleanup Utility */}
-      <StorageVaultMeter onNotify={onNotify} />
 
       {/* Two-Column Quick Lists */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">

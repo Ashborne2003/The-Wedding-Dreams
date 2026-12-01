@@ -613,7 +613,7 @@ export function CareersView() {
                               phone: e.target.value,
                             }))
                           }
-                          placeholder="+91 98110 XXXXX"
+                          placeholder="+91 98712 XXXXX"
                           className="w-full px-3.5 py-2.5 bg-[#FFFDF9] border border-[#C59B27]/45 focus:border-[#9E1B24] focus:outline-none text-sm text-[#1E1614] rounded-xl"
                         />
                       </div>

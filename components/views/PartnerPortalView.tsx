@@ -526,7 +526,7 @@ export function PartnerPortalView() {
                   onChange={(e) =>
                     setForm((p) => ({ ...p, phone: e.target.value }))
                   }
-                  placeholder="+91 98110 XXXXX"
+                  placeholder="+91 98712 XXXXX"
                   className="w-full h-11 px-3.5 bg-[#FBF7F0] border border-[#C59B27]/40 text-sm text-[#1E1614] placeholder:text-[#5C4F47]/60 focus:outline-none focus:border-[#9E1B24] rounded-xl"
                 />
               </div>

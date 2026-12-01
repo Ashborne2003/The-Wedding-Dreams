@@ -39,7 +39,6 @@ import {
 import { ImagePickerField } from '@/components/admin/ImagePickerField';
 import { VideoUploadField } from '@/components/admin/VideoUploadField';
 import { MediaGalleryManager } from '@/components/admin/MediaGalleryManager';
-import { StorageVaultMeter } from '@/components/admin/StorageVaultMeter';
 import { ConfirmDialog } from '@/components/admin/ConfirmDialog';
 import { AdminCardGridSkeleton } from '@/components/ui/LuxurySkeletons';
 
@@ -512,9 +511,6 @@ export function WebsiteMediaCMSTab({ onNotify }: WebsiteMediaCMSTabProps) {
           </p>
         </div>
       </div>
-
-      {/* IndexedDB Media Vault Usage Meter */}
-      <StorageVaultMeter onNotify={onNotify} compact />
 
       {/* Sub-Section Switcher */}
       <div className="flex flex-wrap gap-2">

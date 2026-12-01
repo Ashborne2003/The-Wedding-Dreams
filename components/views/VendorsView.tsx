@@ -5,7 +5,6 @@ import { motion, AnimatePresence } from 'motion/react';
 import {
   ArrowUpRight,
   Check,
-  FileDown,
   Flower2,
   Heart,
   MapPin,
@@ -40,9 +39,7 @@ import {
   DirectoryCardSkeletonGrid,
   SkeletonBar,
 } from '@/components/ui/LuxurySkeletons';
-import { exportVendorProposalPDF } from '@/lib/pdf-proposal';
 import { CustomSelect } from '@/components/ui/CustomSelect';
-import { ProposalLeadModal } from '@/components/ui/ProposalLeadModal';
 
 function formatINR(amount: number): string {
   return `₹${amount.toLocaleString('en-IN')}`;
@@ -64,9 +61,6 @@ export function VendorsView() {
   } = useTWDData();
   const isFetchingDirectory = cloudStatus.connectionState === 'syncing';
   const [selectedVendor, setSelectedVendor] = useState<Vendor | null>(null);
-  const [proposalModalVendor, setProposalModalVendor] = useState<Vendor | null>(
-    null
-  );
 
   const activeVendor = useMemo(() => {
     if (selectedVendor) return selectedVendor;
@@ -801,14 +795,6 @@ export function VendorsView() {
                         ))}
                       </ul>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => setProposalModalVendor(activeVendor)}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-[#C59B27]/65 bg-[#FFFDF9] hover:border-[#9E1B24] hover:text-[#9E1B24] text-xs font-medium text-[#1E1614] transition-colors cursor-pointer shrink-0 rounded-xl"
-                    >
-                      <FileDown className="w-3.5 h-3.5 text-[#9E1B24]" />
-                      <span>Download Proposal as PDF</span>
-                    </button>
                   </div>
 
                   {/* Inline Enquire Now CRM Form */}
@@ -916,36 +902,6 @@ export function VendorsView() {
           </motion.div>
         )}
       </AnimatePresence>
-
-      <ProposalLeadModal
-        isOpen={Boolean(proposalModalVendor)}
-        context={
-          proposalModalVendor
-            ? {
-                proposalName: proposalModalVendor.name,
-                proposalType: 'Vendor',
-                defaultLocation: proposalModalVendor.location,
-                guestCount: '300–700',
-                theme: 'Royal Heritage',
-                budgetRange: `${formatINR(proposalModalVendor.startingPrice)} (${proposalModalVendor.priceUnit})`,
-                estimatedValueLakhs: Math.max(
-                  1,
-                  Number((proposalModalVendor.startingPrice / 100000).toFixed(1))
-                ),
-              }
-            : null
-        }
-        onClose={() => setProposalModalVendor(null)}
-        onGeneratePdf={async () => {
-          if (!proposalModalVendor) return;
-          await exportVendorProposalPDF(proposalModalVendor, data.brand);
-        }}
-        successToastMessage={
-          proposalModalVendor
-            ? `Downloaded Vendor Proposal PDF for ${proposalModalVendor.name}.`
-            : undefined
-        }
-      />
     </div>
   );
 }

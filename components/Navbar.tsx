@@ -31,7 +31,7 @@ export function BrandLogoMark({
     return (
       <div
         className={`flex items-center gap-2 ${
-          compact ? 'h-12 md:h-14' : 'h-16 md:h-20'
+          compact ? 'h-12 md:h-14' : 'h-16 sm:h-20 lg:h-24'
         } shrink-0`}
       >
         <div className="relative h-full flex items-center py-0.5">
@@ -43,7 +43,7 @@ export function BrandLogoMark({
             className={`h-full w-auto object-contain transition-all duration-300 ${
               compact
                 ? 'max-w-[140px] sm:max-w-[170px] xl:max-w-[215px]'
-                : 'max-w-[170px] sm:max-w-[210px] xl:max-w-[270px]'
+                : 'max-w-[180px] sm:max-w-[230px] lg:max-w-[280px] xl:max-w-[330px]'
             } ${
               isHero ? 'drop-shadow-[0_2px_10px_rgba(30,22,20,0.45)]' : ''
             }`}
@@ -65,8 +65,8 @@ export function BrandLogoMark({
 
   return (
     <div
-      className={`flex items-center gap-2.5 xl:gap-3 ${
-        compact ? 'h-12 md:h-14' : 'h-16 md:h-20'
+      className={`flex items-center gap-2.5 xl:gap-3.5 ${
+        compact ? 'h-12 md:h-14' : 'h-16 sm:h-20 lg:h-24'
       } shrink-0`}
     >
       {/* Uploadable Royal Crest Placeholder — replaceable anytime in Admin Portal */}
@@ -74,7 +74,7 @@ export function BrandLogoMark({
         className={`relative flex items-center justify-center border shrink-0 transition-colors duration-500 ${
           compact
             ? 'w-9 h-9 sm:w-10 sm:h-10 xl:w-12 xl:h-12'
-            : 'w-11 h-11 sm:w-12 sm:h-12 xl:w-14 xl:h-14'
+            : 'w-11 h-11 sm:w-12 sm:h-12 lg:w-14 lg:h-14 xl:w-16 xl:h-16'
         } ${
           isHero
             ? 'border-[#FBF7F0]/75 bg-[#1E1614]/30 backdrop-blur-xs'
@@ -90,7 +90,7 @@ export function BrandLogoMark({
           className={`font-serif font-semibold tracking-wider leading-none transition-colors duration-500 ${
             compact
               ? 'text-sm sm:text-base xl:text-xl'
-              : 'text-base sm:text-lg xl:text-2xl'
+              : 'text-base sm:text-xl lg:text-2xl xl:text-[26px]'
           } ${
             isHero ? 'text-[#FBF7F0]' : 'text-[#9E1B24]'
           }`}
@@ -104,7 +104,7 @@ export function BrandLogoMark({
           className={`font-serif font-medium tracking-[0.02em] whitespace-nowrap leading-none inline-flex items-start transition-colors duration-500 ${
             compact
               ? 'text-base sm:text-lg xl:text-2xl'
-              : 'text-lg sm:text-xl xl:text-3xl'
+              : 'text-lg sm:text-xl lg:text-2xl xl:text-[32px]'
           } ${
             isHero
               ? 'text-[#FFFDF9] drop-shadow-[0_1px_8px_rgba(30,22,20,0.45)]'
@@ -122,7 +122,7 @@ export function BrandLogoMark({
         </span>
         {showTagline && (
           <span
-            className={`text-[9.5px] xl:text-[11px] tracking-[0.09em] xl:tracking-[0.11em] whitespace-nowrap leading-tight mt-1 transition-colors duration-500 ${
+            className={`text-[9.5px] sm:text-[10px] xl:text-[11.5px] tracking-[0.09em] xl:tracking-[0.11em] whitespace-nowrap leading-tight mt-1 transition-colors duration-500 ${
               isHero
                 ? 'text-[#F3DF99]/95 drop-shadow-[0_1px_6px_rgba(30,22,20,0.5)]'
                 : 'text-[#5C4F47]'

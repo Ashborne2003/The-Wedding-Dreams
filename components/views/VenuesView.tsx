@@ -5,7 +5,6 @@ import { motion, AnimatePresence } from 'motion/react';
 import {
   ArrowUpRight,
   Check,
-  FileDown,
   Flower2,
   Heart,
   MapPin,
@@ -40,9 +39,7 @@ import {
   DirectoryCardSkeletonGrid,
   SkeletonBar,
 } from '@/components/ui/LuxurySkeletons';
-import { exportVenueProposalPDF } from '@/lib/pdf-proposal';
 import { CustomSelect } from '@/components/ui/CustomSelect';
-import { ProposalLeadModal } from '@/components/ui/ProposalLeadModal';
 
 function matchesGuestFilter(venue: Venue, guestCount: string): boolean {
   if (!guestCount) return true;
@@ -71,9 +68,6 @@ export function VenuesView() {
   } = useTWDData();
   const isFetchingDirectory = cloudStatus.connectionState === 'syncing';
   const [selectedVenue, setSelectedVenue] = useState<Venue | null>(null);
-  const [proposalModalVenue, setProposalModalVenue] = useState<Venue | null>(
-    null
-  );
 
   const activeVenue = useMemo(() => {
     if (selectedVenue) return selectedVenue;
@@ -766,14 +760,6 @@ export function VenuesView() {
                         {activeVenue.themes.join(' · ')}
                       </span>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => setProposalModalVenue(activeVenue)}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-[#C59B27]/65 bg-[#FFFDF9] hover:border-[#9E1B24] hover:text-[#9E1B24] text-xs font-medium text-[#1E1614] transition-colors cursor-pointer shrink-0 rounded-xl"
-                    >
-                      <FileDown className="w-3.5 h-3.5 text-[#9E1B24]" />
-                      <span>Download Proposal as PDF</span>
-                    </button>
                   </div>
 
                   {/* Inline Enquire Now CRM Form */}
@@ -882,33 +868,6 @@ export function VenuesView() {
           </motion.div>
         )}
       </AnimatePresence>
-
-      <ProposalLeadModal
-        isOpen={Boolean(proposalModalVenue)}
-        context={
-          proposalModalVenue
-            ? {
-                proposalName: proposalModalVenue.name,
-                proposalType: 'Venue',
-                defaultLocation: proposalModalVenue.location,
-                guestCount: proposalModalVenue.guestCapacity,
-                theme: proposalModalVenue.themes[0] || 'Royal Heritage',
-                budgetRange: `Starting ₹${proposalModalVenue.startingPrice}L`,
-                estimatedValueLakhs: proposalModalVenue.startingPrice,
-              }
-            : null
-        }
-        onClose={() => setProposalModalVenue(null)}
-        onGeneratePdf={async () => {
-          if (!proposalModalVenue) return;
-          await exportVenueProposalPDF(proposalModalVenue, data.brand);
-        }}
-        successToastMessage={
-          proposalModalVenue
-            ? `Downloaded Venue Proposal PDF for ${proposalModalVenue.name}.`
-            : undefined
-        }
-      />
     </div>
   );
 }

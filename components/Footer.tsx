@@ -1,7 +1,15 @@
 'use client';
 
 import React from 'react';
-import { ArrowUpRight, Mail, MapPin, Phone } from 'lucide-react';
+import {
+  ArrowUpRight,
+  Clock,
+  Instagram,
+  Mail,
+  MapPin,
+  Phone,
+  Youtube,
+} from 'lucide-react';
 import { useTWDData } from '@/context/TWDDataContext';
 import { BrandLogoMark } from './Navbar';
 import {
@@ -47,10 +55,31 @@ export function Footer() {
               {data.brand.tagline}
             </p>
             <p className="text-sm leading-relaxed text-[#5C4F47] max-w-sm">
-              Architecting royal Indian destination weddings, sunlit floral
-              scenography, and bespoke celebration hospitality across Delhi NCR,
-              Rajasthan, and the Himalayan foothills.
+              Born from the 1982 legacy of Dhami Tent House at Delhi Cantt, we
+              craft luxury Indian destination weddings, bespoke ambience design,
+              and turnkey celebration hospitality across Delhi NCR, Udaipur,
+              Dehradun, and Nainital.
             </p>
+            <div className="flex items-center gap-3 pt-1">
+              <a
+                href="https://www.instagram.com/theweddingdreams"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="The Wedding Dreams on Instagram"
+                className="w-9 h-9 border border-[#C59B27]/45 bg-[#FFFDF9] hover:border-[#9E1B24] hover:text-[#9E1B24] text-[#1E1614] inline-flex items-center justify-center transition-colors rounded-xl"
+              >
+                <Instagram className="w-4 h-4" strokeWidth={1.6} />
+              </a>
+              <a
+                href="https://www.youtube.com/@theweddingdreams"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="The Wedding Dreams on YouTube"
+                className="w-9 h-9 border border-[#C59B27]/45 bg-[#FFFDF9] hover:border-[#9E1B24] hover:text-[#9E1B24] text-[#1E1614] inline-flex items-center justify-center transition-colors rounded-xl"
+              >
+                <Youtube className="w-4 h-4" strokeWidth={1.6} />
+              </a>
+            </div>
           </div>
 
           {/* Column 2: Navigation */}
@@ -156,22 +185,48 @@ export function Footer() {
                   strokeWidth={1.6}
                 />
                 <span>
-                  14 Mehrauli Heritage Lane, South Delhi, New Delhi 110030
+                  1/202/35, Sadar Bazar Road, Near Gurudwara, Delhi Cantt, New
+                  Delhi – 110010
                 </span>
               </p>
-              <p className="flex items-center gap-2.5 tabular-nums">
+              <div className="flex items-start gap-2.5 tabular-nums">
                 <Phone
-                  className="w-4 h-4 text-[#C59B27] shrink-0"
+                  className="w-4 h-4 text-[#C59B27] shrink-0 mt-0.5"
                   strokeWidth={1.6}
                 />
-                <span>+91 98110 24800</span>
-              </p>
+                <div className="space-y-0.5">
+                  <a
+                    href="tel:+919871211995"
+                    className="block hover:text-[#9E1B24] transition-colors"
+                  >
+                    +91 98712 11995
+                  </a>
+                  <a
+                    href="tel:+919810469958"
+                    className="block hover:text-[#9E1B24] transition-colors"
+                  >
+                    +91 98104 69958
+                  </a>
+                </div>
+              </div>
               <p className="flex items-center gap-2.5">
                 <Mail
                   className="w-4 h-4 text-[#C59B27] shrink-0"
                   strokeWidth={1.6}
                 />
-                <span>concierge@theweddingdreams.in</span>
+                <a
+                  href="mailto:theweddingdreams2004@gmail.com"
+                  className="hover:text-[#9E1B24] transition-colors break-all"
+                >
+                  theweddingdreams2004@gmail.com
+                </a>
+              </p>
+              <p className="flex items-center gap-2.5 text-xs">
+                <Clock
+                  className="w-4 h-4 text-[#C59B27] shrink-0"
+                  strokeWidth={1.6}
+                />
+                <span>10:00 AM – 6:00 PM (Mon – Sun)</span>
               </p>
             </div>
             <div className="pt-2">
@@ -188,11 +243,9 @@ export function Footer() {
         </div>
 
         <div className="pt-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-[#5C4F47]">
-          <p>
-            © 2026 The Wedding Dreams®. All rights reserved.
-          </p>
+          <p>© 2026 The Wedding Dreams. All rights reserved.</p>
           <p className="text-[#5C4F47]/80">
-            Delhi NCR · Rajasthan · Uttarakhand
+            Delhi NCR · Udaipur · Dehradun · Nainital
           </p>
         </div>
       </div>

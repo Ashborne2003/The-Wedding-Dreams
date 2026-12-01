@@ -37,7 +37,7 @@ function formatPdfINR(amount: number): string {
 
 function formatBrandContactPhone(brand: BrandSettings): string {
   const digits = brand.whatsappNumber?.replace(/\D/g, '') || '';
-  return digits ? `+${digits}` : '+91 98110 24800';
+  return digits ? `+${digits}` : '+91 98712 11995';
 }
 
 function applyRoyalPageChrome(
@@ -137,7 +137,7 @@ function applyRoyalPageFooter(doc: JsPDFInstance, brand: BrandSettings) {
   doc.setFontSize(8);
   doc.setTextColor(PALETTE.muted[0], PALETTE.muted[1], PALETTE.muted[2]);
   doc.text(
-    `14 Mehrauli Heritage Lane, New Delhi · ${contactPhone} · concierge@theweddingdreams.in`,
+    `1/202/35, Sadar Bazar Road, Delhi Cantt, New Delhi – 110010 · ${contactPhone} · theweddingdreams2004@gmail.com`,
     20,
     pageHeight - 14
   );
@@ -533,7 +533,7 @@ export async function exportVenueProposalPDF(
   doc.setFontSize(9);
   doc.setTextColor(PALETTE.muted[0], PALETTE.muted[1], PALETTE.muted[2]);
   doc.text(
-    `Contact our Venue Concierge at ${formatBrandContactPhone(brand)} or concierge@theweddingdreams.in for date holds and floor plans.`,
+    `Contact our Venue Concierge at ${formatBrandContactPhone(brand)} or theweddingdreams2004@gmail.com for date holds and floor plans.`,
     25,
     y + 13.5,
     { maxWidth: pageWidth - 50 }
@@ -718,7 +718,7 @@ export async function exportVendorProposalPDF(
   doc.setFontSize(9);
   doc.setTextColor(PALETTE.muted[0], PALETTE.muted[1], PALETTE.muted[2]);
   doc.text(
-    `Contact The Wedding Dreams Artisan Concierge at ${formatBrandContactPhone(brand)} or concierge@theweddingdreams.in for custom quotes.`,
+    `Contact The Wedding Dreams Artisan Concierge at ${formatBrandContactPhone(brand)} or theweddingdreams2004@gmail.com for custom quotes.`,
     25,
     y + 13.5,
     { maxWidth: pageWidth - 50 }
