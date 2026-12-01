@@ -326,6 +326,7 @@ export const LEAD_SOURCES = [
   'Wedding Quiz',
   'Venue',
   'Vendor',
+  'Proposal PDF Download',
 ] as const;
 
 export type LeadSource = (typeof LEAD_SOURCES)[number];
@@ -574,6 +575,13 @@ export interface TWDStoreData {
   shortlistedVendorIds: string[];
 }
 
+export type DirectorySortOption =
+  | 'relevance'
+  | 'popular'
+  | 'newest'
+  | 'price-desc'
+  | 'price-asc';
+
 export interface DirectoryFilters {
   location: string;
   venueCategory: string;
@@ -581,6 +589,8 @@ export interface DirectoryFilters {
   vendorSubCategory: string;
   guestCount: string;
   theme: string;
+  budgetRange: string;
+  sortBy: DirectorySortOption;
   searchQuery: string;
   featuredOnly: boolean;
   shortlistedOnly: boolean;

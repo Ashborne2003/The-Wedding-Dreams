@@ -20,11 +20,20 @@ import { useTWDData } from '@/context/TWDDataContext';
 import {
   CELEBRATION_THEMES,
   CelebrationTheme,
+  DirectorySortOption,
   GUEST_COUNT_OPTIONS,
   LOCATIONS,
   VENUE_CATEGORIES,
   Venue,
 } from '@/lib/twd-types';
+import {
+  DIRECTORY_SORT_OPTIONS,
+  VENUE_BUDGET_OPTIONS,
+  getBudgetLabel,
+  getSortLabel,
+  matchesBudgetRange,
+  sortDirectoryItems,
+} from '@/lib/directory-filters';
 import { SmartMediaSlider } from '@/components/ui/SmartMediaSlider';
 import { MediaDetailStage } from '@/components/ui/MediaDetailStage';
 import {
@@ -33,6 +42,7 @@ import {
 } from '@/components/ui/LuxurySkeletons';
 import { exportVenueProposalPDF } from '@/lib/pdf-proposal';
 import { CustomSelect } from '@/components/ui/CustomSelect';
+import { ProposalLeadModal } from '@/components/ui/ProposalLeadModal';
 
 function matchesGuestFilter(venue: Venue, guestCount: string): boolean {
   if (!guestCount) return true;
@@ -61,6 +71,9 @@ export function VenuesView() {
   } = useTWDData();
   const isFetchingDirectory = cloudStatus.connectionState === 'syncing';
   const [selectedVenue, setSelectedVenue] = useState<Venue | null>(null);
+  const [proposalModalVenue, setProposalModalVenue] = useState<Venue | null>(
+    null
+  );
 
   const activeVenue = useMemo(() => {
     if (selectedVenue) return selectedVenue;
@@ -125,7 +138,7 @@ export function VenuesView() {
 
   const filteredVenues = useMemo(() => {
     const q = filters.searchQuery.trim().toLowerCase();
-    return data.venues.filter((venue) => {
+    const matched = data.venues.filter((venue) => {
       if (filters.location && venue.location !== filters.location) return false;
       if (filters.venueCategory && venue.category !== filters.venueCategory)
         return false;
@@ -134,6 +147,8 @@ export function VenuesView() {
         filters.theme &&
         !venue.themes.includes(filters.theme as CelebrationTheme)
       )
+        return false;
+      if (!matchesBudgetRange(venue.startingPrice, filters.budgetRange))
         return false;
       if (filters.featuredOnly && !venue.featured) return false;
       if (
@@ -148,6 +163,7 @@ export function VenuesView() {
       }
       return true;
     });
+    return sortDirectoryItems(matched, filters.sortBy);
   }, [data.venues, data.shortlistedVenueIds, filters]);
 
   const activeFilterChips = useMemo(() => {
@@ -164,6 +180,13 @@ export function VenuesView() {
         key: 'venueCategory',
         label: `Category: ${filters.venueCategory}`,
         onRemove: () => setFilters((prev) => ({ ...prev, venueCategory: '' })),
+      });
+    }
+    if (filters.budgetRange) {
+      chips.push({
+        key: 'budgetRange',
+        label: `Budget: ${getBudgetLabel(VENUE_BUDGET_OPTIONS, filters.budgetRange)}`,
+        onRemove: () => setFilters((prev) => ({ ...prev, budgetRange: '' })),
       });
     }
     if (filters.guestCount) {
@@ -201,6 +224,14 @@ export function VenuesView() {
         label: 'Shortlisted Only',
         onRemove: () =>
           setFilters((prev) => ({ ...prev, shortlistedOnly: false })),
+      });
+    }
+    if (filters.sortBy !== 'relevance') {
+      chips.push({
+        key: 'sortBy',
+        label: getSortLabel(filters.sortBy),
+        onRemove: () =>
+          setFilters((prev) => ({ ...prev, sortBy: 'relevance' })),
       });
     }
     return chips;
@@ -242,7 +273,7 @@ export function VenuesView() {
           <div className="mt-10 bg-[#FFFDF9] border border-[#C59B27]/35 p-4 sm:p-5 space-y-4 rounded-2xl">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3.5">
               {/* Search */}
-              <div className="lg:col-span-3 relative">
+              <div className="lg:col-span-4 relative">
                 <Search className="w-4 h-4 text-[#C59B27] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
@@ -259,7 +290,7 @@ export function VenuesView() {
               </div>
 
               {/* Location */}
-              <div className="lg:col-span-3 relative">
+              <div className="lg:col-span-4 relative">
                 <CustomSelect
                   aria-label="Filter by City and Region"
                   value={filters.location}
@@ -281,7 +312,7 @@ export function VenuesView() {
               </div>
 
               {/* Category */}
-              <div className="lg:col-span-2 relative">
+              <div className="lg:col-span-4 relative">
                 <CustomSelect
                   aria-label="Filter by Venue Category"
                   value={filters.venueCategory}
@@ -301,9 +332,54 @@ export function VenuesView() {
                   ))}
                 </CustomSelect>
               </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3.5">
+              {/* Budget / Price Range (in ₹ Lakhs) */}
+              <div className="lg:col-span-3 relative">
+                <CustomSelect
+                  aria-label="Filter by Budget in Lakhs"
+                  value={filters.budgetRange}
+                  onValueChange={(value) =>
+                    setFilters((prev) => ({
+                      ...prev,
+                      budgetRange: value,
+                    }))
+                  }
+                  className="h-11 border-[#C59B27]/30"
+                >
+                  {VENUE_BUDGET_OPTIONS.map((opt) => (
+                    <option key={opt.value || 'all'} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </CustomSelect>
+              </div>
+
+              {/* Wedding Theme */}
+              <div className="lg:col-span-3 relative">
+                <CustomSelect
+                  aria-label="Filter by Wedding Theme"
+                  value={filters.theme}
+                  onValueChange={(value) =>
+                    setFilters((prev) => ({
+                      ...prev,
+                      theme: value,
+                    }))
+                  }
+                  className="h-11 border-[#C59B27]/30"
+                >
+                  <option value="">All Wedding Themes</option>
+                  {CELEBRATION_THEMES.map((theme) => (
+                    <option key={theme} value={theme}>
+                      {theme}
+                    </option>
+                  ))}
+                </CustomSelect>
+              </div>
 
               {/* Guest Count */}
-              <div className="lg:col-span-2 relative">
+              <div className="lg:col-span-3 relative">
                 <CustomSelect
                   aria-label="Filter by Guest Count"
                   value={filters.guestCount}
@@ -324,23 +400,22 @@ export function VenuesView() {
                 </CustomSelect>
               </div>
 
-              {/* Celebration Theme */}
-              <div className="lg:col-span-2 relative">
+              {/* Sort By */}
+              <div className="lg:col-span-3 relative">
                 <CustomSelect
-                  aria-label="Filter by Celebration Theme"
-                  value={filters.theme}
+                  aria-label="Sort Venues"
+                  value={filters.sortBy}
                   onValueChange={(value) =>
                     setFilters((prev) => ({
                       ...prev,
-                      theme: value,
+                      sortBy: value as DirectorySortOption,
                     }))
                   }
                   className="h-11 border-[#C59B27]/30"
                 >
-                  <option value="">All Themes</option>
-                  {CELEBRATION_THEMES.map((theme) => (
-                    <option key={theme} value={theme}>
-                      {theme}
+                  {DIRECTORY_SORT_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
                     </option>
                   ))}
                 </CustomSelect>
@@ -360,7 +435,7 @@ export function VenuesView() {
                     <strong className="text-[#9E1B24] font-semibold">
                       {filteredVenues.length}
                     </strong>{' '}
-                    of {data.venues.length} luxury venues
+                    of {data.venues.length} Venues
                   </span>
                 )}
 
@@ -411,7 +486,7 @@ export function VenuesView() {
                   className="inline-flex items-center gap-1.5 text-[#9E1B24] hover:text-[#1E1614] font-medium transition-colors cursor-pointer rounded-xl"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
-                  <span>Clear Filters</span>
+                  <span>Reset Filters</span>
                 </button>
               )}
             </div>
@@ -457,9 +532,10 @@ export function VenuesView() {
               <button
                 type="button"
                 onClick={resetFilters}
-                className="px-5 py-2.5 border border-[#C59B27]/45 text-[#1E1614] hover:border-[#9E1B24] text-xs font-medium cursor-pointer rounded-xl"
+                className="inline-flex items-center gap-1.5 px-5 py-2.5 border border-[#C59B27]/45 text-[#1E1614] hover:border-[#9E1B24] text-xs font-medium cursor-pointer rounded-xl"
               >
-                Show All {data.venues.length} Venues
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Reset Filters</span>
               </button>
               <button
                 type="button"
@@ -692,10 +768,7 @@ export function VenuesView() {
                     </div>
                     <button
                       type="button"
-                      onClick={async () => {
-                        await exportVenueProposalPDF(activeVenue, data.brand);
-                        showToast(`Downloaded Venue Proposal PDF for ${activeVenue.name}.`);
-                      }}
+                      onClick={() => setProposalModalVenue(activeVenue)}
                       className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-[#C59B27]/65 bg-[#FFFDF9] hover:border-[#9E1B24] hover:text-[#9E1B24] text-xs font-medium text-[#1E1614] transition-colors cursor-pointer shrink-0 rounded-xl"
                     >
                       <FileDown className="w-3.5 h-3.5 text-[#9E1B24]" />
@@ -809,6 +882,33 @@ export function VenuesView() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      <ProposalLeadModal
+        isOpen={Boolean(proposalModalVenue)}
+        context={
+          proposalModalVenue
+            ? {
+                proposalName: proposalModalVenue.name,
+                proposalType: 'Venue',
+                defaultLocation: proposalModalVenue.location,
+                guestCount: proposalModalVenue.guestCapacity,
+                theme: proposalModalVenue.themes[0] || 'Royal Heritage',
+                budgetRange: `Starting ₹${proposalModalVenue.startingPrice}L`,
+                estimatedValueLakhs: proposalModalVenue.startingPrice,
+              }
+            : null
+        }
+        onClose={() => setProposalModalVenue(null)}
+        onGeneratePdf={async () => {
+          if (!proposalModalVenue) return;
+          await exportVenueProposalPDF(proposalModalVenue, data.brand);
+        }}
+        successToastMessage={
+          proposalModalVenue
+            ? `Downloaded Venue Proposal PDF for ${proposalModalVenue.name}.`
+            : undefined
+        }
+      />
     </div>
   );
 }

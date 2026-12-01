@@ -17,12 +17,23 @@ import {
 } from 'lucide-react';
 import { useTWDData } from '@/context/TWDDataContext';
 import {
+  CELEBRATION_THEMES,
+  DirectorySortOption,
   LOCATIONS,
   VENDOR_CATEGORIES,
   VENDOR_SUBCATEGORIES,
   Vendor,
   VendorCategory,
 } from '@/lib/twd-types';
+import {
+  DIRECTORY_SORT_OPTIONS,
+  VENDOR_BUDGET_OPTIONS,
+  getBudgetLabel,
+  getSortLabel,
+  matchesBudgetRange,
+  matchesVendorTheme,
+  sortDirectoryItems,
+} from '@/lib/directory-filters';
 import { SmartMediaSlider } from '@/components/ui/SmartMediaSlider';
 import { MediaDetailStage } from '@/components/ui/MediaDetailStage';
 import {
@@ -31,6 +42,7 @@ import {
 } from '@/components/ui/LuxurySkeletons';
 import { exportVendorProposalPDF } from '@/lib/pdf-proposal';
 import { CustomSelect } from '@/components/ui/CustomSelect';
+import { ProposalLeadModal } from '@/components/ui/ProposalLeadModal';
 
 function formatINR(amount: number): string {
   return `₹${amount.toLocaleString('en-IN')}`;
@@ -52,6 +64,9 @@ export function VendorsView() {
   } = useTWDData();
   const isFetchingDirectory = cloudStatus.connectionState === 'syncing';
   const [selectedVendor, setSelectedVendor] = useState<Vendor | null>(null);
+  const [proposalModalVendor, setProposalModalVendor] = useState<Vendor | null>(
+    null
+  );
 
   const activeVendor = useMemo(() => {
     if (selectedVendor) return selectedVendor;
@@ -129,7 +144,7 @@ export function VendorsView() {
 
   const filteredVendors = useMemo(() => {
     const q = filters.searchQuery.trim().toLowerCase();
-    return data.vendors.filter((vendor) => {
+    const matched = data.vendors.filter((vendor) => {
       if (filters.location && vendor.location !== filters.location) return false;
       if (filters.vendorCategory && vendor.category !== filters.vendorCategory)
         return false;
@@ -138,6 +153,11 @@ export function VendorsView() {
         !vendor.subCategories.includes(filters.vendorSubCategory)
       )
         return false;
+      if (
+        !matchesBudgetRange(vendor.startingPrice / 100000, filters.budgetRange)
+      )
+        return false;
+      if (!matchesVendorTheme(vendor, filters.theme)) return false;
       if (filters.featuredOnly && !vendor.featured) return false;
       if (
         filters.shortlistedOnly &&
@@ -151,6 +171,7 @@ export function VendorsView() {
       }
       return true;
     });
+    return sortDirectoryItems(matched, filters.sortBy);
   }, [data.vendors, data.shortlistedVendorIds, filters]);
 
   const activeFilterChips = useMemo(() => {
@@ -182,6 +203,20 @@ export function VendorsView() {
         onRemove: () => setFilters((prev) => ({ ...prev, location: '' })),
       });
     }
+    if (filters.budgetRange) {
+      chips.push({
+        key: 'budgetRange',
+        label: `Budget: ${getBudgetLabel(VENDOR_BUDGET_OPTIONS, filters.budgetRange)}`,
+        onRemove: () => setFilters((prev) => ({ ...prev, budgetRange: '' })),
+      });
+    }
+    if (filters.theme) {
+      chips.push({
+        key: 'theme',
+        label: `Theme: ${filters.theme}`,
+        onRemove: () => setFilters((prev) => ({ ...prev, theme: '' })),
+      });
+    }
     if (filters.searchQuery.trim()) {
       chips.push({
         key: 'searchQuery',
@@ -203,6 +238,14 @@ export function VendorsView() {
         label: 'Shortlisted Only',
         onRemove: () =>
           setFilters((prev) => ({ ...prev, shortlistedOnly: false })),
+      });
+    }
+    if (filters.sortBy !== 'relevance') {
+      chips.push({
+        key: 'sortBy',
+        label: getSortLabel(filters.sortBy),
+        onRemove: () =>
+          setFilters((prev) => ({ ...prev, sortBy: 'relevance' })),
       });
     }
     return chips;
@@ -285,14 +328,14 @@ export function VendorsView() {
             })}
           </div>
 
-          {/* Search + Sub-Category + Location + Shortlist Toolbar */}
-          <div className="mt-5 bg-[#FFFDF9] border border-[#C59B27]/35 p-4 space-y-4 rounded-2xl">
+          {/* Search + Sub-Category + Location + Budget + Theme + Sort Toolbar */}
+          <div className="mt-5 bg-[#FFFDF9] border border-[#C59B27]/35 p-4 sm:p-5 space-y-4 rounded-2xl">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3.5">
               {/* Search */}
               <div
                 className={
                   availableSubCategories.length > 0
-                    ? 'lg:col-span-5 relative'
+                    ? 'lg:col-span-4 relative'
                     : 'lg:col-span-8 relative'
                 }
               >
@@ -313,7 +356,7 @@ export function VendorsView() {
 
               {/* Dynamic Sub-Category Dropdown (shown when a category is selected) */}
               {availableSubCategories.length > 0 && (
-                <div className="lg:col-span-3 relative">
+                <div className="lg:col-span-4 relative">
                   <CustomSelect
                     aria-label="Filter by Vendor Sub-Category"
                     value={filters.vendorSubCategory}
@@ -358,6 +401,72 @@ export function VendorsView() {
               </div>
             </div>
 
+            <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-12 gap-3.5">
+              {/* Budget / Price Range (in ₹ Lakhs) */}
+              <div className="lg:col-span-4 relative">
+                <CustomSelect
+                  aria-label="Filter vendors by budget in Lakhs"
+                  value={filters.budgetRange}
+                  onValueChange={(value) =>
+                    setFilters((prev) => ({
+                      ...prev,
+                      budgetRange: value,
+                    }))
+                  }
+                  className="h-11 border-[#C59B27]/30"
+                >
+                  {VENDOR_BUDGET_OPTIONS.map((opt) => (
+                    <option key={opt.value || 'all'} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </CustomSelect>
+              </div>
+
+              {/* Wedding Theme */}
+              <div className="lg:col-span-4 relative">
+                <CustomSelect
+                  aria-label="Filter vendors by wedding theme"
+                  value={filters.theme}
+                  onValueChange={(value) =>
+                    setFilters((prev) => ({
+                      ...prev,
+                      theme: value,
+                    }))
+                  }
+                  className="h-11 border-[#C59B27]/30"
+                >
+                  <option value="">All Wedding Themes</option>
+                  {CELEBRATION_THEMES.map((theme) => (
+                    <option key={theme} value={theme}>
+                      {theme}
+                    </option>
+                  ))}
+                </CustomSelect>
+              </div>
+
+              {/* Sort By */}
+              <div className="lg:col-span-4 relative">
+                <CustomSelect
+                  aria-label="Sort Vendors"
+                  value={filters.sortBy}
+                  onValueChange={(value) =>
+                    setFilters((prev) => ({
+                      ...prev,
+                      sortBy: value as DirectorySortOption,
+                    }))
+                  }
+                  className="h-11 border-[#C59B27]/30"
+                >
+                  {DIRECTORY_SORT_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </CustomSelect>
+              </div>
+            </div>
+
             {/* Sub-row toggles & active count */}
             <div className="flex flex-wrap items-center justify-between gap-4 pt-3 border-t border-[#C59B27]/25 text-xs">
               <div className="flex flex-wrap items-center gap-3">
@@ -371,7 +480,7 @@ export function VendorsView() {
                     <strong className="text-[#9E1B24] font-semibold">
                       {filteredVendors.length}
                     </strong>{' '}
-                    of {data.vendors.length} verified specialists
+                    of {data.vendors.length} Vendors
                   </span>
                 )}
 
@@ -424,7 +533,7 @@ export function VendorsView() {
                   className="inline-flex items-center gap-1.5 text-[#9E1B24] hover:text-[#1E1614] font-medium transition-colors cursor-pointer rounded-xl"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
-                  <span>Clear Filters</span>
+                  <span>Reset Filters</span>
                 </button>
               )}
             </div>
@@ -469,9 +578,10 @@ export function VendorsView() {
             <button
               type="button"
               onClick={resetFilters}
-              className="px-5 py-2.5 bg-[#9E1B24] text-[#FFFDF9] text-xs font-medium cursor-pointer rounded-xl"
+              className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] text-xs font-medium cursor-pointer rounded-xl"
             >
-              Show All {data.vendors.length} Vendors
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Reset Filters</span>
             </button>
           </div>
         ) : (
@@ -693,10 +803,7 @@ export function VendorsView() {
                     </div>
                     <button
                       type="button"
-                      onClick={async () => {
-                        await exportVendorProposalPDF(activeVendor, data.brand);
-                        showToast(`Downloaded Vendor Proposal PDF for ${activeVendor.name}.`);
-                      }}
+                      onClick={() => setProposalModalVendor(activeVendor)}
                       className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-[#C59B27]/65 bg-[#FFFDF9] hover:border-[#9E1B24] hover:text-[#9E1B24] text-xs font-medium text-[#1E1614] transition-colors cursor-pointer shrink-0 rounded-xl"
                     >
                       <FileDown className="w-3.5 h-3.5 text-[#9E1B24]" />
@@ -809,6 +916,36 @@ export function VendorsView() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      <ProposalLeadModal
+        isOpen={Boolean(proposalModalVendor)}
+        context={
+          proposalModalVendor
+            ? {
+                proposalName: proposalModalVendor.name,
+                proposalType: 'Vendor',
+                defaultLocation: proposalModalVendor.location,
+                guestCount: '300–700',
+                theme: 'Royal Heritage',
+                budgetRange: `${formatINR(proposalModalVendor.startingPrice)} (${proposalModalVendor.priceUnit})`,
+                estimatedValueLakhs: Math.max(
+                  1,
+                  Number((proposalModalVendor.startingPrice / 100000).toFixed(1))
+                ),
+              }
+            : null
+        }
+        onClose={() => setProposalModalVendor(null)}
+        onGeneratePdf={async () => {
+          if (!proposalModalVendor) return;
+          await exportVendorProposalPDF(proposalModalVendor, data.brand);
+        }}
+        successToastMessage={
+          proposalModalVendor
+            ? `Downloaded Vendor Proposal PDF for ${proposalModalVendor.name}.`
+            : undefined
+        }
+      />
     </div>
   );
 }

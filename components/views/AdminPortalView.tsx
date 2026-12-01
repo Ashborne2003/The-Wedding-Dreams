@@ -5,7 +5,6 @@ import { motion, AnimatePresence } from 'motion/react';
 import type { Session } from '@supabase/supabase-js';
 import {
   AlertTriangle,
-  ArrowLeft,
   BookHeart,
   Briefcase,
   Building2,
@@ -18,11 +17,13 @@ import {
   LogOut,
   Menu,
   MessageSquareQuote,
+  RefreshCw,
   Sparkles,
   X,
 } from 'lucide-react';
 import { useTWDData } from '@/context/TWDDataContext';
 import { supabase } from '@/lib/supabaseClient';
+import { withTimeout } from '@/lib/utils';
 import { AdminLoginGate } from '@/components/admin/AdminLoginGate';
 import { DashboardOverviewTab } from '@/components/admin/DashboardOverviewTab';
 import { VenuesCMSTab } from '@/components/admin/VenuesCMSTab';
@@ -48,7 +49,7 @@ type AdminTab =
 export function AdminPortalView() {
   const {
     data,
-    navigateTo,
+    cloudStatus,
     storageWarning,
     clearStorageWarning,
     syncFromSupabase,
@@ -58,6 +59,7 @@ export function AdminPortalView() {
   const [authChecking, setAuthChecking] = useState<boolean>(() =>
     Boolean(supabase)
   );
+  const [authError, setAuthError] = useState<string | null>(null);
   const [signingOut, setSigningOut] = useState(false);
 
   const [activeTab, setActiveTab] = useState<AdminTab>('overview');
@@ -85,29 +87,54 @@ export function AdminPortalView() {
     };
   }, []);
 
+  const verifySession = useCallback(async () => {
+    const client = supabase;
+    if (!client) {
+      setSession(null);
+      setAuthChecking(false);
+      return;
+    }
+
+    setAuthChecking(true);
+    setAuthError(null);
+    try {
+      const { data: sessionData, error } = await withTimeout(
+        client.auth.getSession(),
+        8000,
+        'Atelier session verification'
+      );
+      if (error) {
+        setSession(null);
+        setAuthError(error.message);
+        return;
+      }
+      setSession(sessionData.session ?? null);
+    } catch (err) {
+      setSession(null);
+      setAuthError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to verify Atelier session.'
+      );
+    } finally {
+      setAuthChecking(false);
+    }
+  }, []);
+
   // Verify persisted Supabase Auth session & listen for auth state transitions
   useEffect(() => {
-    if (!supabase) return;
+    const client = supabase;
+    if (!client) return;
     let active = true;
 
-    void supabase.auth
-      .getSession()
-      .then(({ data: sessionData }) => {
-        if (!active) return;
-        setSession(sessionData.session ?? null);
-        setAuthChecking(false);
-      })
-      .catch(() => {
-        if (!active) return;
-        setSession(null);
-        setAuthChecking(false);
-      });
+    void verifySession();
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+    } = client.auth.onAuthStateChange((_event, nextSession) => {
       if (!active) return;
       setSession(nextSession ?? null);
+      setAuthError(null);
       setAuthChecking(false);
     });
 
@@ -115,7 +142,7 @@ export function AdminPortalView() {
       active = false;
       subscription.unsubscribe();
     };
-  }, []);
+  }, [verifySession]);
 
   // Fetch fresh Supabase tables including CRM leads strictly after Supabase Auth confirmation
   const authenticatedUserId = session?.user?.id ?? null;
@@ -128,11 +155,48 @@ export function AdminPortalView() {
   if (authChecking) {
     return (
       <div className="min-h-screen bg-[#FBF7F0] text-[#1E1614] px-5 flex items-center justify-center">
-        <div className="bg-[#FFFDF9] border border-[#C59B27]/45 px-8 py-7 flex items-center gap-3 shadow-[0_20px_50px_-30px_rgba(30,22,20,0.22)]">
+        <div className="bg-[#FFFDF9] border border-[#C59B27]/45 px-8 py-7 flex items-center gap-3 shadow-[0_20px_50px_-30px_rgba(30,22,20,0.22)] rounded-2xl">
           <Loader2 className="w-4 h-4 animate-spin text-[#9E1B24]" />
           <span className="font-serif text-lg text-[#1E1614]">
             Verifying Atelier Session...
           </span>
+        </div>
+      </div>
+    );
+  }
+
+  if (authError && !session?.user) {
+    return (
+      <div className="min-h-screen bg-[#FBF7F0] text-[#1E1614] px-5 flex items-center justify-center">
+        <div className="w-full max-w-md bg-[#FFFDF9] border border-[#9E1B24]/45 p-7 space-y-4 shadow-[0_20px_50px_-30px_rgba(30,22,20,0.22)] rounded-2xl">
+          <div className="flex items-start gap-3">
+            <AlertTriangle className="w-5 h-5 text-[#9E1B24] shrink-0 mt-0.5" />
+            <div className="space-y-1">
+              <h1 className="font-serif text-2xl text-[#1E1614]">
+                Session Check Failed
+              </h1>
+              <p className="text-xs text-[#5C4F47] leading-relaxed">
+                {authError}
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2.5 pt-2">
+            <button
+              type="button"
+              onClick={() => void verifySession()}
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] text-xs font-medium transition-colors cursor-pointer rounded-xl"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span>Retry Session Check</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setAuthError(null)}
+              className="px-4 py-2.5 border border-[#C59B27]/50 bg-[#FBF7F0] hover:border-[#9E1B24] text-xs font-medium text-[#1E1614] transition-colors cursor-pointer rounded-xl"
+            >
+              Continue to Sign In
+            </button>
+          </div>
         </div>
       </div>
     );
@@ -148,8 +212,6 @@ export function AdminPortalView() {
       />
     );
   }
-
-  const adminEmail = session.user.email || 'Authorized Concierge';
 
   const newLeadsCount = data.leads.filter((l) => l.status === 'New Lead').length;
   const pendingPartnersCount = data.partnerApplications.filter(
@@ -260,24 +322,24 @@ export function AdminPortalView() {
     <div className="flex flex-col justify-between h-full">
       <div className="space-y-6">
         {/* Studio Crest Header */}
-        <div className="px-5 pt-6 pb-5 border-b border-[#C59B27]/30 space-y-3">
+        <div className="px-5 pt-6 pb-5 border-b border-[#C59B27]/30 space-y-3.5">
           {data.brand.logoDataUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={data.brand.logoDataUrl}
               alt="The Wedding Dreams"
-              className="h-11 w-auto max-w-[190px] object-contain"
+              className="h-16 w-auto max-w-[230px] object-contain"
             />
           ) : (
-            <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 border border-[#C59B27] bg-[#FFFDF9] flex items-center justify-center font-serif text-base text-[#9E1B24]">
+            <div className="flex items-center gap-3">
+              <div className="w-12 h-12 border border-[#C59B27] bg-[#FFFDF9] flex items-center justify-center font-serif text-xl text-[#9E1B24] shrink-0">
                 WD
               </div>
               <div>
-                <p className="font-serif text-lg text-[#1E1614] leading-none">
+                <p className="font-serif text-xl text-[#1E1614] leading-tight">
                   The Wedding Dreams
                 </p>
-                <p className="text-[10px] text-[#5C4F47] mt-0.5">
+                <p className="text-[11px] text-[#5C4F47] mt-0.5">
                   CMS &amp; CRM Suite
                 </p>
               </div>
@@ -286,13 +348,10 @@ export function AdminPortalView() {
 
           <div className="pt-1">
             <p className="text-[10px] uppercase tracking-[0.14em] text-[#9E1B24] font-medium">
-              Authenticated Concierge
+              Enterprise Atelier Suite
             </p>
-            <p
-              title={adminEmail}
-              className="text-xs text-[#5C4F47] truncate mt-0.5"
-            >
-              {adminEmail}
+            <p className="text-xs font-medium text-[#1E1614] truncate mt-0.5">
+              Admin CRM — The Wedding Dreams
             </p>
           </div>
         </div>
@@ -342,16 +401,7 @@ export function AdminPortalView() {
       </div>
 
       {/* Bottom Utility Actions */}
-      <div className="p-4 border-t border-[#C59B27]/30 space-y-2">
-        <button
-          type="button"
-          onClick={() => navigateTo('home')}
-          className="w-full px-3.5 py-2.5 bg-[#FFFDF9] border border-[#C59B27]/45 hover:border-[#9E1B24] text-xs font-medium text-[#1E1614] hover:text-[#9E1B24] inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
-        >
-          <ArrowLeft className="w-3.5 h-3.5" />
-          <span>Back to Live Website</span>
-        </button>
-
+      <div className="p-4 border-t border-[#C59B27]/30">
         <button
           type="button"
           onClick={handleSignOut}
@@ -383,13 +433,6 @@ export function AdminPortalView() {
         </button>
 
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => navigateTo('home')}
-            className="px-2.5 py-1.5 bg-[#FFFDF9] border border-[#C59B27]/40 text-[11px] font-medium text-[#1E1614] cursor-pointer"
-          >
-            Live Site
-          </button>
           <button
             type="button"
             onClick={handleSignOut}
@@ -445,6 +488,31 @@ export function AdminPortalView() {
 
         {/* Main Workspace Canvas */}
         <main className="flex-1 min-w-0 p-5 sm:p-8 xl:p-10 space-y-6">
+          {/* Cloud Sync Error Banner with Retry */}
+          {cloudStatus.connectionState === 'error' && cloudStatus.lastError && (
+            <div className="bg-[#FFFDF9] border border-[#9E1B24]/50 p-4 flex flex-wrap items-center justify-between gap-4 rounded-xl">
+              <div className="flex items-start gap-3">
+                <AlertTriangle className="w-4 h-4 text-[#9E1B24] shrink-0 mt-0.5" />
+                <div className="space-y-0.5">
+                  <p className="text-xs font-medium text-[#9E1B24]">
+                    Supabase Sync Error
+                  </p>
+                  <p className="text-xs text-[#1E1614] leading-relaxed">
+                    {cloudStatus.lastError}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => void syncFromSupabase(true)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] text-xs font-medium transition-colors cursor-pointer shrink-0 rounded-xl"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>Retry Sync</span>
+              </button>
+            </div>
+          )}
+
           {/* Graceful localStorage Quota Warning Banner */}
           {storageWarning && (
             <div className="bg-[#FFFDF9] border border-[#9E1B24]/50 p-4 flex items-start justify-between gap-4">

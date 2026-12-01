@@ -24,6 +24,7 @@ import {
   JobApplicationStatus,
   JobOpening,
   LEAD_STAGES,
+  LeadNote,
   LeadSource,
   LeadStatus,
   PartnerApplication,
@@ -40,6 +41,7 @@ import {
   VenueCategory,
 } from '@/lib/twd-types';
 import { INITIAL_SITE_CONTENT, INITIAL_STORE_DATA } from '@/lib/twd-seed';
+import { withTimeout } from '@/lib/utils';
 import {
   CLOUDINARY_UPLOAD_PRESET,
   isCloudinaryConfigured,
@@ -138,11 +140,13 @@ function inferLeadSource(lead: Partial<CRMLead>): LeadSource {
     lead.source === 'Budget Calculator' ||
     lead.source === 'Wedding Quiz' ||
     lead.source === 'Venue' ||
-    lead.source === 'Vendor'
+    lead.source === 'Vendor' ||
+    lead.source === 'Proposal PDF Download'
   ) {
     return lead.source;
   }
   const interest = (lead.interestedIn || '').toLowerCase();
+  if (interest.includes('proposal pdf download')) return 'Proposal PDF Download';
   if (interest.includes('wedding quiz') || lead.quizResponses)
     return 'Wedding Quiz';
   if (interest.includes('budget calculator')) return 'Budget Calculator';
@@ -262,9 +266,9 @@ function readStoreFromLocalStorage(): TWDStoreData {
       if (parsed && Array.isArray(parsed.venues) && parsed.venues.length > 0) {
         const needsVendorUpgrade =
           !Array.isArray(parsed.vendors) ||
-          parsed.vendors.length < 70 ||
-          (parsed.schemaRevision ?? 1) < 2 ||
-          !hasAllFourteenVendorCategories(parsed.vendors);
+          ((parsed.schemaRevision ?? 1) < 2 &&
+            (parsed.vendors.length < 70 ||
+              !hasAllFourteenVendorCategories(parsed.vendors)));
 
         const needsSchemaUpgrade =
           (parsed.schemaRevision ?? 1) < CURRENT_SCHEMA_REVISION ||
@@ -390,6 +394,8 @@ export const DEFAULT_FILTERS: DirectoryFilters = {
   vendorSubCategory: '',
   guestCount: '',
   theme: '',
+  budgetRange: '',
+  sortBy: 'relevance',
   searchQuery: '',
   featuredOnly: false,
   shortlistedOnly: false,
@@ -400,7 +406,14 @@ export type NewLeadInput = Omit<
   'id' | 'status' | 'createdAt' | 'source' | 'notes'
 > & {
   source?: LeadSource;
+  notes?: LeadNote[];
 };
+
+export interface AddLeadAsyncResult {
+  ok: boolean;
+  lead?: CRMLead;
+  error?: string;
+}
 
 export type NewPartnerApplicationInput = Omit<
   PartnerApplication,
@@ -549,6 +562,7 @@ interface TWDContextValue {
   deleteJobApplication: (id: string) => void;
   // CRM Leads Pipeline
   addLead: (lead: NewLeadInput) => CRMLead;
+  addLeadAsync: (lead: NewLeadInput) => Promise<AddLeadAsyncResult>;
   updateLeadStatus: (id: string, status: LeadStatus) => void;
   updateLeadDetails: (
     id: string,
@@ -818,8 +832,36 @@ export function TWDDataProvider({
         lastError: null,
       }));
 
-      const res = await fetchAllFromSupabase({ includeLeads });
-      applySupabaseResult(res, includeLeads);
+      let resolved = false;
+      try {
+        const res = await withTimeout(
+          fetchAllFromSupabase({ includeLeads }),
+          8000,
+          'Supabase data sync'
+        );
+        applySupabaseResult(res, includeLeads);
+        resolved = true;
+      } catch (err) {
+        const message =
+          err instanceof Error
+            ? err.message
+            : 'Unable to sync data from Supabase.';
+        setCloudStatus((prev) => ({
+          ...prev,
+          connectionState: 'error',
+          lastError: message,
+        }));
+        resolved = true;
+      } finally {
+        if (!resolved) {
+          setCloudStatus((prev) => ({
+            ...prev,
+            connectionState: prev.connectionState === 'syncing' ? 'error' : prev.connectionState,
+            lastError:
+              prev.lastError || 'Supabase sync was interrupted before completing.',
+          }));
+        }
+      }
     },
     [applySupabaseResult]
   );
@@ -888,11 +930,28 @@ export function TWDDataProvider({
   useEffect(() => {
     if (!isSupabaseConfigured) return;
     let active = true;
-    void fetchAllFromSupabase({ includeLeads: false }).then((res) => {
-      if (active) {
-        applySupabaseResult(res, false);
-      }
-    });
+    void withTimeout(
+      fetchAllFromSupabase({ includeLeads: false }),
+      8000,
+      'Initial Supabase hydration'
+    )
+      .then((res) => {
+        if (active) {
+          applySupabaseResult(res, false);
+        }
+      })
+      .catch((err) => {
+        if (!active) return;
+        const message =
+          err instanceof Error
+            ? err.message
+            : 'Unable to reach Supabase during initial hydration.';
+        setCloudStatus((prev) => ({
+          ...prev,
+          connectionState: 'error',
+          lastError: message,
+        }));
+      });
     return () => {
       active = false;
     };
@@ -1134,9 +1193,20 @@ export function TWDDataProvider({
         vendors: prev.vendors.filter((v) => v.id !== id),
         shortlistedVendorIds: prev.shortlistedVendorIds.filter((s) => s !== id),
       }));
-      void deleteVendorInSupabase(id).then((r) =>
-        reportCloudWrite(r, 'Delete vendor')
-      );
+      void deleteVendorInSupabase(id)
+        .then((r) => reportCloudWrite(r, 'Delete vendor'))
+        .catch((err) =>
+          reportCloudWrite(
+            {
+              ok: false,
+              error:
+                err instanceof Error
+                  ? err.message
+                  : 'Failed to delete vendor from Supabase.',
+            },
+            'Delete vendor'
+          )
+        );
     },
     [persistData, reportCloudWrite]
   );
@@ -2041,7 +2111,7 @@ export function TWDDataProvider({
         source: lead.source ?? inferLeadSource(lead),
         status: 'New Lead',
         createdAt: new Date().toISOString(),
-        notes: [],
+        notes: lead.notes ?? [],
       };
       persistData((prev) => ({
         ...prev,
@@ -2060,6 +2130,38 @@ export function TWDDataProvider({
         reportCloudWrite(r, 'Save inquiry');
       });
       return created;
+    },
+    [persistData, reportCloudWrite]
+  );
+
+  const addLeadAsync = useCallback(
+    async (lead: NewLeadInput): Promise<AddLeadAsyncResult> => {
+      const tempId = generateUuid();
+      const created: CRMLead = {
+        ...lead,
+        id: tempId,
+        source: lead.source ?? inferLeadSource(lead),
+        status: 'New Lead',
+        createdAt: new Date().toISOString(),
+        notes: lead.notes ?? [],
+      };
+      const result = await insertLeadInSupabase(created);
+      if (!result.ok) {
+        reportCloudWrite(result, 'Save inquiry');
+        return {
+          ok: false,
+          error:
+            result.error || 'Unable to save your details. Please try again.',
+        };
+      }
+      const savedLead: CRMLead =
+        result.id && result.id !== tempId ? { ...created, id: result.id } : created;
+      persistData((prev) => ({
+        ...prev,
+        leads: [savedLead, ...prev.leads],
+      }));
+      reportCloudWrite(result, 'Save inquiry');
+      return { ok: true, lead: savedLead };
     },
     [persistData, reportCloudWrite]
   );
@@ -2246,6 +2348,7 @@ export function TWDDataProvider({
         updateJobApplicationNotes,
         deleteJobApplication,
         addLead,
+        addLeadAsync,
         updateLeadStatus,
         updateLeadDetails,
         addLeadNote,

@@ -13,6 +13,7 @@ import {
 import { useTWDData } from '@/context/TWDDataContext';
 import { MagneticButton } from '@/components/ui/MagneticButton';
 import { exportBudgetProposalPDF } from '@/lib/pdf-proposal';
+import { ProposalLeadModal } from '@/components/ui/ProposalLeadModal';
 
 const FUNCTION_OPTIONS = [
   'Roka / Engagement',
@@ -72,6 +73,7 @@ export function BudgetCalculator() {
   const [clientEmail, setClientEmail] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
   const [submittedSummary, setSubmittedSummary] = useState<string | null>(null);
+  const [isProposalModalOpen, setIsProposalModalOpen] = useState(false);
 
   const toggleFunction = (fnName: string) => {
     setSelectedFunctions((prev) => {
@@ -537,23 +539,7 @@ export function BudgetCalculator() {
                 </p>
                 <button
                   type="button"
-                  onClick={async () => {
-                    await exportBudgetProposalPDF({
-                      totalBudgetLakhs,
-                      perGuestINR: perGuestEstimateINR,
-                      guestCount,
-                      duration,
-                      theme,
-                      selectedFunctions,
-                      breakdown: breakdown.map((b) => ({
-                        label: b.label,
-                        sharePercent: b.sharePercent,
-                        amountLakhs: b.amountLakhs,
-                      })),
-                      brand: data.brand,
-                    });
-                    showToast('Downloaded branded Wedding Budget Proposal PDF.');
-                  }}
+                  onClick={() => setIsProposalModalOpen(true)}
                   className="inline-flex items-center gap-2 px-4 py-2.5 border border-[#C59B27]/65 bg-[#FBF7F0] hover:border-[#9E1B24] hover:text-[#9E1B24] text-xs font-medium text-[#1E1614] transition-colors cursor-pointer rounded-xl"
                 >
                   <FileDown className="w-3.5 h-3.5 text-[#9E1B24]" />
@@ -642,6 +628,42 @@ export function BudgetCalculator() {
           </div>
         </div>
       </div>
+
+      <ProposalLeadModal
+        isOpen={isProposalModalOpen}
+        context={{
+          proposalName: `Wedding Budget Proposal (${selectedFunctions.join(', ')})`,
+          proposalType: 'Budget Proposal',
+          defaultLocation: 'Delhi NCR / Destination',
+          guestCount: `${guestCount} Guests`,
+          theme,
+          budgetRange: `₹${totalBudgetLakhs} Lakhs (${duration})`,
+          estimatedValueLakhs: totalBudgetLakhs,
+          budgetBreakdown: breakdown.map((b) => ({
+            label: b.label,
+            sharePercent: b.sharePercent,
+            amountLakhs: b.amountLakhs,
+          })),
+        }}
+        onClose={() => setIsProposalModalOpen(false)}
+        onGeneratePdf={async () => {
+          await exportBudgetProposalPDF({
+            totalBudgetLakhs,
+            perGuestINR: perGuestEstimateINR,
+            guestCount,
+            duration,
+            theme,
+            selectedFunctions,
+            breakdown: breakdown.map((b) => ({
+              label: b.label,
+              sharePercent: b.sharePercent,
+              amountLakhs: b.amountLakhs,
+            })),
+            brand: data.brand,
+          });
+        }}
+        successToastMessage="Downloaded branded Wedding Budget Proposal PDF."
+      />
     </section>
   );
 }

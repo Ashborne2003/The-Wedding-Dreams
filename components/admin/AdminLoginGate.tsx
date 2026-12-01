@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { useTWDData } from '@/context/TWDDataContext';
 import { supabase } from '@/lib/supabaseClient';
+import { withTimeout } from '@/lib/utils';
 import { MagneticButton } from '@/components/ui/MagneticButton';
 
 interface AdminLoginGateProps {
@@ -48,11 +49,14 @@ export function AdminLoginGate({ onAuthenticated }: AdminLoginGateProps) {
 
     setSubmitting(true);
     try {
-      const { data: authData, error: authError } =
-        await supabase.auth.signInWithPassword({
+      const { data: authData, error: authError } = await withTimeout(
+        supabase.auth.signInWithPassword({
           email: cleanEmail,
           password,
-        });
+        }),
+        8000,
+        'Studio sign-in'
+      );
 
       if (authError || !authData.session) {
         const rawMsg = (authError?.message ?? '').toLowerCase();
@@ -71,8 +75,12 @@ export function AdminLoginGate({ onAuthenticated }: AdminLoginGateProps) {
       }
 
       onAuthenticated(authData.session);
-    } catch {
-      setError('Unable to reach authentication service. Please try again.');
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to reach authentication service. Please try again.'
+      );
     } finally {
       setSubmitting(false);
     }
