@@ -454,7 +454,7 @@ export function WeddingQuizSection() {
       if (!result.ok) {
         setLeadError(
           result.error ||
-            'Unable to save your wedding blueprint right now. Please try again.'
+          'Unable to save your wedding blueprint right now. Please try again.'
         );
         return;
       }
@@ -494,7 +494,7 @@ export function WeddingQuizSection() {
     <section
       id="celebration-quiz"
       aria-labelledby="wedding-quiz-heading"
-      className="relative bg-[#FBF7F0] text-[#1E1614] border-t border-[#C59B27]/35 py-24 lg:py-32"
+      className="relative scroll-mt-24 bg-[#FBF7F0] text-[#1E1614] border-t border-[#C59B27]/35 py-24 lg:py-32"
     >
       <div className="max-w-[1220px] mx-auto px-5 sm:px-8 lg:px-12 space-y-10">
         {/* Section Header */}
@@ -565,13 +565,12 @@ export function WeddingQuizSection() {
                           setStep(num);
                         }
                       }}
-                      className={`text-left text-[11px] truncate transition-colors rounded-xl ${
-                        active
-                          ? 'text-[#9E1B24] font-semibold'
-                          : done
-                            ? 'text-[#1E1614] hover:text-[#9E1B24] cursor-pointer'
-                            : 'text-[#5C4F47]/55 cursor-default'
-                      }`}
+                      className={`text-left text-[11px] truncate transition-colors rounded-xl ${active
+                        ? 'text-[#9E1B24] font-semibold'
+                        : done
+                          ? 'text-[#1E1614] hover:text-[#9E1B24] cursor-pointer'
+                          : 'text-[#5C4F47]/55 cursor-default'
+                        }`}
                     >
                       <span className="tabular-nums mr-1">0{num}.</span>
                       {label}
@@ -661,11 +660,10 @@ export function WeddingQuizSection() {
                   {/* Gated Reveal: Matched Venues, Vendors & Planning Checklist */}
                   <div className="relative space-y-8">
                     <div
-                      className={`space-y-8 transition-all duration-500 ${
-                        leadSubmitted
-                          ? ''
-                          : 'blur-[5px] select-none pointer-events-none'
-                      }`}
+                      className={`space-y-8 transition-all duration-500 ${leadSubmitted
+                        ? ''
+                        : 'blur-[5px] select-none pointer-events-none'
+                        }`}
                     >
                       {/* Matched Venues */}
                       <div className="space-y-4">
@@ -992,11 +990,10 @@ export function WeddingQuizSection() {
                               type="button"
                               onClick={() => setVibeId(opt.id)}
                               aria-pressed={active}
-                              className={`group text-left border transition-all duration-200 cursor-pointer flex flex-col overflow-hidden rounded-2xl ${
-                                active
-                                  ? 'border-[#9E1B24] bg-[#F3EBE0] shadow-[inset_0_0_0_1px_#9E1B24]'
-                                  : 'border-[#C59B27]/35 bg-[#FBF7F0] hover:border-[#9E1B24]/60'
-                              }`}
+                              className={`group text-left border transition-all duration-200 cursor-pointer flex flex-col overflow-hidden rounded-2xl ${active
+                                ? 'border-[#9E1B24] bg-[#F3EBE0] shadow-[inset_0_0_0_1px_#9E1B24]'
+                                : 'border-[#C59B27]/35 bg-[#FBF7F0] hover:border-[#9E1B24]/60'
+                                }`}
                             >
                               <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#E9DFD1]">
                                 <LuxuryImage
@@ -1051,11 +1048,10 @@ export function WeddingQuizSection() {
                               type="button"
                               onClick={() => setGuestRangeId(opt.id)}
                               aria-pressed={active}
-                              className={`p-5 text-left border transition-all duration-200 cursor-pointer flex items-start justify-between gap-3 rounded-2xl ${
-                                active
-                                  ? 'border-[#9E1B24] bg-[#F3EBE0] shadow-[inset_0_0_0_1px_#9E1B24]'
-                                  : 'border-[#C59B27]/35 bg-[#FBF7F0] hover:border-[#9E1B24]/60'
-                              }`}
+                              className={`p-5 text-left border transition-all duration-200 cursor-pointer flex items-start justify-between gap-3 rounded-2xl ${active
+                                ? 'border-[#9E1B24] bg-[#F3EBE0] shadow-[inset_0_0_0_1px_#9E1B24]'
+                                : 'border-[#C59B27]/35 bg-[#FBF7F0] hover:border-[#9E1B24]/60'
+                                }`}
                             >
                               <div className="space-y-1">
                                 <p className="font-serif text-2xl text-[#1E1614]">
@@ -1066,9 +1062,8 @@ export function WeddingQuizSection() {
                                 </p>
                               </div>
                               <Users
-                                className={`w-5 h-5 shrink-0 mt-1 ${
-                                  active ? 'text-[#9E1B24]' : 'text-[#C59B27]'
-                                }`}
+                                className={`w-5 h-5 shrink-0 mt-1 ${active ? 'text-[#9E1B24]' : 'text-[#C59B27]'
+                                  }`}
                               />
                             </button>
                           );
@@ -1099,11 +1094,10 @@ export function WeddingQuizSection() {
                               type="button"
                               onClick={() => setEventsDaysId(opt.id)}
                               aria-pressed={active}
-                              className={`p-5 text-left border transition-all duration-200 cursor-pointer flex items-start justify-between gap-3 rounded-2xl ${
-                                active
-                                  ? 'border-[#9E1B24] bg-[#F3EBE0] shadow-[inset_0_0_0_1px_#9E1B24]'
-                                  : 'border-[#C59B27]/35 bg-[#FBF7F0] hover:border-[#9E1B24]/60'
-                              }`}
+                              className={`p-5 text-left border transition-all duration-200 cursor-pointer flex items-start justify-between gap-3 rounded-2xl ${active
+                                ? 'border-[#9E1B24] bg-[#F3EBE0] shadow-[inset_0_0_0_1px_#9E1B24]'
+                                : 'border-[#C59B27]/35 bg-[#FBF7F0] hover:border-[#9E1B24]/60'
+                                }`}
                             >
                               <div className="space-y-1">
                                 <p className="font-serif text-2xl text-[#1E1614]">
@@ -1114,9 +1108,8 @@ export function WeddingQuizSection() {
                                 </p>
                               </div>
                               <Calendar
-                                className={`w-5 h-5 shrink-0 mt-1 ${
-                                  active ? 'text-[#9E1B24]' : 'text-[#C59B27]'
-                                }`}
+                                className={`w-5 h-5 shrink-0 mt-1 ${active ? 'text-[#9E1B24]' : 'text-[#C59B27]'
+                                  }`}
                               />
                             </button>
                           );
@@ -1148,11 +1141,10 @@ export function WeddingQuizSection() {
                               type="button"
                               onClick={() => setPriorityId(opt.id)}
                               aria-pressed={active}
-                              className={`p-5 text-left border transition-all duration-200 cursor-pointer flex items-start justify-between gap-3 rounded-2xl ${
-                                active
-                                  ? 'border-[#9E1B24] bg-[#F3EBE0] shadow-[inset_0_0_0_1px_#9E1B24]'
-                                  : 'border-[#C59B27]/35 bg-[#FBF7F0] hover:border-[#9E1B24]/60'
-                              }`}
+                              className={`p-5 text-left border transition-all duration-200 cursor-pointer flex items-start justify-between gap-3 rounded-2xl ${active
+                                ? 'border-[#9E1B24] bg-[#F3EBE0] shadow-[inset_0_0_0_1px_#9E1B24]'
+                                : 'border-[#C59B27]/35 bg-[#FBF7F0] hover:border-[#9E1B24]/60'
+                                }`}
                             >
                               <div className="space-y-1">
                                 <p className="font-serif text-2xl text-[#1E1614]">
@@ -1163,9 +1155,8 @@ export function WeddingQuizSection() {
                                 </p>
                               </div>
                               <Icon
-                                className={`w-5 h-5 shrink-0 mt-1 ${
-                                  active ? 'text-[#9E1B24]' : 'text-[#C59B27]'
-                                }`}
+                                className={`w-5 h-5 shrink-0 mt-1 ${active ? 'text-[#9E1B24]' : 'text-[#C59B27]'
+                                  }`}
                               />
                             </button>
                           );
@@ -1196,11 +1187,10 @@ export function WeddingQuizSection() {
                               type="button"
                               onClick={() => setBudgetRangeId(opt.id)}
                               aria-pressed={active}
-                              className={`p-5 text-left border transition-all duration-200 cursor-pointer flex items-start justify-between gap-3 rounded-2xl ${
-                                active
-                                  ? 'border-[#9E1B24] bg-[#F3EBE0] shadow-[inset_0_0_0_1px_#9E1B24]'
-                                  : 'border-[#C59B27]/35 bg-[#FBF7F0] hover:border-[#9E1B24]/60'
-                              }`}
+                              className={`p-5 text-left border transition-all duration-200 cursor-pointer flex items-start justify-between gap-3 rounded-2xl ${active
+                                ? 'border-[#9E1B24] bg-[#F3EBE0] shadow-[inset_0_0_0_1px_#9E1B24]'
+                                : 'border-[#C59B27]/35 bg-[#FBF7F0] hover:border-[#9E1B24]/60'
+                                }`}
                             >
                               <div className="space-y-1">
                                 <p className="font-serif text-2xl text-[#9E1B24] tabular-nums">

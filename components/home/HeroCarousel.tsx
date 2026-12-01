@@ -46,23 +46,57 @@ function getHeroSlidePosterUrl(slide: HeroSlideItem | undefined): string {
 const MAX_HERO_VIDEO_SECONDS = 30;
 const FALLBACK_IMAGE_SLIDE_MS = 6000;
 
-const HERO_SLIDE_COPY = [
+type HeroCtaAction =
+  | { label: string; type: 'inquire' }
+  | { label: string; type: 'venues' }
+  | { label: string; type: 'scroll'; targetId: string };
+
+interface HeroSlideCopyItem {
+  eyebrow: string;
+  heading: string;
+  subtitle: string;
+  primaryCta: HeroCtaAction;
+  secondaryCta: HeroCtaAction;
+}
+
+const HERO_SLIDE_COPY: readonly HeroSlideCopyItem[] = [
   {
-    heading: 'Dream, Plan & Celebrate',
+    eyebrow: 'THE WEDDING DREAMS · DELHI NCR & DESTINATIONS',
+    heading: 'Crafted in Light, Florals & Heritage',
     subtitle:
-      'Bespoke luxury weddings crafted with timeless elegance and seamless precision.',
+      'Over four decades of trust, transformed into modern luxury scenography—from intimate estate evenings to grand destination pheras.',
+    primaryCta: { label: 'Start Your Journey', type: 'inquire' },
+    secondaryCta: {
+      label: 'View Our Portfolio',
+      type: 'scroll',
+      targetId: 'portfolio-scenography',
+    },
   },
   {
-    heading: 'Royal Venues, Timeless Moments',
+    eyebrow: 'DESTINATION & POOLSIDE SCENOGRAPHY',
+    heading: 'Sunlit Mandaps to Starlit Reflections',
     subtitle:
-      'Handpicked palaces, coastal resorts, and iconic destinations tailored to your vision.',
+      'Pastel florals, suspended crystal artistry, and bespoke waterside venues—designed to transform effortlessly from golden hour to midnight.',
+    primaryCta: { label: 'Explore Curated Venues', type: 'venues' },
+    secondaryCta: {
+      label: 'Calculate Your Budget',
+      type: 'scroll',
+      targetId: 'budget-calculator',
+    },
   },
   {
-    heading: 'Every Detail, Effortlessly Curated',
+    eyebrow: 'ROYAL SANGEET & COCKTAIL SOIRÉES',
+    heading: 'Velvet Nights & Candlelit Grandeur',
     subtitle:
-      'From floral architecture to guest hospitality, we bring unforgettable celebrations to life.',
+      'Crystal chandeliers, Moroccan brass lanterns, and immersive evening atmospheres—choreographed for unforgettable celebrations.',
+    primaryCta: { label: 'Book a Private Consultation', type: 'inquire' },
+    secondaryCta: {
+      label: 'Take the Wedding Quiz',
+      type: 'scroll',
+      targetId: 'celebration-quiz',
+    },
   },
-] as const;
+];
 
 /**
  * Strict Video-First Active Hero Slide Layer (30s Max Cap + Natural End Advance):
@@ -224,7 +258,7 @@ export function HeroCarousel() {
   const slideCount = Math.max(1, slides.length);
   const safeActiveIndex = activeSlide % slideCount;
   const currentSlide = slides[safeActiveIndex] || slides[0];
-  const currentSlideCopy = HERO_SLIDE_COPY[safeActiveIndex];
+  const currentSlideCopy = HERO_SLIDE_COPY[safeActiveIndex] || HERO_SLIDE_COPY[0];
   const currentSlideVideoUrl = getHeroSlideVideoUrl(currentSlide);
   const currentSlidePosterUrl = getHeroSlidePosterUrl(currentSlide);
   const activeSlideHasVideo = Boolean(currentSlideVideoUrl);
@@ -255,6 +289,24 @@ export function HeroCarousel() {
       window.clearTimeout(timerId);
     };
   }, [safeActiveIndex, slideEpoch, activeSlideHasVideo, handleAdvanceNext]);
+
+  const handleCtaAction = useCallback(
+    (action: HeroCtaAction) => {
+      if (action.type === 'inquire') {
+        startInquiry();
+        return;
+      }
+      if (action.type === 'venues') {
+        navigateTo('venues');
+        return;
+      }
+      const el = document.getElementById(action.targetId);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    },
+    [startInquiry, navigateTo]
+  );
 
   const handleExplore = (e: React.FormEvent) => {
     e.preventDefault();
@@ -332,23 +384,8 @@ export function HeroCarousel() {
                   transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
                   className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs sm:text-sm tracking-[0.14em] text-[#F3DF99] drop-shadow-[0_1px_6px_rgba(30,22,20,0.55)]"
                 >
-                  <span className="tabular-nums font-medium">
-                    {currentSlide.indexLabel}
-                  </span>
-                  <span aria-hidden="true" className="text-[#F3DF99]/70">
-                    ·
-                  </span>
-                  <span className="font-medium text-[#FFFDF9]">
-                    {currentSlide.category}
-                  </span>
-                  <span
-                    aria-hidden="true"
-                    className="text-[#F3DF99]/70 hidden sm:inline"
-                  >
-                    ·
-                  </span>
-                  <span className="text-[#FFFDF9]/90 tracking-normal hidden sm:inline">
-                    {currentSlide.locationNote}
+                  <span className="font-medium text-[#FFFDF9] uppercase">
+                    {currentSlideCopy.eyebrow}
                   </span>
                 </motion.div>
               </AnimatePresence>
@@ -379,29 +416,29 @@ export function HeroCarousel() {
                 </AnimatePresence>
               </div>
               <div data-hero-reveal className="pt-1 flex flex-wrap items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => navigateTo('venues')}
-                  className="group inline-flex items-center gap-2 px-4 py-2.5 border border-[#F3DF99]/65 bg-[#1E1614]/35 hover:bg-[#FFFDF9] hover:border-[#C59B27] text-[#F3DF99] hover:text-[#9E1B24] text-xs font-medium tracking-[0.06em] backdrop-blur-xs transition-all duration-300 cursor-pointer rounded-xl"
-                >
-                  <Compass className="w-3.5 h-3.5" strokeWidth={1.7} />
-                  <span>Explore Our Services</span>
-                  <ArrowRight
-                    className="w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-1"
-                    strokeWidth={1.8}
-                  />
-                </button>
                 <MagneticButton
                   type="button"
-                  onClick={() => startInquiry()}
+                  onClick={() => handleCtaAction(currentSlideCopy.primaryCta)}
                   className="group inline-flex items-center gap-2 px-4 py-2.5 border border-[#C59B27]/70 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] text-xs font-medium tracking-[0.06em] transition-all duration-300 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F3DF99] rounded-xl"
                 >
-                  <span>Plan Your Wedding</span>
+                  <span>{currentSlideCopy.primaryCta.label}</span>
                   <ArrowRight
                     className="w-3.5 h-3.5 text-[#F3DF99] transition-transform duration-300 group-hover:translate-x-1"
                     strokeWidth={1.8}
                   />
                 </MagneticButton>
+                <button
+                  type="button"
+                  onClick={() => handleCtaAction(currentSlideCopy.secondaryCta)}
+                  className="group inline-flex items-center gap-2 px-4 py-2.5 border border-[#F3DF99]/65 bg-[#1E1614]/35 hover:bg-[#FFFDF9] hover:border-[#C59B27] text-[#F3DF99] hover:text-[#9E1B24] text-xs font-medium tracking-[0.06em] backdrop-blur-xs transition-all duration-300 cursor-pointer rounded-xl"
+                >
+                  <Compass className="w-3.5 h-3.5" strokeWidth={1.7} />
+                  <span>{currentSlideCopy.secondaryCta.label}</span>
+                  <ArrowRight
+                    className="w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-1"
+                    strokeWidth={1.8}
+                  />
+                </button>
               </div>
             </div>
           </div>

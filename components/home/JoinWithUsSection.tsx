@@ -62,7 +62,7 @@ export function JoinWithUsSection() {
     >
       {/* Looping Muted Luxury Behind-the-Scenes Background Video with Graceful Poster Fallback */}
       <div className="absolute inset-0 z-0">
-        {!videoFailed && !prefersReducedMotion ? (
+        {CAREERS_AMBIENT_VIDEO_URL && !videoFailed && !prefersReducedMotion ? (
           <video
             src={CAREERS_AMBIENT_VIDEO_URL}
             poster={CAREERS_FALLBACK_POSTER}

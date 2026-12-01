@@ -529,7 +529,7 @@ export function BudgetCalculator() {
     <section
       id="budget-calculator"
       aria-labelledby="budget-calculator-heading"
-      className="bg-[#FBF7F0] text-[#1E1614] border-t border-[#C59B27]/35 py-24 lg:py-32"
+      className="scroll-mt-24 bg-[#FBF7F0] text-[#1E1614] border-t border-[#C59B27]/35 py-24 lg:py-32"
     >
       <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 space-y-12">
         {/* Masthead */}

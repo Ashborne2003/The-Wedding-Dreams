@@ -19,8 +19,9 @@ export function ArchitecturalScenography() {
 
   return (
     <section
+      id="portfolio-scenography"
       aria-labelledby="scenography-heading"
-      className="relative overflow-hidden bg-[#F3EBE0] text-[#1E1614] border-t border-[#C59B27]/30 pb-24 lg:pb-32"
+      className="relative scroll-mt-24 overflow-hidden bg-[#F3EBE0] text-[#1E1614] border-t border-[#C59B27]/30 pb-24 lg:pb-32"
     >
       {/* Ambient Bougainvillea Corner Framing: Top-Left = flower-5, Top-Right = flower-1 */}
       <AmbientFloralVideo
