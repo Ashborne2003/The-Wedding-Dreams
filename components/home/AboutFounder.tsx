@@ -15,6 +15,7 @@ import {
   AmbientFloralVideo,
   FLORAL_VIDEOS,
 } from '@/components/ui/AmbientFloralVideo';
+import { FadeContent } from '@/components/FadeContent';
 import { useTWDData } from '@/context/TWDDataContext';
 
 function RevealWord({
@@ -120,8 +121,12 @@ export function AboutFounder() {
 
       <div className="relative z-20 max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 pt-24 md:pt-28 lg:pt-36">
         {/* Top Kicker */}
-        <div
-          data-gsap="reveal"
+        <FadeContent
+          effect="mist"
+          duration={1.4}
+          ease="power2.out"
+          threshold={0.15}
+          once={true}
           className="pb-12 lg:pb-16 border-b border-[#C59B27]/30 flex flex-col sm:flex-row sm:items-end justify-between gap-4"
         >
           <div className="space-y-3">
@@ -146,7 +151,7 @@ export function AboutFounder() {
           <p className="text-xs tracking-[0.1em] text-[#5C4F47]">
             {founder.regionsLabel}
           </p>
-        </div>
+        </FadeContent>
 
         {/* Tall 2-Column Editorial Split: Sticky Founder Portrait Left + Scrolling Word-Reveal Right */}
         <div className="mt-14 lg:mt-20 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">

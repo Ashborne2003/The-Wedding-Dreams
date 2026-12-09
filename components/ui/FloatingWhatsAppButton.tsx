@@ -26,7 +26,7 @@ function getServerHref(): string {
 }
 
 export function FloatingWhatsAppButton() {
-  const { data, activeView } = useTWDData();
+  const { data, activeView, focusedEntity } = useTWDData();
   const prefersReducedMotion = useReducedMotion();
   const browserHref = useSyncExternalStore(
     subscribeUrl,
@@ -39,8 +39,29 @@ export function FloatingWhatsAppButton() {
     return null;
   }
 
+  let itemName: string | undefined;
+  let itemDetail: string | undefined;
+
+  if (focusedEntity?.type === 'venue') {
+    const venue = data.venues.find((v) => v.id === focusedEntity.id);
+    if (venue) {
+      itemName = venue.name;
+      itemDetail = venue.location || venue.category;
+    }
+  } else if (focusedEntity?.type === 'vendor') {
+    const vendor = data.vendors.find((v) => v.id === focusedEntity.id);
+    if (vendor) {
+      itemName = vendor.name;
+      itemDetail = vendor.category || vendor.location;
+    }
+  }
+
   const phone = data.brand.whatsappNumber?.trim() || DEFAULT_CONCIERGE_WHATSAPP;
-  const message = buildPublicEnquiryMessage(browserHref || undefined);
+  const message = buildPublicEnquiryMessage({
+    pageUrl: browserHref || undefined,
+    itemName,
+    itemDetail,
+  });
   const waHref = buildWhatsAppUrl(phone, message);
 
   return (

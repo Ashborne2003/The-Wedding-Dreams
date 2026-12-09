@@ -9,6 +9,11 @@ import { SmartMediaSlider } from '@/components/ui/SmartMediaSlider';
 import { MediaDetailStage } from '@/components/ui/MediaDetailStage';
 import { RealWeddingSpreadSkeletonList } from '@/components/ui/LuxurySkeletons';
 import { useLuxuryScrollAnimations } from '@/lib/gsap-animations';
+import {
+  AmbientFloralVideo,
+  FLORAL_VIDEOS,
+} from '@/components/ui/AmbientFloralVideo';
+import { FadeContent } from '@/components/FadeContent';
 
 export function RealWeddingsView() {
   const {
@@ -47,10 +52,25 @@ export function RealWeddingsView() {
   return (
     <div ref={viewRef} className="min-h-screen bg-[#FBF7F0] text-[#1E1614]">
       {/* Sunlit Champagne Editorial Masthead */}
-      <section className="bg-[#F3EBE0] text-[#1E1614] pt-32 pb-14 border-b border-[#C59B27]/30">
+      <section className="relative overflow-x-clip bg-[#F3EBE0] text-[#1E1614] pt-32 pb-14 border-b border-[#C59B27]/30">
+        {/* Ambient Bougainvillea Corner Cascades */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none select-none absolute inset-x-0 top-14 sm:top-16 overflow-x-clip z-10"
+        >
+          <AmbientFloralVideo
+            src={FLORAL_VIDEOS.flower5}
+            className="absolute top-0 left-0 w-24 sm:w-36 lg:w-48 opacity-80"
+          />
+          <AmbientFloralVideo
+            src={FLORAL_VIDEOS.flower1}
+            className="absolute top-0 right-0 w-24 sm:w-36 lg:w-48 opacity-80"
+          />
+        </div>
+
         <div
           data-gsap="reveal"
-          className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12"
+          className="relative z-20 max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12"
         >
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
             <div className="lg:col-span-8 space-y-4">
@@ -82,10 +102,15 @@ export function RealWeddingsView() {
           data.realWeddings.map((wedding, idx) => {
           const isReversed = idx % 2 === 1;
           return (
-            <article
+            <FadeContent
               key={wedding.id}
-              className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center pb-20 border-b border-[#C59B27]/30 last:border-b-0 last:pb-0 rounded-2xl"
+              effect="mist"
+              duration={1.8}
+              ease="power2.out"
+              threshold={0.1}
+              once={true}
             >
+              <article className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center pb-20 border-b border-[#C59B27]/30 last:border-b-0 last:pb-0 rounded-2xl">
               <div
                 className={`lg:col-span-7 ${isReversed ? 'lg:order-2' : ''}`}
               >
@@ -93,7 +118,7 @@ export function RealWeddingsView() {
                   data-gsap="scale-in"
                   className="group relative block w-full aspect-[16/10] overflow-hidden border border-[#C59B27]/40 bg-[#F3EBE0] p-2.5 rounded-2xl"
                 >
-                  <div className="relative w-full h-full overflow-hidden">
+                  <div className="relative w-full h-full overflow-hidden rounded-xl">
                     <SmartMediaSlider
                       coverImage={wedding.coverImage}
                       mediaGallery={wedding.mediaGallery}
@@ -156,7 +181,8 @@ export function RealWeddingsView() {
                   </button>
                 </div>
               </div>
-            </article>
+              </article>
+            </FadeContent>
           );
         })
         )}

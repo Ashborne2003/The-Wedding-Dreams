@@ -1,10 +1,13 @@
 import {
+  AtelierShowcaseSettings,
   ClientTestimonial,
   CRMLead,
+  DEFAULT_CATALOG_CATEGORIES,
   JobApplication,
   JobOpening,
   PartnerApplication,
   RealWedding,
+  SignatureExperienceItem,
   SiteContent,
   TWDStoreData,
   Vendor,
@@ -1064,6 +1067,54 @@ export const INITIAL_REAL_WEDDINGS: RealWedding[] = [
   },
 ];
 
+export const DEFAULT_ATELIER_SHOWCASE: AtelierShowcaseSettings = {
+  mediaType: 'image',
+  mediaUrl: '/images/hero-destination-palace.jpg',
+  posterUrl: '/images/hero-destination-palace.jpg',
+  initialTitle: 'Four Decades of Royal Craft',
+  overlayHeading: 'Where Heritage Meets Modern Scenography',
+  overlayDescription:
+    'Born from Dhami Tent House in 1982, our atelier transforms royal palaces, sunlit courtyards, and private estates into timeless architectural celebrations.',
+};
+
+export const DEFAULT_SIGNATURE_EXPERIENCES: SignatureExperienceItem[] = [
+  {
+    id: 'exp-1',
+    label: 'Royal Pheras & Mandaps',
+    subtitle: 'Heritage courtyard rituals & bespoke floral architecture',
+    link: '/venues',
+    image: '/images/scenography-mandap.jpg',
+  },
+  {
+    id: 'exp-2',
+    label: 'Sangeet Scenography',
+    subtitle: 'Concert-grade lighting, stages & theatrical ambiance',
+    link: '/vendors',
+    image: '/images/scenography-chandeliers.jpg',
+  },
+  {
+    id: 'exp-3',
+    label: 'Destination Hospitality',
+    subtitle: "End-to-end guest concierge across India's finest palaces",
+    link: '/venues',
+    image: '/images/hero-destination-palace.jpg',
+  },
+  {
+    id: 'exp-4',
+    label: 'Floral & Table Couture',
+    subtitle: 'Curated botanicals, candlelight & fine dining styling',
+    link: '/real-weddings',
+    image: '/images/hero-engagement-floral.jpg',
+  },
+  {
+    id: 'exp-5',
+    label: 'Grand Receptions',
+    subtitle: 'Timeless black-tie galas & starlit estate evenings',
+    link: '/real-weddings',
+    image: '/images/hero-grand-reception.jpg',
+  },
+];
+
 export const INITIAL_SITE_CONTENT: SiteContent = {
   heroSlides: [
     {
@@ -1243,6 +1294,8 @@ export const INITIAL_SITE_CONTENT: SiteContent = {
       isFounder: false,
     },
   ],
+  atelierShowcase: DEFAULT_ATELIER_SHOWCASE,
+  signatureExperiences: DEFAULT_SIGNATURE_EXPERIENCES,
 };
 
 export const INITIAL_LEADS: CRMLead[] = [
@@ -1729,6 +1782,7 @@ export const INITIAL_STORE_DATA: TWDStoreData = {
   partnerApplications: INITIAL_PARTNER_APPLICATIONS,
   jobOpenings: INITIAL_JOB_OPENINGS,
   jobApplications: INITIAL_JOB_APPLICATIONS,
+  catalogCategories: DEFAULT_CATALOG_CATEGORIES,
   siteContent: INITIAL_SITE_CONTENT,
   shortlistedVenueIds: [],
   shortlistedVendorIds: [],

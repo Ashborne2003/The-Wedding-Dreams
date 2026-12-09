@@ -20,16 +20,19 @@ export function AmbientFloralVideo({
   src,
   className = '',
 }: AmbientFloralVideoProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const prefersReducedMotion = useReducedMotion();
-  const [hasEnteredViewport, setHasEnteredViewport] = useState(false);
+  const [hasEnteredView, setHasEnteredView] = useState(false);
+  const [isInView, setIsInView] = useState(false);
 
   useEffect(() => {
-    const el = videoRef.current;
-    if (!el) return;
+    const container = containerRef.current;
+    if (!container) return;
 
     if (typeof IntersectionObserver === 'undefined') {
-      setHasEnteredViewport(true);
+      setHasEnteredView(true);
+      setIsInView(true);
       return;
     }
 
@@ -37,53 +40,60 @@ export function AmbientFloralVideo({
       (entries) => {
         const entry = entries[0];
         if (!entry) return;
-        if (entry.isIntersecting) {
-          setHasEnteredViewport(true);
-          if (!prefersReducedMotion) {
-            el.play().catch(() => {
-              // Autoplay may be deferred by browser power-saving policies
-            });
-          }
-        } else {
-          el.pause();
+        const intersecting = entry.isIntersecting;
+        setIsInView(intersecting);
+        if (intersecting) {
+          setHasEnteredView(true);
         }
       },
-      { rootMargin: '200px 0px' }
+      { rootMargin: '150px 0px', threshold: 0.01 }
     );
 
-    observer.observe(el);
+    observer.observe(container);
     return () => observer.disconnect();
-  }, [prefersReducedMotion]);
+  }, []);
 
   useEffect(() => {
     const el = videoRef.current;
-    if (!el || !hasEnteredViewport) return;
+    if (!el || !hasEnteredView) return;
 
-    if (prefersReducedMotion) {
+    if (prefersReducedMotion || !isInView) {
       el.pause();
-    } else {
-      el.play().catch(() => {});
+      return;
     }
-  }, [hasEnteredViewport, prefersReducedMotion]);
+
+    el.play().catch(() => {
+      // Autoplay may be deferred by browser power-saving policies
+    });
+  }, [hasEnteredView, isInView, prefersReducedMotion]);
 
   return (
-    <video
-      ref={videoRef}
-      src={hasEnteredViewport ? src : undefined}
-      autoPlay={hasEnteredViewport && !prefersReducedMotion}
-      loop
-      muted
-      playsInline
-      preload="none"
+    <div
+      ref={containerRef}
       aria-hidden="true"
-      className={`pointer-events-none select-none mix-blend-multiply h-auto object-contain ${className}`}
-      style={{
-        maskImage: 'radial-gradient(ellipse at center, black 58%, transparent 100%)',
-        WebkitMaskImage:
-          'radial-gradient(ellipse at center, black 58%, transparent 100%)',
-      }}
+      className={`pointer-events-none select-none ${className}`}
     >
-      <track kind="captions" />
-    </video>
+      {hasEnteredView && src ? (
+        <video
+          ref={videoRef}
+          src={src}
+          autoPlay={!prefersReducedMotion}
+          loop
+          muted
+          playsInline
+          preload="none"
+          aria-hidden="true"
+          className="w-full h-auto object-contain mix-blend-multiply"
+          style={{
+            maskImage:
+              'radial-gradient(ellipse at center, black 58%, transparent 100%)',
+            WebkitMaskImage:
+              'radial-gradient(ellipse at center, black 58%, transparent 100%)',
+          }}
+        >
+          <track kind="captions" />
+        </video>
+      ) : null}
+    </div>
   );
 }

@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { Flower2 } from 'lucide-react';
 import { LuxuryImage } from '@/components/ui/LuxuryImage';
+import { FadeContent } from '@/components/FadeContent';
 
 interface AtelierStandardCard {
   id: string;
@@ -184,7 +185,15 @@ export function WhyChooseUs() {
     >
       <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 space-y-14">
         {/* Editorial Section Header */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-end pb-10 border-b border-[#C59B27]/30">
+        <FadeContent
+          effect="mist"
+          duration={1.8}
+          ease="power2.out"
+          stagger={0.1}
+          threshold={0.1}
+          once={true}
+          className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-end pb-10 border-b border-[#C59B27]/30"
+        >
           <div className="lg:col-span-8 space-y-3">
             <div className="flex items-center gap-2 text-xs tracking-[0.18em] text-[#9A7412] font-semibold uppercase">
               <Flower2
@@ -209,13 +218,17 @@ export function WhyChooseUs() {
               undertake.
             </p>
           </div>
-        </div>
+        </FadeContent>
 
         {/* Responsive 4-Column Editorial Counter Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div
+          data-gsap-stagger
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6"
+        >
           {ATELIER_STANDARDS.map((card, idx) => (
             <motion.article
               key={card.id}
+              data-gsap-item
               initial={prefersReducedMotion ? false : { opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.2 }}

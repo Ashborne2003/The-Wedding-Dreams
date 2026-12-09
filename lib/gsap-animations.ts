@@ -18,9 +18,10 @@ export function isReducedMotionPreferred(): boolean {
 
 /**
  * Registers luxury editorial GSAP ScrollTrigger reveals scoped to `containerRef`:
- * - `[data-gsap="reveal"]`: upward fade-in (y: 28 -> 0, opacity: 0 -> 1, duration: 0.8, ease: power3.out)
+ * - `[data-gsap="reveal"]`: upward fade-in (y: 35 -> 0, opacity: 0 -> 1, duration: 0.85, ease: power3.out)
  * - `[data-gsap="scale-in"]`: subtle scale-in (scale: 1.04 -> 1, opacity: 0 -> 1)
- * - `[data-gsap-stagger]`: staggers child `[data-gsap-item]` elements (stagger: 0.08)
+ * - `[data-gsap-stagger]`: staggers child `[data-gsap-item]` elements (stagger: 0.08, y: 35 -> 0)
+ * - `[data-gsap-horizontal-stagger]`: horizontal carousel left-to-right staggered entrance (y: 25 -> 0, stagger: 0.06)
  * - `[data-gsap-counter]`: smooth number count-up when scrolled into view
  */
 export function useLuxuryScrollAnimations(
@@ -39,14 +40,14 @@ export function useLuxuryScrollAnimations(
       );
       revealEls.forEach((el) => {
         gsap.from(el, {
-          y: 28,
+          y: 35,
           opacity: 0,
-          duration: 0.8,
+          duration: 0.85,
           ease: 'power3.out',
           clearProps: 'transform,opacity',
           scrollTrigger: {
             trigger: el,
-            start: 'top 88%',
+            start: 'top 85%',
             once: true,
           },
         });
@@ -66,13 +67,13 @@ export function useLuxuryScrollAnimations(
           clearProps: 'transform,opacity',
           scrollTrigger: {
             trigger: el,
-            start: 'top 88%',
+            start: 'top 85%',
             once: true,
           },
         });
       });
 
-      // 3. Staggered Card Grids (Venue, Vendor, Real Wedding, Testimonial)
+      // 3. Vertical Grid Staggered Cards
       const staggerGroups = gsap.utils.toArray<HTMLElement>(
         '[data-gsap-stagger]',
         root
@@ -85,21 +86,48 @@ export function useLuxuryScrollAnimations(
         if (items.length === 0) return;
 
         gsap.from(items, {
-          y: 24,
+          y: 35,
           opacity: 0,
-          duration: 0.75,
+          duration: 0.85,
           stagger: 0.08,
           ease: 'power3.out',
           clearProps: 'transform,opacity',
           scrollTrigger: {
             trigger: group,
-            start: 'top 88%',
+            start: 'top 85%',
             once: true,
           },
         });
       });
 
-      // 4. Stats / Trust Counters
+      // 4. Horizontal Carousels Left-to-Right Staggered Entrance
+      const horizontalGroups = gsap.utils.toArray<HTMLElement>(
+        '[data-gsap-horizontal-stagger]',
+        root
+      );
+      horizontalGroups.forEach((group) => {
+        const items = gsap.utils.toArray<HTMLElement>(
+          '[data-gsap-item]',
+          group
+        );
+        if (items.length === 0) return;
+
+        gsap.from(items, {
+          y: 25,
+          opacity: 0,
+          duration: 0.8,
+          stagger: 0.06,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity',
+          scrollTrigger: {
+            trigger: group,
+            start: 'top 85%',
+            once: true,
+          },
+        });
+      });
+
+      // 5. Stats / Trust Counters
       const counterEls = gsap.utils.toArray<HTMLElement>(
         '[data-gsap-counter]',
         root
@@ -137,4 +165,3 @@ export function useLuxuryScrollAnimations(
     { scope: containerRef, dependencies: deps }
   );
 }
-

@@ -26,12 +26,25 @@ export function buildWhatsAppUrl(phone: string, message: string): string {
   return `https://wa.me/${cleaned}?text=${encodeURIComponent(message)}`;
 }
 
-export function buildPublicEnquiryMessage(pageUrl?: string): string {
-  const urlLine = pageUrl ? `\n\nReference Page: ${pageUrl}` : '';
-  return (
-    `Namaste The Wedding Dreams Concierge,\n\n` +
-    `We are planning our upcoming wedding celebrations and would love to speak with a senior wedding planner regarding curated venues, artisans, and bespoke production.${urlLine}`
-  );
+export interface PublicEnquiryContext {
+  pageUrl?: string;
+  itemName?: string;
+  itemDetail?: string;
+}
+
+export function buildPublicEnquiryMessage(
+  input?: string | PublicEnquiryContext
+): string {
+  const ctx: PublicEnquiryContext =
+    typeof input === 'string' ? { pageUrl: input } : input ?? {};
+
+  if (ctx.itemName) {
+    const detailPart = ctx.itemDetail ? ` (${ctx.itemDetail})` : '';
+    return `Hi The Wedding Dreams, I'm interested in ${ctx.itemName}${detailPart} for my upcoming wedding. Could you share availability and details?`;
+  }
+
+  const urlLine = ctx.pageUrl ? `\n\nReference Page: ${ctx.pageUrl}` : '';
+  return `Hi The Wedding Dreams, I'd love to plan my wedding with your atelier.${urlLine}`;
 }
 
 export interface WhatsAppCRMTemplate {

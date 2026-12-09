@@ -9,6 +9,7 @@ import {
   AmbientFloralVideo,
   FLORAL_VIDEOS,
 } from '@/components/ui/AmbientFloralVideo';
+import { FadeContent } from '@/components/FadeContent';
 import { useTWDData } from '@/context/TWDDataContext';
 import { ScenographyItem } from '@/lib/twd-types';
 
@@ -35,7 +36,15 @@ export function ArchitecturalScenography() {
 
       <div className="relative z-20 max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 pt-24 md:pt-28 lg:pt-36">
         {/* Editorial Section Header */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end pb-14 border-b border-[#C59B27]/30">
+        <FadeContent
+          effect="mist"
+          duration={1.8}
+          ease="power2.out"
+          stagger={0.1}
+          threshold={0.1}
+          once={true}
+          className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end pb-14 border-b border-[#C59B27]/30"
+        >
           <div className="lg:col-span-7 space-y-4">
             <div className="flex items-center gap-2.5 text-xs tracking-[0.16em] text-[#9E1B24] font-medium">
               <Flower2 className="w-3.5 h-3.5 text-[#D97B86]" strokeWidth={1.5} />
@@ -57,22 +66,22 @@ export function ArchitecturalScenography() {
               film.
             </p>
           </div>
-        </div>
+        </FadeContent>
 
         {/* Distinct Asymmetric Editorial Bento Showcase */}
-        <div className="mt-14 grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-8">
-          {scenographyItems.map((item, idx) => (
-            <motion.article
+        <FadeContent
+          effect="mist"
+          duration={1.8}
+          ease="power2.out"
+          stagger={0.1}
+          threshold={0.1}
+          once={true}
+          className="mt-14 grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-8"
+        >
+          {scenographyItems.map((item) => (
+            <article
               key={item.id}
-              initial={{ opacity: 0, y: 24 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.18 }}
-              transition={{
-                duration: 0.75,
-                delay: idx * 0.08,
-                ease: [0.22, 1, 0.36, 1],
-              }}
-              className={`${item.spanClass} group relative bg-[#FFFDF9] border border-[#C59B27]/35 hover:border-[#9E1B24]/55 transition-colors duration-500 p-3 sm:p-4`}
+              className={`${item.spanClass} group relative bg-[#FFFDF9] border border-[#C59B27]/35 hover:border-[#9E1B24]/55 transition-colors duration-500 p-3 sm:p-4 rounded-2xl`}
             >
               {/* Subtle Gold & Blush Rose Corner Hairline Filigree */}
               <span
@@ -131,9 +140,9 @@ export function ArchitecturalScenography() {
                   </p>
                 </button>
               </div>
-            </motion.article>
+            </article>
           ))}
-        </div>
+        </FadeContent>
       </div>
 
       {/* Sunlit Ivory Scenography Dossier Modal */}

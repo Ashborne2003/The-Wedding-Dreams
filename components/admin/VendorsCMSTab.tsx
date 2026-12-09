@@ -10,6 +10,7 @@ import {
   Plus,
   Search,
   Star,
+  Tag,
   Trash2,
   X,
 } from 'lucide-react';
@@ -26,6 +27,7 @@ import {
 import { ImagePickerField } from '@/components/admin/ImagePickerField';
 import { MediaGalleryManager } from '@/components/admin/MediaGalleryManager';
 import { ConfirmDialog } from '@/components/admin/ConfirmDialog';
+import { CategoryManagerModal } from '@/components/admin/CategoryManagerModal';
 import {
   AdminTableSkeleton,
   SkeletonBar,
@@ -73,12 +75,18 @@ export function VendorsCMSTab({ onNotify }: VendorsCMSTabProps) {
   const {
     data,
     cloudStatus,
+    vendorCategories,
     addVendor,
     updateVendor,
     deleteVendor,
     toggleVendorFeatured,
   } = useTWDData();
   const isFetchingCloud = cloudStatus.connectionState === 'syncing';
+  const [categoryManagerOpen, setCategoryManagerOpen] = useState(false);
+  const [customCategory, setCustomCategory] = useState('');
+  const [customLocation, setCustomLocation] = useState('');
+  const [showCustomSub, setShowCustomSub] = useState(false);
+  const [customSubInput, setCustomSubInput] = useState('');
 
   const [search, setSearch] = useState('');
   const [locationFilter, setLocationFilter] = useState('');
@@ -120,7 +128,11 @@ export function VendorsCMSTab({ onNotify }: VendorsCMSTabProps) {
       subCategories:
         vendor.subCategories.length > 0
           ? vendor.subCategories
-          : [VENDOR_SUBCATEGORIES[vendor.category][0]],
+          : [
+              ((VENDOR_SUBCATEGORIES as Record<string, readonly string[]>)[
+                vendor.category
+              ]?.[0] ?? vendor.category),
+            ],
       location: vendor.location,
       startingPrice: vendor.startingPrice,
       priceUnit: vendor.priceUnit,
@@ -137,10 +149,13 @@ export function VendorsCMSTab({ onNotify }: VendorsCMSTabProps) {
   };
 
   const handleCategoryChange = (nextCat: VendorCategory) => {
+    const subsForCat =
+      (VENDOR_SUBCATEGORIES as Record<string, readonly string[]>)[nextCat] ??
+      [];
     setForm((prev) => ({
       ...prev,
       category: nextCat,
-      subCategories: [VENDOR_SUBCATEGORIES[nextCat][0]],
+      subCategories: subsForCat.length > 0 ? [subsForCat[0]] : [nextCat],
     }));
   };
 
@@ -170,14 +185,27 @@ export function VendorsCMSTab({ onNotify }: VendorsCMSTabProps) {
       .map((s) => s.trim())
       .filter(Boolean);
 
+    const resolvedCategory =
+      form.category === '__other__'
+        ? customCategory.trim() || vendorCategories[0] || 'Decorator'
+        : form.category;
+    const resolvedLocation =
+      form.location === '__other__'
+        ? customLocation.trim() || 'Delhi NCR'
+        : form.location;
+
     const payload: Omit<Vendor, 'id'> = {
       name: form.name.trim(),
-      category: form.category,
+      category: resolvedCategory,
       subCategories:
         form.subCategories.length > 0
           ? form.subCategories
-          : [VENDOR_SUBCATEGORIES[form.category][0]],
-      location: form.location,
+          : [
+              ((VENDOR_SUBCATEGORIES as Record<string, readonly string[]>)[
+                resolvedCategory
+              ]?.[0] ?? resolvedCategory),
+            ],
+      location: resolvedLocation,
       startingPrice: Math.max(500, Number(form.startingPrice) || 50000),
       priceUnit: form.priceUnit.trim() || 'per celebration',
       rating: Math.min(5, Math.max(1, Number(form.rating) || 4.9)),
@@ -208,7 +236,10 @@ export function VendorsCMSTab({ onNotify }: VendorsCMSTabProps) {
     setDrawerOpen(false);
   };
 
-  const currentCategorySubs = VENDOR_SUBCATEGORIES[form.category];
+  const currentCategorySubs =
+    (VENDOR_SUBCATEGORIES as Record<string, readonly string[]>)[
+      form.category
+    ] ?? [];
 
   return (
     <div className="space-y-6">
@@ -223,14 +254,24 @@ export function VendorsCMSTab({ onNotify }: VendorsCMSTabProps) {
           </h2>
         </div>
 
-        <button
-          type="button"
-          onClick={openCreateDrawer}
-          className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] text-xs font-medium tracking-wide cursor-pointer whitespace-nowrap"
-        >
-          <Plus className="w-4 h-4 text-[#F3DF99]" />
-          <span>Add New Vendor</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => setCategoryManagerOpen(true)}
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 border border-[#C59B27]/50 bg-[#FFFDF9] hover:bg-[#F3EBE0] text-[#1E1614] text-xs font-medium tracking-wide cursor-pointer whitespace-nowrap"
+          >
+            <Tag className="w-3.5 h-3.5 text-[#7A1620]" />
+            <span>Manage Categories</span>
+          </button>
+          <button
+            type="button"
+            onClick={openCreateDrawer}
+            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] text-xs font-medium tracking-wide cursor-pointer whitespace-nowrap"
+          >
+            <Plus className="w-4 h-4 text-[#F3DF99]" />
+            <span>Add New Vendor</span>
+          </button>
+        </div>
       </div>
 
       {/* Filter Bar */}
@@ -270,8 +311,8 @@ export function VendorsCMSTab({ onNotify }: VendorsCMSTabProps) {
             onChange={(e) => setCategoryFilter(e.target.value)}
             className="w-full h-10 appearance-none pl-3 pr-8 bg-[#FBF7F0] border border-[#C59B27]/30 text-xs text-[#1E1614] focus:outline-none focus:border-[#9E1B24] cursor-pointer truncate"
           >
-            <option value="">All 14 Vendor Categories</option>
-            {VENDOR_CATEGORIES.map((cat) => (
+            <option value="">All {vendorCategories.length} Vendor Categories</option>
+            {vendorCategories.map((cat) => (
               <option key={cat} value={cat}>
                 {cat}
               </option>
@@ -489,7 +530,7 @@ export function VendorsCMSTab({ onNotify }: VendorsCMSTabProps) {
 
                   <div>
                     <label className="block text-xs font-medium text-[#1E1614] mb-1">
-                      Vendor Category (14 Disciplines) *
+                      Vendor Category ({vendorCategories.length} Disciplines) *
                     </label>
                     <select
                       value={form.category}
@@ -498,17 +539,32 @@ export function VendorsCMSTab({ onNotify }: VendorsCMSTabProps) {
                       }
                       className="w-full h-10 px-3 bg-[#FBF7F0] border border-[#C59B27]/35 text-xs text-[#1E1614]"
                     >
-                      {VENDOR_CATEGORIES.map((cat) => (
+                      {vendorCategories.map((cat) => (
                         <option key={cat} value={cat}>
                           {cat}
                         </option>
                       ))}
+                      {form.category &&
+                      form.category !== '__other__' &&
+                      !vendorCategories.includes(form.category) ? (
+                        <option value={form.category}>{form.category}</option>
+                      ) : null}
+                      <option value="__other__">Other (Specify)</option>
                     </select>
+                    {form.category === '__other__' ? (
+                      <input
+                        type="text"
+                        value={customCategory}
+                        onChange={(e) => setCustomCategory(e.target.value)}
+                        placeholder="Specify custom vendor category..."
+                        className="mt-2 w-full h-9 px-3 bg-[#FBF7F0] border border-[#C59B27]/45 text-xs text-[#1E1614] focus:outline-none focus:border-[#9E1B24]"
+                      />
+                    ) : null}
                   </div>
 
                   <div>
                     <label className="block text-xs font-medium text-[#1E1614] mb-1">
-                      Base Location (22 Regions) *
+                      Base Location (Pan-India) *
                     </label>
                     <select
                       value={form.location}
@@ -525,7 +581,22 @@ export function VendorsCMSTab({ onNotify }: VendorsCMSTabProps) {
                           {loc}
                         </option>
                       ))}
+                      {form.location &&
+                      form.location !== '__other__' &&
+                      !(LOCATIONS as readonly string[]).includes(form.location) ? (
+                        <option value={form.location}>{form.location}</option>
+                      ) : null}
+                      <option value="__other__">Other (Specify)</option>
                     </select>
+                    {form.location === '__other__' ? (
+                      <input
+                        type="text"
+                        value={customLocation}
+                        onChange={(e) => setCustomLocation(e.target.value)}
+                        placeholder="Specify custom city / region (e.g., Goa, Mumbai)..."
+                        className="mt-2 w-full h-9 px-3 bg-[#FBF7F0] border border-[#C59B27]/45 text-xs text-[#1E1614] focus:outline-none focus:border-[#9E1B24]"
+                      />
+                    ) : null}
                   </div>
 
                   <div>
@@ -611,8 +682,16 @@ export function VendorsCMSTab({ onNotify }: VendorsCMSTabProps) {
                   <p className="text-xs font-medium text-[#1E1614]">
                     Sub-Categories for {form.category}
                   </p>
-                  <div className="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto p-3 bg-[#FBF7F0] border border-[#C59B27]/30">
-                    {currentCategorySubs.map((sub) => {
+                  <div
+                    data-lenis-prevent
+                    className="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto overscroll-contain p-3 bg-[#FBF7F0] border border-[#C59B27]/30"
+                  >
+                    {[
+                      ...currentCategorySubs,
+                      ...form.subCategories.filter(
+                        (s) => !currentCategorySubs.includes(s)
+                      ),
+                    ].map((sub) => {
                       const active = form.subCategories.includes(sub);
                       return (
                         <button
@@ -630,7 +709,43 @@ export function VendorsCMSTab({ onNotify }: VendorsCMSTabProps) {
                         </button>
                       );
                     })}
+                    <button
+                      type="button"
+                      onClick={() => setShowCustomSub((v) => !v)}
+                      className="px-2.5 py-1 text-[11px] border border-dashed border-[#C59B27] bg-[#FFFDF9] text-[#7A1620] hover:bg-[#F3EBE0] transition-colors cursor-pointer"
+                    >
+                      + Other (Specify)
+                    </button>
                   </div>
+                  {showCustomSub ? (
+                    <div className="flex gap-2 pt-1 max-w-sm">
+                      <input
+                        type="text"
+                        value={customSubInput}
+                        onChange={(e) => setCustomSubInput(e.target.value)}
+                        placeholder="Specify custom sub-category..."
+                        className="flex-1 h-9 px-3 bg-[#FBF7F0] border border-[#C59B27]/45 text-xs text-[#1E1614] focus:outline-none focus:border-[#9E1B24]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const clean = customSubInput.trim();
+                          if (!clean) return;
+                          if (!form.subCategories.includes(clean)) {
+                            setForm((prev) => ({
+                              ...prev,
+                              subCategories: [...prev.subCategories, clean],
+                            }));
+                          }
+                          setCustomSubInput('');
+                          setShowCustomSub(false);
+                        }}
+                        className="px-3 h-9 bg-[#9E1B24] text-[#FFFDF9] text-xs font-medium hover:bg-[#82151D] cursor-pointer"
+                      >
+                        Add
+                      </button>
+                    </div>
+                  ) : null}
                 </div>
 
                 <div>
@@ -751,6 +866,12 @@ export function VendorsCMSTab({ onNotify }: VendorsCMSTabProps) {
             setPendingDelete(null);
           }
         }}
+      />
+
+      <CategoryManagerModal
+        isOpen={categoryManagerOpen}
+        onClose={() => setCategoryManagerOpen(false)}
+        type="vendor"
       />
     </div>
   );

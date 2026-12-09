@@ -1,35 +1,42 @@
 import Link from 'next/link';
-import { ArrowRight, Handshake } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 
 export default function NotFound() {
   return (
-    <main className="min-h-screen bg-[#FBF7F0] text-[#1E1614] flex items-center justify-center px-5 py-24">
-      <div className="max-w-xl w-full bg-[#FFFDF9] border border-[#C59B27]/50 p-8 sm:p-12 text-center space-y-6 shadow-[0_24px_60px_-30px_rgba(30,22,20,0.2)] rounded-2xl">
-        <p className="text-xs uppercase tracking-[0.16em] text-[#9E1B24] font-medium">
-          The Wedding Dreams®
+    <main className="min-h-screen bg-[#FBF7F0] text-[#1E1614] flex items-center justify-center px-6 py-20">
+      <div className="max-w-lg w-full text-center space-y-6 rounded-3xl border border-[#C59B27]/45 bg-[#FFFDF9] p-10 sm:p-12 shadow-[0_24px_60px_-28px_rgba(30,22,20,0.18)]">
+        <div className="flex justify-center">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/images/elephant-logo.png"
+            alt="The Wedding Dreams Royal Crest"
+            width={96}
+            height={96}
+            className="w-20 h-20 sm:w-24 sm:h-24 object-contain"
+          />
+        </div>
+
+        <p className="text-[11px] uppercase tracking-[0.22em] text-[#C59B27] font-medium">
+          404 · Page Not Found
         </p>
-        <h1 className="font-serif text-4xl sm:text-5xl text-[#1E1614] leading-tight">
-          Destination Page Not Found
+
+        <h1 className="font-serif text-3xl sm:text-4xl text-[#1E1614] leading-tight">
+          This Courtyard Doesn&apos;t Exist
         </h1>
+
         <p className="text-sm text-[#5C4F47] leading-relaxed">
-          The page you are looking for may have moved or is currently private.
-          Explore our curated venues, master wedding artisans, or apply to join
-          our partner atelier.
+          The page you are looking for may have moved or been archived. Return
+          to our main atelier to explore curated venues, artisans, and bespoke
+          wedding celebrations.
         </p>
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+
+        <div className="pt-2">
           <Link
             href="/"
-            className="w-full sm:w-auto px-6 py-3 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] text-xs font-medium tracking-wide inline-flex items-center justify-center gap-2 transition-colors"
+            className="inline-flex items-center justify-center gap-2 rounded-full bg-[#7A1620] hover:bg-[#5F1018] text-[#FBF7F0] px-7 py-3 text-xs uppercase tracking-[0.14em] font-medium transition-colors"
           >
-            <span>Return to Homepage</span>
-            <ArrowRight className="w-4 h-4 text-[#F3DF99]" />
-          </Link>
-          <Link
-            href="/partner"
-            className="w-full sm:w-auto px-6 py-3 border border-[#C59B27]/55 bg-[#FBF7F0] hover:border-[#9E1B24] text-xs font-medium text-[#1E1614] hover:text-[#9E1B24] inline-flex items-center justify-center gap-2 transition-colors"
-          >
-            <Handshake className="w-4 h-4 text-[#C59B27]" />
-            <span>Become a Partner</span>
+            <ArrowLeft className="w-4 h-4 text-[#F3DF99]" />
+            <span>Return to Home</span>
           </Link>
         </div>
       </div>

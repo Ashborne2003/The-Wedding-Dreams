@@ -15,6 +15,7 @@ import {
   Plus,
   RotateCcw,
   Save,
+  Sparkles,
   Trash2,
   Upload,
   Users,
@@ -22,14 +23,20 @@ import {
 } from 'lucide-react';
 import { useTWDData } from '@/context/TWDDataContext';
 import {
+  AtelierShowcaseSettings,
   CELEBRATION_THEMES,
   CMS_LIMITS,
   FounderContent,
   HeroSlideItem,
   MediaGalleryItem,
   ScenographyItem,
+  SignatureExperienceItem,
   TeamMember,
 } from '@/lib/twd-types';
+import {
+  DEFAULT_ATELIER_SHOWCASE,
+  DEFAULT_SIGNATURE_EXPERIENCES,
+} from '@/lib/twd-seed';
 import { uploadImageToCloud } from '@/lib/cloud-media';
 import { formatBytesHuman } from '@/lib/mediaDB';
 import {
@@ -46,7 +53,7 @@ interface WebsiteMediaCMSTabProps {
   onNotify: (msg: string) => void;
 }
 
-type MediaSubSection = 'logo' | 'hero' | 'scenography' | 'founder';
+type MediaSubSection = 'logo' | 'hero' | 'scenography' | 'founder' | 'sections';
 
 interface HeroFormState {
   category: string;
@@ -127,6 +134,8 @@ export function WebsiteMediaCMSTab({ onNotify }: WebsiteMediaCMSTabProps) {
     updateScenographyItem,
     deleteScenographyItem,
     updateFounderContent,
+    updateAtelierShowcase,
+    updateSignatureExperiences,
     addTeamMember,
     updateTeamMember,
     deleteTeamMember,
@@ -141,6 +150,58 @@ export function WebsiteMediaCMSTab({ onNotify }: WebsiteMediaCMSTabProps) {
   const teamAtLimit = teamMembers.length >= CMS_LIMITS.TEAM_MEMBERS;
 
   const [section, setSection] = useState<MediaSubSection>('logo');
+
+  // --- Atelier Showcase (ScrollExpand) & Signature Experiences (AccordionGallery) drafts ---
+  const [atelierDraft, setAtelierDraft] = useState<AtelierShowcaseSettings>(
+    () => data.siteContent.atelierShowcase || DEFAULT_ATELIER_SHOWCASE
+  );
+  const [experiencesDraft, setExperiencesDraft] = useState<
+    SignatureExperienceItem[]
+  >(
+    () =>
+      (data.siteContent.signatureExperiences &&
+      data.siteContent.signatureExperiences.length > 0
+        ? data.siteContent.signatureExperiences
+        : DEFAULT_SIGNATURE_EXPERIENCES)
+  );
+
+  const handleSaveAtelierShowcase = (e: React.FormEvent) => {
+    e.preventDefault();
+    updateAtelierShowcase({
+      ...atelierDraft,
+      mediaUrl:
+        atelierDraft.mediaUrl.trim() || DEFAULT_ATELIER_SHOWCASE.mediaUrl,
+      posterUrl:
+        atelierDraft.posterUrl?.trim() || DEFAULT_ATELIER_SHOWCASE.posterUrl,
+      initialTitle:
+        atelierDraft.initialTitle.trim() ||
+        DEFAULT_ATELIER_SHOWCASE.initialTitle,
+      overlayHeading:
+        atelierDraft.overlayHeading.trim() ||
+        DEFAULT_ATELIER_SHOWCASE.overlayHeading,
+      overlayDescription:
+        atelierDraft.overlayDescription.trim() ||
+        DEFAULT_ATELIER_SHOWCASE.overlayDescription,
+    });
+    onNotify('Atelier Showcase (ScrollExpand) saved live to Home.');
+  };
+
+  const handleSaveExperiences = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleaned = experiencesDraft.map((item, idx) => {
+      const fallback =
+        DEFAULT_SIGNATURE_EXPERIENCES[idx] || DEFAULT_SIGNATURE_EXPERIENCES[0];
+      return {
+        ...item,
+        label: item.label.trim() || fallback.label,
+        subtitle: item.subtitle.trim() || fallback.subtitle,
+        link: item.link.trim() || fallback.link,
+        image: item.image.trim() || fallback.image,
+      };
+    });
+    updateSignatureExperiences(cleaned);
+    onNotify('Signature Wedding Experiences (5 panels) saved live to Home.');
+  };
 
   // --- Brand Logo Manager state ---
   const logoInputRef = useRef<HTMLInputElement>(null);
@@ -491,6 +552,12 @@ export function WebsiteMediaCMSTab({ onNotify }: WebsiteMediaCMSTabProps) {
       label: 'Founder & Team',
       countLabel: `${teamMembers.length} / ${CMS_LIMITS.TEAM_MEMBERS}`,
       icon: Users,
+    },
+    {
+      id: 'sections',
+      label: 'Atelier & Experiences',
+      countLabel: '2 Sections',
+      icon: Sparkles,
     },
   ];
 
@@ -1338,6 +1405,272 @@ export function WebsiteMediaCMSTab({ onNotify }: WebsiteMediaCMSTabProps) {
             </div>
           </div>
         </form>
+        </div>
+      )}
+
+      {/* 5. ATELIER SHOWCASE & SIGNATURE EXPERIENCES */}
+      {section === 'sections' && (
+        <div className="space-y-8">
+          {/* Card A: Atelier Showcase (ScrollExpand Section) */}
+          <form
+            onSubmit={handleSaveAtelierShowcase}
+            className="bg-[#FFFDF9] border border-[#C59B27]/40 rounded-2xl p-6 sm:p-8 space-y-6"
+          >
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#C59B27]/25">
+              <div>
+                <p className="text-[11px] uppercase tracking-[0.16em] text-[#9E1B24] font-medium">
+                  Card A · Homepage ScrollExpand
+                </p>
+                <h3 className="font-serif text-2xl sm:text-3xl text-[#1E1614] mt-0.5">
+                  Atelier Showcase
+                </h3>
+                <p className="text-xs text-[#5C4F47] mt-1">
+                  Controls the expanding full-bleed showcase between Curated
+                  Venues and Destinations.
+                </p>
+              </div>
+              <button
+                type="submit"
+                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#7A1620] hover:bg-[#5E1018] text-[#FBF7F0] text-xs font-medium tracking-wide cursor-pointer shrink-0"
+              >
+                <Save className="w-4 h-4 text-[#F3DF99]" />
+                <span>Save Atelier Showcase</span>
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+              <div className="lg:col-span-5 space-y-4">
+                <div>
+                  <span className="block text-xs font-medium text-[#1E1614] mb-1.5">
+                    Media Type
+                  </span>
+                  <div className="inline-flex rounded-xl border border-[#C59B27]/45 bg-[#FBF7F0] p-1">
+                    {(['image', 'video'] as const).map((mode) => (
+                      <button
+                        key={mode}
+                        type="button"
+                        onClick={() =>
+                          setAtelierDraft((prev) => ({
+                            ...prev,
+                            mediaType: mode,
+                          }))
+                        }
+                        className={`px-4 py-1.5 rounded-lg text-xs font-medium capitalize transition-colors cursor-pointer ${
+                          atelierDraft.mediaType === mode
+                            ? 'bg-[#7A1620] text-[#FBF7F0]'
+                            : 'text-[#5C4F47] hover:text-[#1E1614]'
+                        }`}
+                      >
+                        {mode}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {atelierDraft.mediaType === 'image' ? (
+                  <ImagePickerField
+                    label="Showcase Image (wedding-media or URL)"
+                    value={atelierDraft.mediaUrl}
+                    onChange={(url) =>
+                      setAtelierDraft((prev) => ({ ...prev, mediaUrl: url }))
+                    }
+                    fallbackImage={DEFAULT_ATELIER_SHOWCASE.mediaUrl}
+                  />
+                ) : (
+                  <div className="space-y-4">
+                    <VideoUploadField
+                      label="Showcase Video"
+                      videoUrl={atelierDraft.mediaUrl}
+                      posterUrl={atelierDraft.posterUrl}
+                      onChange={({ videoUrl }) =>
+                        setAtelierDraft((prev) => ({
+                          ...prev,
+                          mediaUrl: videoUrl,
+                        }))
+                      }
+                    />
+                    <ImagePickerField
+                      label="Video Poster Fallback Image"
+                      value={atelierDraft.posterUrl || ''}
+                      onChange={(url) =>
+                        setAtelierDraft((prev) => ({ ...prev, posterUrl: url }))
+                      }
+                      fallbackImage={DEFAULT_ATELIER_SHOWCASE.mediaUrl}
+                    />
+                  </div>
+                )}
+              </div>
+
+              <div className="lg:col-span-7 space-y-4">
+                <div>
+                  <label className="block text-xs font-medium text-[#1E1614] mb-1">
+                    Initial Centered Title
+                  </label>
+                  <input
+                    type="text"
+                    value={atelierDraft.initialTitle}
+                    onChange={(e) =>
+                      setAtelierDraft((prev) => ({
+                        ...prev,
+                        initialTitle: e.target.value,
+                      }))
+                    }
+                    placeholder={DEFAULT_ATELIER_SHOWCASE.initialTitle}
+                    className="w-full h-10 px-3 rounded-xl bg-[#FBF7F0] border border-[#C59B27]/35 text-xs sm:text-sm text-[#1E1614] focus:outline-none focus:border-[#7A1620]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-[#1E1614] mb-1">
+                    Revealed Overlay Heading
+                  </label>
+                  <input
+                    type="text"
+                    value={atelierDraft.overlayHeading}
+                    onChange={(e) =>
+                      setAtelierDraft((prev) => ({
+                        ...prev,
+                        overlayHeading: e.target.value,
+                      }))
+                    }
+                    placeholder={DEFAULT_ATELIER_SHOWCASE.overlayHeading}
+                    className="w-full h-10 px-3 rounded-xl bg-[#FBF7F0] border border-[#C59B27]/35 text-xs sm:text-sm text-[#1E1614] focus:outline-none focus:border-[#7A1620]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-[#1E1614] mb-1">
+                    Revealed Overlay Description
+                  </label>
+                  <textarea
+                    rows={4}
+                    value={atelierDraft.overlayDescription}
+                    onChange={(e) =>
+                      setAtelierDraft((prev) => ({
+                        ...prev,
+                        overlayDescription: e.target.value,
+                      }))
+                    }
+                    placeholder={DEFAULT_ATELIER_SHOWCASE.overlayDescription}
+                    className="w-full p-3 rounded-xl bg-[#FBF7F0] border border-[#C59B27]/35 text-xs sm:text-sm text-[#1E1614] leading-relaxed focus:outline-none focus:border-[#7A1620]"
+                  />
+                </div>
+              </div>
+            </div>
+          </form>
+
+          {/* Card B: Signature Wedding Experiences (AccordionGallery — 5 Panels) */}
+          <form
+            onSubmit={handleSaveExperiences}
+            className="bg-[#FFFDF9] border border-[#C59B27]/40 rounded-2xl p-6 sm:p-8 space-y-6"
+          >
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#C59B27]/25">
+              <div>
+                <p className="text-[11px] uppercase tracking-[0.16em] text-[#9E1B24] font-medium">
+                  Card B · Homepage AccordionGallery
+                </p>
+                <h3 className="font-serif text-2xl sm:text-3xl text-[#1E1614] mt-0.5">
+                  Signature Wedding Experiences (5 Panels)
+                </h3>
+                <p className="text-xs text-[#5C4F47] mt-1">
+                  Customize each expanding experience panel&apos;s photography,
+                  title, subtitle, and destination route.
+                </p>
+              </div>
+              <button
+                type="submit"
+                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#7A1620] hover:bg-[#5E1018] text-[#FBF7F0] text-xs font-medium tracking-wide cursor-pointer shrink-0"
+              >
+                <Save className="w-4 h-4 text-[#F3DF99]" />
+                <span>Save All 5 Panels</span>
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 gap-5">
+              {experiencesDraft.map((panel, idx) => (
+                <div
+                  key={panel.id || idx}
+                  className="rounded-2xl border border-[#C59B27]/35 bg-[#FBF7F0] p-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start"
+                >
+                  <div className="lg:col-span-5">
+                    <ImagePickerField
+                      label={`Panel 0${idx + 1} Image`}
+                      value={panel.image}
+                      onChange={(url) =>
+                        setExperiencesDraft((prev) =>
+                          prev.map((p, i) =>
+                            i === idx ? { ...p, image: url } : p
+                          )
+                        )
+                      }
+                      fallbackImage={
+                        DEFAULT_SIGNATURE_EXPERIENCES[idx]?.image ||
+                        '/images/hero-destination-palace.jpg'
+                      }
+                    />
+                  </div>
+
+                  <div className="lg:col-span-7 space-y-3.5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-xs font-medium text-[#1E1614] mb-1">
+                          Panel 0{idx + 1} Label
+                        </label>
+                        <input
+                          type="text"
+                          value={panel.label}
+                          onChange={(e) =>
+                            setExperiencesDraft((prev) =>
+                              prev.map((p, i) =>
+                                i === idx ? { ...p, label: e.target.value } : p
+                              )
+                            )
+                          }
+                          className="w-full h-10 px-3 rounded-xl bg-[#FFFDF9] border border-[#C59B27]/35 text-xs sm:text-sm text-[#1E1614] focus:outline-none focus:border-[#7A1620]"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-[#1E1614] mb-1">
+                          Destination Link
+                        </label>
+                        <input
+                          type="text"
+                          value={panel.link}
+                          onChange={(e) =>
+                            setExperiencesDraft((prev) =>
+                              prev.map((p, i) =>
+                                i === idx ? { ...p, link: e.target.value } : p
+                              )
+                            )
+                          }
+                          placeholder="/venues"
+                          className="w-full h-10 px-3 rounded-xl bg-[#FFFDF9] border border-[#C59B27]/35 text-xs sm:text-sm text-[#1E1614] focus:outline-none focus:border-[#7A1620]"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-medium text-[#1E1614] mb-1">
+                        Subtitle
+                      </label>
+                      <input
+                        type="text"
+                        value={panel.subtitle}
+                        onChange={(e) =>
+                          setExperiencesDraft((prev) =>
+                            prev.map((p, i) =>
+                              i === idx ? { ...p, subtitle: e.target.value } : p
+                            )
+                          )
+                        }
+                        className="w-full h-10 px-3 rounded-xl bg-[#FFFDF9] border border-[#C59B27]/35 text-xs sm:text-sm text-[#1E1614] focus:outline-none focus:border-[#7A1620]"
+                      />
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </form>
         </div>
       )}
 

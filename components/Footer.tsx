@@ -1,6 +1,7 @@
 'use client';
 
-import React from 'react';
+import React, { useRef } from 'react';
+import Link from 'next/link';
 import {
   ArrowUpRight,
   Clock,
@@ -11,6 +12,7 @@ import {
   Youtube,
 } from 'lucide-react';
 import { useTWDData } from '@/context/TWDDataContext';
+import { useLuxuryScrollAnimations } from '@/lib/gsap-animations';
 import { BrandLogoMark } from './Navbar';
 import {
   AmbientFloralVideo,
@@ -31,29 +33,34 @@ const FEATURED_DESTINATIONS = [
 export function Footer() {
   const { navigateTo, applyShortlistAndNavigate, startInquiry, data } =
     useTWDData();
+  const footerRef = useRef<HTMLElement>(null);
+  useLuxuryScrollAnimations(footerRef);
 
   return (
-    <footer className="relative overflow-hidden bg-[#FBF7F0] text-[#1E1614] border-t border-[#C59B27]/35">
+    <footer
+      ref={footerRef}
+      className="relative overflow-hidden bg-[#FBF7F0] text-[#1E1614] border-t border-[#C59B27]/35"
+    >
       {/* Wide Rising Bottom-Center Bougainvillea Garland (flower-3) */}
       <AmbientFloralVideo
         src={FLORAL_VIDEOS.flower3}
-        className="absolute bottom-0 left-1/2 -translate-x-1/2 z-0 w-56 sm:w-72 md:w-[520px] lg:w-[640px] opacity-85"
+        className="absolute bottom-0 left-1/2 -translate-x-1/2 z-0 w-56 sm:w-72 md:w-[520px] lg:w-[640px] opacity-70"
       />
 
       <div className="relative z-20 max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 pt-16 lg:pt-20 pb-28 sm:pb-36 md:pb-48 lg:pb-56">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-12 lg:gap-10 pb-14 border-b border-[#C59B27]/30">
+        <div
+          data-gsap-stagger
+          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-12 lg:gap-10 pb-14 border-b border-[#C59B27]/30"
+        >
           {/* Column 1: Brand Identity */}
-          <div className="lg:col-span-4 space-y-5">
+          <div data-gsap-item className="lg:col-span-4 space-y-5">
             <button
               type="button"
               onClick={() => navigateTo('home')}
               className="text-left cursor-pointer focus-visible:outline-none rounded-xl"
             >
-              <BrandLogoMark compact tone="light" showTagline={false} />
+              <BrandLogoMark tone="light" showTagline={false} />
             </button>
-            <p className="font-serif italic text-xl text-[#9E1B24]">
-              {data.brand.tagline}
-            </p>
             <p className="text-sm leading-relaxed text-[#5C4F47] max-w-sm">
               Born from the 1982 legacy of Dhami Tent House at Delhi Cantt, we
               craft luxury Indian destination weddings, bespoke ambience design,
@@ -62,7 +69,7 @@ export function Footer() {
             </p>
             <div className="flex items-center gap-3 pt-1">
               <a
-                href="https://www.instagram.com/theweddingdreams"
+                href="https://www.instagram.com/theweddingdreamsbyvarunrathor?utm_source=ig_web_button_share_sheet&knvt=ZDNlZDc0MzIxNw=="
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="The Wedding Dreams on Instagram"
@@ -71,7 +78,7 @@ export function Footer() {
                 <Instagram className="w-4 h-4" strokeWidth={1.6} />
               </a>
               <a
-                href="https://www.youtube.com/@theweddingdreams"
+                href="https://www.instagram.com/theweddingdreamsbyvarunrathor?utm_source=ig_web_button_share_sheet&knvt=ZDNlZDc0MzIxNw=="
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="The Wedding Dreams on YouTube"
@@ -83,7 +90,7 @@ export function Footer() {
           </div>
 
           {/* Column 2: Navigation */}
-          <div className="lg:col-span-2 space-y-4">
+          <div data-gsap-item className="lg:col-span-2 space-y-4">
             <h3 className="font-serif text-lg text-[#1E1614] font-medium tracking-wide">
               Navigation
             </h3>
@@ -155,7 +162,7 @@ export function Footer() {
           </div>
 
           {/* Column 3: Signature Destinations */}
-          <div className="lg:col-span-3 space-y-4">
+          <div data-gsap-item className="lg:col-span-3 space-y-4">
             <h3 className="font-serif text-lg text-[#1E1614] font-medium tracking-wide">
               Signature Destinations
             </h3>
@@ -174,7 +181,7 @@ export function Footer() {
           </div>
 
           {/* Column 4: Private Studio Contact */}
-          <div className="lg:col-span-3 space-y-4">
+          <div data-gsap-item className="lg:col-span-3 space-y-4">
             <h3 className="font-serif text-lg text-[#1E1614] font-medium tracking-wide">
               Private Atelier
             </h3>
@@ -244,10 +251,24 @@ export function Footer() {
         </div>
 
         <div className="pt-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-[#5C4F47]">
-          <p>© 2026 The Wedding Dreams. All rights reserved.</p>
-          <p className="text-[#5C4F47]/80">
-            Delhi NCR · Udaipur · Dehradun · Nainital
-          </p>
+          <p>© 2026 The Wedding Dreams. All rights reserved. <br /> Design &amp; develop by Vivek Verma</p>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            <Link
+              href="/privacy-policy"
+              className="hover:text-[#9E1B24] transition-colors"
+            >
+              Privacy Policy
+            </Link>
+            <Link
+              href="/terms"
+              className="hover:text-[#9E1B24] transition-colors"
+            >
+              Terms &amp; Conditions
+            </Link>
+            <span className="text-[#5C4F47]/80">
+              Delhi NCR · Udaipur · Dehradun · Nainital
+            </span>
+          </div>
         </div>
       </div>
     </footer>

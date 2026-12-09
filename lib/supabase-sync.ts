@@ -1,6 +1,8 @@
 import { supabase, isSupabaseConfigured } from '@/lib/supabaseClient';
 import {
   BrandSettings,
+  CatalogCategory,
+  CatalogCategoryType,
   CelebrationTheme,
   ClientTestimonial,
   CRMLead,
@@ -20,6 +22,7 @@ import {
   PartnerType,
   RealWedding,
   SiteContent,
+  slugifyCategoryName,
   TWDStoreData,
   Vendor,
   VendorCategory,
@@ -837,9 +840,32 @@ export interface SupabaseSyncResult {
   error?: string;
 }
 
+let inFlightPublicFetch: Promise<SupabaseSyncResult> | null = null;
+let cachedPublicFetch: {
+  result: SupabaseSyncResult;
+  fetchedAt: number;
+} | null = null;
+const PUBLIC_FETCH_CACHE_TTL_MS = 30_000;
+
 export async function fetchAllFromSupabase(options?: {
   includeLeads?: boolean;
+  forceRefresh?: boolean;
 }): Promise<SupabaseSyncResult> {
+  const includeLeads = Boolean(options?.includeLeads);
+  const forceRefresh = Boolean(options?.forceRefresh);
+
+  if (!includeLeads && !forceRefresh) {
+    if (
+      cachedPublicFetch &&
+      Date.now() - cachedPublicFetch.fetchedAt < PUBLIC_FETCH_CACHE_TTL_MS
+    ) {
+      return cachedPublicFetch.result;
+    }
+    if (inFlightPublicFetch) {
+      return inFlightPublicFetch;
+    }
+  }
+
   const emptyCounts = {
     venues: 0,
     vendors: 0,
@@ -852,7 +878,8 @@ export async function fetchAllFromSupabase(options?: {
     siteSettings: 0,
   };
 
-  if (!isSupabaseConfigured || !supabase) {
+  const client = supabase;
+  if (!isSupabaseConfigured || !client) {
     return {
       connected: false,
       isEmpty: true,
@@ -861,6 +888,7 @@ export async function fetchAllFromSupabase(options?: {
     };
   }
 
+  const runFetch = async (): Promise<SupabaseSyncResult> => {
   try {
     const [
       venuesRes,
@@ -872,37 +900,61 @@ export async function fetchAllFromSupabase(options?: {
       partnersRes,
       jobOpeningsRes,
       jobApplicationsRes,
+      catalogCategoriesRes,
     ] = await Promise.all([
-      supabase.from('venues').select('*'),
-      supabase.from('vendors').select('*'),
-      supabase.from('real_weddings').select('*'),
-      supabase.from('testimonials').select('*'),
-      supabase
+      client
+        .from('venues')
+        .select(
+          'id, name, category, location, guest_capacity, starting_price, rating, featured, description, amenities, media, image_url, image_focus'
+        ),
+      client
+        .from('vendors')
+        .select(
+          'id, name, category, sub_categories, location, starting_price, rating, featured, description, media, image_url'
+        ),
+      client
+        .from('real_weddings')
+        .select(
+          'id, couple_name, location, theme, summary, cover_image, media, image_url'
+        ),
+      client
+        .from('testimonials')
+        .select(
+          'id, couple_name, wedding_location, wedding_type, rating, quote, photo_url'
+        ),
+      client
         .from('site_settings')
         .select('key, value, updated_at')
         .in('key', [SITE_SETTINGS_KEY, 'brand', 'site_content', 'siteContent']),
       options?.includeLeads
-        ? supabase
+        ? client
             .from('crm_leads')
             .select('*')
             .order('created_at', { ascending: false })
         : Promise.resolve({ data: null, error: null }),
       options?.includeLeads
-        ? supabase
+        ? client
             .from('partner_applications')
             .select('*')
             .order('created_at', { ascending: false })
         : Promise.resolve({ data: null, error: null }),
-      supabase
+      client
         .from('job_openings')
-        .select('*')
+        .select(
+          'id, title, department, location, employment_type, experience, description, responsibilities, is_active, created_at'
+        )
         .order('created_at', { ascending: false }),
       options?.includeLeads
-        ? supabase
+        ? client
             .from('job_applications')
             .select('*')
             .order('created_at', { ascending: false })
         : Promise.resolve({ data: null, error: null }),
+      client
+        .from('catalog_categories')
+        .select('id, type, name, slug, display_order, is_active, created_at')
+        .order('display_order', { ascending: true })
+        .order('name', { ascending: true }),
     ]);
 
     const firstError =
@@ -955,6 +1007,10 @@ export async function fetchAllFromSupabase(options?: {
       Array.isArray(jobApplicationsRes.data)
         ? jobApplicationsRes.data.map((r) => rowToJobApplication(r as AnyRow))
         : [];
+    const catalogCategories =
+      !catalogCategoriesRes.error && Array.isArray(catalogCategoriesRes.data)
+        ? catalogCategoriesRes.data.map((r) => rowToCatalogCategory(r as AnyRow))
+        : [];
 
     const settingsRows = Array.isArray(settingsRes.data)
       ? (settingsRes.data as AnyRow[])
@@ -972,6 +1028,9 @@ export async function fetchAllFromSupabase(options?: {
     if (jobOpenings.length > 0) partialData.jobOpenings = jobOpenings;
     if (options?.includeLeads && jobApplications.length > 0) {
       partialData.jobApplications = jobApplications;
+    }
+    if (catalogCategories.length > 0) {
+      partialData.catalogCategories = catalogCategories;
     }
 
     // Parse key/value rows from site_settings
@@ -1013,12 +1072,16 @@ export async function fetchAllFromSupabase(options?: {
       counts.testimonials === 0 &&
       counts.siteSettings === 0;
 
-    return {
+    const result: SupabaseSyncResult = {
       connected: true,
       isEmpty,
       counts,
       partialData,
     };
+    if (!includeLeads) {
+      cachedPublicFetch = { result, fetchedAt: Date.now() };
+    }
+    return result;
   } catch (err) {
     return {
       connected: false,
@@ -1031,6 +1094,16 @@ export async function fetchAllFromSupabase(options?: {
           : 'Could not reach Supabase database.',
     };
   }
+  };
+
+  if (!includeLeads) {
+    inFlightPublicFetch = runFetch().finally(() => {
+      inFlightPublicFetch = null;
+    });
+    return inFlightPublicFetch;
+  }
+
+  return runFetch();
 }
 
 async function upsertInBatches(
@@ -1414,5 +1487,73 @@ export async function deleteJobApplicationInSupabase(
     .from('job_applications')
     .delete()
     .eq('id', ensureUuid('job_application', id));
+  return error ? { ok: false, error: error.message } : { ok: true };
+}
+
+// 10. catalog_categories: id, type, name, slug, display_order, is_active, created_at
+export function catalogCategoryToRow(
+  cat: CatalogCategory,
+  options?: { includeId?: boolean }
+): AnyRow {
+  const row: AnyRow = {
+    type: cat.type,
+    name: cat.name,
+    slug: cat.slug || slugifyCategoryName(cat.name),
+    display_order: cat.displayOrder,
+    is_active: cat.isActive,
+  };
+  if (options?.includeId !== false) {
+    row.id = ensureUuid('catalog_category', cat.id);
+  }
+  return row;
+}
+
+export function rowToCatalogCategory(row: AnyRow): CatalogCategory {
+  const rawType = asString(row.type, 'venue');
+  const type: CatalogCategoryType = rawType === 'vendor' ? 'vendor' : 'venue';
+  const name = asString(row.name);
+  return {
+    id: asString(row.id),
+    type,
+    name,
+    slug: asString(row.slug) || slugifyCategoryName(name),
+    displayOrder: asNumber(row.display_order ?? row.displayOrder, 0),
+    isActive: asBool(row.is_active ?? row.isActive, true),
+    createdAt: asString(
+      row.created_at ?? row.createdAt,
+      new Date().toISOString()
+    ),
+  };
+}
+
+export async function insertCatalogCategoryInSupabase(
+  cat: CatalogCategory
+): Promise<CloudWriteResult> {
+  return insertAutoIdRow(
+    'catalog_categories',
+    catalogCategoryToRow(cat, { includeId: false })
+  );
+}
+
+export async function upsertCatalogCategoryInSupabase(
+  cat: CatalogCategory
+): Promise<CloudWriteResult> {
+  if (!isSupabaseConfigured || !supabase) return { ok: true };
+  const { error } = await supabase
+    .from('catalog_categories')
+    .upsert(catalogCategoryToRow(cat, { includeId: true }), {
+      onConflict: 'id',
+    });
+  return error ? { ok: false, error: error.message } : { ok: true };
+}
+
+export async function deleteCatalogCategoryFromSupabase(
+  id: string
+): Promise<CloudWriteResult> {
+  if (!isSupabaseConfigured || !supabase) return { ok: true };
+  const { error } = await supabase
+    .from('catalog_categories')
+    .delete()
+    .eq('id', ensureUuid('catalog_category', id));
   return error ? { ok: false, error: error.message } : { ok: true };
 }

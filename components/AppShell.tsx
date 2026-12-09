@@ -11,6 +11,9 @@ import { Navbar } from '@/components/Navbar';
 import { Footer } from '@/components/Footer';
 import { HeroCarousel } from '@/components/home/HeroCarousel';
 import { FeaturedVenuesShowcase } from '@/components/home/FeaturedVenuesShowcase';
+import { AtelierScrollExpandSection } from '@/components/home/AtelierScrollExpandSection';
+import { CuratedDestinationsSection } from '@/components/home/CuratedDestinationsSection';
+import { SignatureExperiencesSection } from '@/components/home/SignatureExperiencesSection';
 import { FeaturedVendorsStrip } from '@/components/home/FeaturedVendorsStrip';
 import { ArchitecturalScenography } from '@/components/home/ArchitecturalScenography';
 import { AboutFounder } from '@/components/home/AboutFounder';
@@ -22,6 +25,9 @@ import { BecomePartnerShowcase } from '@/components/home/BecomePartnerShowcase';
 import { ClientTestimonialsMarquee } from '@/components/home/ClientTestimonialsMarquee';
 import { JoinWithUsSection } from '@/components/home/JoinWithUsSection';
 import { FloatingWhatsAppButton } from '@/components/ui/FloatingWhatsAppButton';
+import { LuxuryPreloader } from '@/components/LuxuryPreloader';
+import { ShortlistProvider } from '@/components/ShortlistProvider';
+import { ShortlistDrawer } from '@/components/ShortlistDrawer';
 
 const ViewFallback = () => (
   <div className="min-h-[60vh] bg-[#FBF7F0] flex items-center justify-center">
@@ -73,6 +79,9 @@ function HomeView() {
     <div ref={homeRef}>
       <HeroCarousel />
       <FeaturedVenuesShowcase />
+      <AtelierScrollExpandSection />
+      <CuratedDestinationsSection />
+      <SignatureExperiencesSection />
       <FeaturedVendorsStrip />
       <ArchitecturalScenography />
       <AboutFounder />
@@ -95,6 +104,7 @@ function ActiveViewRouter() {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FBF7F0] text-[#1E1614] overflow-x-clip">
+      {!isAdminRoute && activeView === 'home' && <LuxuryPreloader />}
       {!isAdminRoute && <Navbar />}
 
       <main className="flex-1">
@@ -123,7 +133,12 @@ function ActiveViewRouter() {
       </main>
 
       {!isAdminRoute && <Footer />}
-      {!isAdminRoute && <FloatingWhatsAppButton />}
+      {!isAdminRoute && (
+        <ShortlistProvider>
+          <ShortlistDrawer />
+          <FloatingWhatsAppButton />
+        </ShortlistProvider>
+      )}
 
       {/* Refined Luxury Ivory & Antique Gold Confirmation Toast */}
       <AnimatePresence>

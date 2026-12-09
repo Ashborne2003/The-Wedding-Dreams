@@ -23,7 +23,7 @@ export const LOCATIONS = [
   'Neemrana Rajasthan',
 ] as const;
 
-export type LocationName = (typeof LOCATIONS)[number];
+export type LocationName = (typeof LOCATIONS)[number] | (string & {});
 
 export const VENUE_CATEGORIES = [
   'Luxury Wedding farmhouses',
@@ -36,7 +36,7 @@ export const VENUE_CATEGORIES = [
   'Small party halls',
 ] as const;
 
-export type VenueCategory = (typeof VENUE_CATEGORIES)[number];
+export type VenueCategory = (typeof VENUE_CATEGORIES)[number] | (string & {});
 
 export const VENDOR_SUBCATEGORIES = {
   Decorator: [
@@ -203,7 +203,49 @@ export const VENDOR_CATEGORIES = [
   'Backend Planning Essentials',
 ] as const;
 
-export type VendorCategory = (typeof VENDOR_CATEGORIES)[number];
+export type VendorCategory = (typeof VENDOR_CATEGORIES)[number] | (string & {});
+
+export type CatalogCategoryType = 'venue' | 'vendor';
+
+export interface CatalogCategory {
+  id: string;
+  type: CatalogCategoryType;
+  name: string;
+  slug: string;
+  displayOrder: number;
+  isActive: boolean;
+  createdAt: string;
+}
+
+export function slugifyCategoryName(name: string): string {
+  return name
+    .trim()
+    .toLowerCase()
+    .replace(/&/g, ' and ')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+export const DEFAULT_CATALOG_CATEGORIES: CatalogCategory[] = [
+  ...VENUE_CATEGORIES.map((name, idx) => ({
+    id: `cat-venue-${idx + 1}`,
+    type: 'venue' as const,
+    name,
+    slug: slugifyCategoryName(name),
+    displayOrder: idx + 1,
+    isActive: true,
+    createdAt: '2026-01-01T00:00:00.000Z',
+  })),
+  ...VENDOR_CATEGORIES.map((name, idx) => ({
+    id: `cat-vendor-${idx + 1}`,
+    type: 'vendor' as const,
+    name,
+    slug: slugifyCategoryName(name),
+    displayOrder: idx + 1,
+    isActive: true,
+    createdAt: '2026-01-01T00:00:00.000Z',
+  })),
+];
 
 export const GUEST_COUNT_OPTIONS = [
   'Under 100',
@@ -222,7 +264,7 @@ export const CELEBRATION_THEMES = [
   'Destination Beach/Hills',
 ] as const;
 
-export type CelebrationTheme = (typeof CELEBRATION_THEMES)[number];
+export type CelebrationTheme = (typeof CELEBRATION_THEMES)[number] | (string & {});
 
 export type ActiveView =
   | 'home'
@@ -551,11 +593,30 @@ export interface JobApplication {
   createdAt: string;
 }
 
+export interface AtelierShowcaseSettings {
+  mediaType: 'image' | 'video';
+  mediaUrl: string;
+  posterUrl?: string;
+  initialTitle: string;
+  overlayHeading: string;
+  overlayDescription: string;
+}
+
+export interface SignatureExperienceItem {
+  id: string;
+  label: string;
+  subtitle: string;
+  link: string;
+  image: string;
+}
+
 export interface SiteContent {
   heroSlides: HeroSlideItem[];
   scenographyItems: ScenographyItem[];
   founder: FounderContent;
   teamMembers: TeamMember[];
+  atelierShowcase?: AtelierShowcaseSettings;
+  signatureExperiences?: SignatureExperienceItem[];
 }
 
 export interface TWDStoreData {
@@ -569,6 +630,7 @@ export interface TWDStoreData {
   partnerApplications: PartnerApplication[];
   jobOpenings: JobOpening[];
   jobApplications: JobApplication[];
+  catalogCategories?: CatalogCategory[];
   brand: BrandSettings;
   siteContent: SiteContent;
   shortlistedVenueIds: string[];

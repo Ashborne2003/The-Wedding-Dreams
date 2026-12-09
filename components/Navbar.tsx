@@ -15,13 +15,13 @@ const NAV_ITEMS: { label: string; view: ActiveView }[] = [
   { label: 'Venues', view: 'venues' },
   { label: 'Vendors', view: 'vendors' },
   { label: 'Real Wedding', view: 'real-wedding' },
+  { label: 'Become a Partner', view: 'partner' },
   { label: 'Contact Us', view: 'contact' },
 ];
 
 export function BrandLogoMark({
   compact = false,
   tone = 'light',
-  showTagline = true,
 }: {
   compact?: boolean;
   tone?: 'light' | 'hero';
@@ -29,113 +29,29 @@ export function BrandLogoMark({
 }) {
   const { data } = useTWDData();
   const isHero = tone === 'hero';
-
-  if (data.brand.logoDataUrl) {
-    return (
-      <div
-        className={`flex items-center gap-2 ${
-          compact ? 'h-12 md:h-14' : 'h-16 sm:h-20 lg:h-24'
-        } shrink-0`}
-      >
-        <div className="relative h-full flex items-center py-0.5">
-          {/* Uploaded custom brand logo persisted in localStorage */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={data.brand.logoDataUrl}
-            alt={`${data.brand.companyName}®`}
-            width={240}
-            height={80}
-            className={`h-full w-auto object-contain transition-all duration-300 ${
-              compact
-                ? 'max-w-[140px] sm:max-w-[170px] xl:max-w-[215px]'
-                : 'max-w-[180px] sm:max-w-[230px] lg:max-w-[280px] xl:max-w-[330px]'
-            } ${
-              isHero ? 'drop-shadow-[0_2px_10px_rgba(30,22,20,0.45)]' : ''
-            }`}
-          />
-          <sup
-            aria-hidden="true"
-            className={`text-[10px] font-sans font-semibold self-start mt-1 ml-0.5 leading-none transition-colors duration-300 ${
-              isHero
-                ? 'text-[#F3DF99] drop-shadow-[0_1px_4px_rgba(30,22,20,0.6)]'
-                : 'text-[#C59B27]'
-            }`}
-          >
-            ®
-          </sup>
-        </div>
-      </div>
-    );
-  }
+  const logoSrc = data.brand.logoDataUrl || '/images/logo-full-bg-rem.png';
 
   return (
     <div
-      className={`flex items-center gap-2.5 xl:gap-3.5 ${
-        compact ? 'h-12 md:h-14' : 'h-16 sm:h-20 lg:h-24'
+      className={`flex items-center gap-2 ${
+        compact ? 'h-12 md:h-14' : 'h-[72px] sm:h-20 lg:h-24'
       } shrink-0`}
     >
-      {/* Uploadable Royal Crest Placeholder — replaceable anytime in Admin Portal */}
-      <div
-        className={`relative flex items-center justify-center border shrink-0 transition-colors duration-500 ${
-          compact
-            ? 'w-9 h-9 sm:w-10 sm:h-10 xl:w-12 xl:h-12'
-            : 'w-11 h-11 sm:w-12 sm:h-12 lg:w-14 lg:h-14 xl:w-16 xl:h-16'
-        } ${
-          isHero
-            ? 'border-[#FBF7F0]/75 bg-[#1E1614]/30 backdrop-blur-xs'
-            : 'border-[#C59B27]/80 bg-[#FFFDF9]'
-        }`}
-      >
-        <div
-          className={`absolute inset-1 border pointer-events-none transition-colors duration-500 ${
-            isHero ? 'border-[#C59B27]/70' : 'border-[#C59B27]/40'
+      <div className="relative h-full flex items-center py-0.5">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={logoSrc}
+          alt={`${data.brand.companyName || 'The Wedding Dreams'}®`}
+          width={240}
+          height={80}
+          className={`h-full w-auto object-contain transition-all duration-300 ${
+            compact
+              ? 'max-w-[140px] sm:max-w-[170px] xl:max-w-[215px]'
+              : 'max-w-[205px] sm:max-w-[240px] lg:max-w-[280px] xl:max-w-[330px]'
+          } ${
+            isHero ? 'drop-shadow-[0_2px_10px_rgba(30,22,20,0.45)]' : ''
           }`}
         />
-        <span
-          className={`font-serif font-semibold tracking-wider leading-none transition-colors duration-500 ${
-            compact
-              ? 'text-sm sm:text-base xl:text-xl'
-              : 'text-base sm:text-xl lg:text-2xl xl:text-[26px]'
-          } ${
-            isHero ? 'text-[#FBF7F0]' : 'text-[#9E1B24]'
-          }`}
-        >
-          WD
-        </span>
-      </div>
-
-      <div className="flex flex-col justify-center min-w-0">
-        <span
-          className={`font-serif font-medium tracking-[0.02em] whitespace-nowrap leading-none inline-flex items-start transition-colors duration-500 ${
-            compact
-              ? 'text-base sm:text-lg xl:text-2xl'
-              : 'text-lg sm:text-xl lg:text-2xl xl:text-[32px]'
-          } ${
-            isHero
-              ? 'text-[#FFFDF9] drop-shadow-[0_1px_8px_rgba(30,22,20,0.45)]'
-              : 'text-[#1E1614]'
-          }`}
-        >
-          <span>The Wedding Dreams</span>
-          <sup
-            className={`text-[9px] sm:text-[10px] xl:text-[11px] font-sans font-semibold ml-0.5 mt-0.5 leading-none ${
-              isHero ? 'text-[#F3DF99]' : 'text-[#C59B27]'
-            }`}
-          >
-            ®
-          </sup>
-        </span>
-        {showTagline && (
-          <span
-            className={`text-[9.5px] sm:text-[10px] xl:text-[11.5px] tracking-[0.09em] xl:tracking-[0.11em] whitespace-nowrap truncate leading-tight mt-1 transition-colors duration-500 ${
-              isHero
-                ? 'text-[#F3DF99]/95 drop-shadow-[0_1px_6px_rgba(30,22,20,0.5)]'
-                : 'text-[#5C4F47]'
-            }`}
-          >
-            {data.brand.tagline}
-          </span>
-        )}
       </div>
     </div>
   );
@@ -149,21 +65,38 @@ export function Navbar() {
 
   useGSAP(
     () => {
-      if (!headerRef.current || isReducedMotionPreferred()) return;
-      gsap.from(headerRef.current, {
-        y: -16,
-        opacity: 0,
-        duration: 0.75,
-        ease: 'power3.out',
-        clearProps: 'transform,opacity',
-      });
+      const header = headerRef.current;
+      if (!header || isReducedMotionPreferred()) return;
+
+      if (document.documentElement.dataset.twdPreloading === 'true') {
+        gsap.set(header, { y: -20, opacity: 0 });
+      }
+
+      const handleHeroStagger = () => {
+        gsap.fromTo(
+          header,
+          { y: -20, opacity: 0 },
+          {
+            y: 0,
+            opacity: 1,
+            duration: 0.8,
+            ease: 'power3.out',
+            clearProps: 'transform,opacity',
+          }
+        );
+      };
+
+      window.addEventListener('twd:hero-stagger', handleHeroStagger);
+      return () => {
+        window.removeEventListener('twd:hero-stagger', handleHeroStagger);
+      };
     },
     { scope: headerRef }
   );
 
   useEffect(() => {
     const handleScroll = () => {
-      setIsScrolled(window.scrollY > 40);
+      setIsScrolled(window.scrollY >= 40);
     };
     handleScroll();
     window.addEventListener('scroll', handleScroll, { passive: true });
@@ -193,24 +126,24 @@ export function Navbar() {
         className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
           isIvoryBar
             ? 'bg-[#FBF7F0]/94 backdrop-blur-md border-b border-[#C59B27]/30 py-2 shadow-[0_8px_30px_-20px_rgba(30,22,20,0.18)]'
-            : 'bg-gradient-to-b from-[#1E1614]/52 via-[#1E1614]/18 to-transparent border-b border-transparent py-3.5'
+            : 'bg-transparent border-b-0 border-transparent shadow-none py-3.5'
         }`}
       >
-        <div className="w-full px-4 sm:px-6 lg:px-10 flex items-center justify-between lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-3 lg:gap-3 xl:gap-5">
+        <div className="w-full px-4 sm:px-6 xl:px-8 2xl:px-10 flex items-center justify-between gap-3 xl:gap-5 2xl:gap-6">
           {/* Left: Large Prominent Clickable Brand Logo */}
           <button
             type="button"
             onClick={() => handleNavClick('home')}
             aria-label="The Wedding Dreams Home"
-            className="justify-self-start text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C59B27] transition-opacity duration-300 hover:opacity-90 cursor-pointer shrink-0 min-w-0 max-w-[calc(100%-56px)] lg:max-w-none overflow-hidden rounded-xl"
+            className="text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C59B27] transition-opacity duration-300 hover:opacity-90 cursor-pointer shrink-0 min-w-0 max-w-[calc(100%-56px)] xl:max-w-none overflow-hidden rounded-xl"
           >
             <BrandLogoMark tone={isIvoryBar ? 'light' : 'hero'} />
           </button>
 
-          {/* Center: Editorial Navigation Links */}
+          {/* Center: Editorial Navigation Links (switches to Hamburger below xl / 1280px) */}
           <nav
             aria-label="Primary Navigation"
-            className="hidden lg:flex items-center justify-self-center gap-2.5 xl:gap-5"
+            className="hidden xl:flex items-center justify-center gap-4 2xl:gap-6 min-w-0"
           >
             {NAV_ITEMS.map((item) => {
               const isActive = activeView === item.view;
@@ -220,7 +153,7 @@ export function Navbar() {
                   type="button"
                   onClick={() => handleNavClick(item.view)}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`group relative py-2 text-[12.5px] xl:text-[14px] tracking-[0.03em] xl:tracking-[0.04em] transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none rounded-xl ${
+                  className={`group relative py-2 text-[13px] 2xl:text-sm tracking-[0.02em] 2xl:tracking-[0.04em] transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none rounded-xl ${
                     isIvoryBar
                       ? isActive
                         ? 'text-[#9E1B24] font-medium'
@@ -244,9 +177,9 @@ export function Navbar() {
 
           </nav>
 
-          <div className="justify-self-end flex items-center">
+          <div className="flex items-center shrink-0">
             {/* Right: Global Predictive Search + Magnetic Plan Your Wedding CTA Pill */}
-            <div className="hidden lg:flex items-center gap-2.5 xl:gap-3 shrink-0">
+            <div className="hidden xl:flex items-center gap-2.5 2xl:gap-3 shrink-0">
               <GlobalPredictiveSearch
                 tone={isIvoryBar ? 'light' : 'hero'}
                 variant="header"
@@ -257,7 +190,7 @@ export function Navbar() {
                   setMobileMenuOpen(false);
                   startInquiry();
                 }}
-                className="group inline-flex items-center gap-1.5 xl:gap-2 pl-3.5 pr-3 xl:pl-4 xl:pr-3.5 py-2 xl:py-2.5 rounded-full bg-[#9E1B24] hover:bg-[#82151D] border border-[#C59B27]/50 text-[#FFFDF9] text-[12px] xl:text-[13px] font-medium tracking-[0.025em] transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C59B27]"
+                className="group inline-flex items-center gap-1.5 2xl:gap-2 px-4 py-2 rounded-full bg-[#9E1B24] hover:bg-[#82151D] border border-[#C59B27]/50 text-[#FFFDF9] text-xs 2xl:text-sm font-medium tracking-[0.025em] transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C59B27]"
               >
                 <span>Plan Your Wedding</span>
                 <span className="relative flex items-center justify-center w-4 h-4 xl:w-5 xl:h-5">
@@ -280,7 +213,7 @@ export function Navbar() {
                   ? 'Close navigation menu'
                   : 'Open navigation menu'
               }
-              className={`lg:hidden inline-flex items-center justify-center w-11 h-11 min-w-[44px] min-h-[44px] border transition-colors cursor-pointer shrink-0 rounded-xl ${
+              className={`xl:hidden inline-flex items-center justify-center w-11 h-11 min-w-[44px] min-h-[44px] border transition-colors cursor-pointer shrink-0 rounded-xl ${
                 isIvoryBar
                   ? 'border-[#C59B27]/45 bg-[#FFFDF9]/80 text-[#1E1614] hover:border-[#9E1B24]'
                   : 'border-[#FFFDF9]/55 bg-[#1E1614]/30 backdrop-blur-xs text-[#FFFDF9] hover:border-[#F3DF99]'
@@ -306,7 +239,7 @@ export function Navbar() {
               exit={{ opacity: 0 }}
               transition={{ duration: 0.25 }}
               onClick={() => setMobileMenuOpen(false)}
-              className="fixed inset-0 z-40 lg:hidden bg-[#1E1614]/45 backdrop-blur-xs"
+              className="fixed inset-0 z-40 xl:hidden bg-[#1E1614]/45 backdrop-blur-xs"
             />
             <motion.aside
               role="dialog"
@@ -317,7 +250,7 @@ export function Navbar() {
               animate={{ x: 0 }}
               exit={{ x: '100%' }}
               transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-              className="fixed top-0 right-0 bottom-0 z-50 w-[86vw] max-w-sm lg:hidden bg-[#FBF7F0] border-l border-[#C59B27]/35 shadow-[-16px_0_40px_rgba(30,22,20,0.18)] flex flex-col justify-between overflow-y-auto overscroll-contain text-[#1E1614]"
+              className="fixed top-0 right-0 bottom-0 z-50 w-[86vw] max-w-sm xl:hidden bg-[#FBF7F0] border-l border-[#C59B27]/35 shadow-[-16px_0_40px_rgba(30,22,20,0.18)] flex flex-col justify-between overflow-y-auto overscroll-contain text-[#1E1614]"
             >
               <div className="p-6">
                 <div className="flex items-center justify-between gap-3 pb-5 border-b border-[#C59B27]/30">

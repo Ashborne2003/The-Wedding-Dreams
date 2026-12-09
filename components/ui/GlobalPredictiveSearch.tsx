@@ -229,8 +229,8 @@ export function GlobalPredictiveSearch({
           variant === 'drawer'
             ? 'w-full h-11 bg-[#FFFDF9] border border-[#C59B27]/50 focus-within:border-[#9E1B24]'
             : isHero
-              ? 'w-32 xl:w-48 2xl:w-56 h-9 bg-[#1E1614]/30 backdrop-blur-xs border border-[#FFFDF9]/45 focus-within:border-[#F3DF99]'
-              : 'w-32 xl:w-48 2xl:w-56 h-9 bg-[#FFFDF9]/90 border border-[#C59B27]/45 focus-within:border-[#9E1B24]'
+              ? 'w-36 lg:w-40 xl:w-52 shrink h-9 bg-[#1E1614]/30 backdrop-blur-xs border border-[#FFFDF9]/45 focus-within:border-[#F3DF99]'
+              : 'w-36 lg:w-40 xl:w-52 shrink h-9 bg-[#FFFDF9]/90 border border-[#C59B27]/45 focus-within:border-[#9E1B24]'
         }`}
       >
         <Search

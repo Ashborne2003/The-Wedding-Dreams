@@ -8,19 +8,17 @@ import {
   ChevronRight,
   Flower2,
   MapPin,
-  Pause,
-  Play,
   Star,
   X,
 } from 'lucide-react';
 import { useTWDData } from '@/context/TWDDataContext';
 import { ClientTestimonial } from '@/lib/twd-types';
 import { LuxuryImage } from '@/components/ui/LuxuryImage';
+import { FadeContent } from '@/components/FadeContent';
 
 export function ClientTestimonialsMarquee() {
   const { data, startInquiry } = useTWDData();
   const prefersReducedMotion = useReducedMotion();
-  const [isPaused, setIsPaused] = useState(false);
   const [spotlightId, setSpotlightId] = useState<string | null>(null);
 
   const testimonials = data.testimonials;
@@ -52,7 +50,15 @@ export function ClientTestimonialsMarquee() {
       className="relative bg-[#F3EBE0] text-[#1E1614] border-t border-[#C59B27]/35 py-24 lg:py-32 overflow-hidden"
     >
       {/* Masthead */}
-      <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 pb-12">
+      <FadeContent
+        effect="mist"
+        duration={1.8}
+        ease="power2.out"
+        stagger={0.1}
+        threshold={0.1}
+        once={true}
+        className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 pb-12"
+      >
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-8 border-b border-[#C59B27]/30">
           <div className="space-y-3 max-w-2xl">
             <div className="flex items-center gap-2 text-xs tracking-[0.18em] text-[#9A7412] font-semibold uppercase">
@@ -68,35 +74,15 @@ export function ClientTestimonialsMarquee() {
             </h2>
           </div>
 
-          {/* Subtle Motion Control & Count Metadata */}
+          {/* Subtle Count Metadata */}
           <div className="flex flex-wrap items-center gap-4">
             <span className="text-xs text-[#5C4F47] tabular-nums">
               {testimonials.length} Verified Family Reviews · Click any card to
               read full story
             </span>
-            {!prefersReducedMotion && (
-              <button
-                type="button"
-                onClick={() => setIsPaused((prev) => !prev)}
-                aria-pressed={isPaused}
-                className="min-h-[40px] px-4 py-2 bg-[#FFFDF9] border border-[#C59B27]/45 hover:border-[#9E1B24] text-xs font-medium text-[#1E1614] hover:text-[#9E1B24] inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap rounded-xl"
-              >
-                {isPaused ? (
-                  <>
-                    <Play className="w-3.5 h-3.5 text-[#9E1B24]" />
-                    <span>Resume Glide</span>
-                  </>
-                ) : (
-                  <>
-                    <Pause className="w-3.5 h-3.5 text-[#C59B27]" />
-                    <span>Pause Glide</span>
-                  </>
-                )}
-              </button>
-            )}
           </div>
         </div>
-      </div>
+      </FadeContent>
 
       {/* Editorial Motion Marquee (Staggered Vertical Rhythm + Smooth Hover Pause) */}
       <div className="relative w-full">
@@ -114,7 +100,12 @@ export function ClientTestimonialsMarquee() {
           </>
         )}
 
-        <div
+        <FadeContent
+          effect="mist"
+          duration={1.8}
+          ease="power2.out"
+          threshold={0.1}
+          once={true}
           className={
             prefersReducedMotion
               ? 'max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 overflow-x-auto pb-8'
@@ -126,7 +117,7 @@ export function ClientTestimonialsMarquee() {
               prefersReducedMotion
                 ? 'flex items-stretch gap-6 w-max'
                 : `twd-marquee-track gap-6 lg:gap-7 ${
-                    isPaused || Boolean(spotlightItem) ? 'is-paused' : ''
+                    spotlightItem ? 'is-paused' : ''
                   }`
             }
           >
@@ -196,7 +187,7 @@ export function ClientTestimonialsMarquee() {
               );
             })}
           </div>
-        </div>
+        </FadeContent>
       </div>
 
       {/* Spotlight Full Story Modal */}

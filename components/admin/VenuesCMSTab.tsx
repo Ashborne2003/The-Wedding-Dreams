@@ -10,6 +10,7 @@ import {
   Plus,
   Search,
   Star,
+  Tag,
   Trash2,
   X,
 } from 'lucide-react';
@@ -27,6 +28,7 @@ import {
 import { ImagePickerField } from '@/components/admin/ImagePickerField';
 import { MediaGalleryManager } from '@/components/admin/MediaGalleryManager';
 import { ConfirmDialog } from '@/components/admin/ConfirmDialog';
+import { CategoryManagerModal } from '@/components/admin/CategoryManagerModal';
 import {
   AdminTableSkeleton,
   SkeletonBar,
@@ -75,12 +77,18 @@ export function VenuesCMSTab({ onNotify }: VenuesCMSTabProps) {
   const {
     data,
     cloudStatus,
+    venueCategories,
     addVenue,
     updateVenue,
     deleteVenue,
     toggleVenueFeatured,
   } = useTWDData();
   const isFetchingCloud = cloudStatus.connectionState === 'syncing';
+  const [categoryManagerOpen, setCategoryManagerOpen] = useState(false);
+  const [customCategory, setCustomCategory] = useState('');
+  const [customLocation, setCustomLocation] = useState('');
+  const [showCustomTheme, setShowCustomTheme] = useState(false);
+  const [customThemeInput, setCustomThemeInput] = useState('');
 
   const [search, setSearch] = useState('');
   const [locationFilter, setLocationFilter] = useState('');
@@ -156,10 +164,19 @@ export function VenuesCMSTab({ onNotify }: VenuesCMSTabProps) {
       .map((item) => item.trim())
       .filter(Boolean);
 
+    const resolvedCategory =
+      form.category === '__other__'
+        ? customCategory.trim() || venueCategories[0] || 'Luxury Wedding farmhouses'
+        : form.category;
+    const resolvedLocation =
+      form.location === '__other__'
+        ? customLocation.trim() || 'Delhi NCR'
+        : form.location;
+
     const payload: Omit<Venue, 'id'> = {
       name: form.name.trim(),
-      category: form.category,
-      location: form.location,
+      category: resolvedCategory,
+      location: resolvedLocation,
       guestCapacity:
         form.guestCapacity.trim() ||
         `${form.minGuests} - ${form.maxGuests} Guests`,
@@ -207,14 +224,24 @@ export function VenuesCMSTab({ onNotify }: VenuesCMSTabProps) {
           </h2>
         </div>
 
-        <button
-          type="button"
-          onClick={openCreateDrawer}
-          className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] text-xs font-medium tracking-wide cursor-pointer whitespace-nowrap"
-        >
-          <Plus className="w-4 h-4 text-[#F3DF99]" />
-          <span>Add New Venue</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => setCategoryManagerOpen(true)}
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 border border-[#C59B27]/50 bg-[#FFFDF9] hover:bg-[#F3EBE0] text-[#1E1614] text-xs font-medium tracking-wide cursor-pointer whitespace-nowrap"
+          >
+            <Tag className="w-3.5 h-3.5 text-[#7A1620]" />
+            <span>Manage Categories</span>
+          </button>
+          <button
+            type="button"
+            onClick={openCreateDrawer}
+            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] text-xs font-medium tracking-wide cursor-pointer whitespace-nowrap"
+          >
+            <Plus className="w-4 h-4 text-[#F3DF99]" />
+            <span>Add New Venue</span>
+          </button>
+        </div>
       </div>
 
       {/* Filter Bar */}
@@ -254,8 +281,8 @@ export function VenuesCMSTab({ onNotify }: VenuesCMSTabProps) {
             onChange={(e) => setCategoryFilter(e.target.value)}
             className="w-full h-10 appearance-none pl-3 pr-8 bg-[#FBF7F0] border border-[#C59B27]/30 text-xs text-[#1E1614] focus:outline-none focus:border-[#9E1B24] cursor-pointer truncate"
           >
-            <option value="">All 8 Venue Categories</option>
-            {VENUE_CATEGORIES.map((cat) => (
+            <option value="">All {venueCategories.length} Venue Categories</option>
+            {venueCategories.map((cat) => (
               <option key={cat} value={cat}>
                 {cat}
               </option>
@@ -482,17 +509,32 @@ export function VenuesCMSTab({ onNotify }: VenuesCMSTabProps) {
                       }
                       className="w-full h-10 px-3 bg-[#FBF7F0] border border-[#C59B27]/35 text-xs text-[#1E1614]"
                     >
-                      {VENUE_CATEGORIES.map((cat) => (
+                      {venueCategories.map((cat) => (
                         <option key={cat} value={cat}>
                           {cat}
                         </option>
                       ))}
+                      {form.category &&
+                      form.category !== '__other__' &&
+                      !venueCategories.includes(form.category) ? (
+                        <option value={form.category}>{form.category}</option>
+                      ) : null}
+                      <option value="__other__">Other (Specify)</option>
                     </select>
+                    {form.category === '__other__' ? (
+                      <input
+                        type="text"
+                        value={customCategory}
+                        onChange={(e) => setCustomCategory(e.target.value)}
+                        placeholder="Specify custom venue category..."
+                        className="mt-2 w-full h-9 px-3 bg-[#FBF7F0] border border-[#C59B27]/45 text-xs text-[#1E1614] focus:outline-none focus:border-[#9E1B24]"
+                      />
+                    ) : null}
                   </div>
 
                   <div>
                     <label className="block text-xs font-medium text-[#1E1614] mb-1">
-                      Location (22 Regions) *
+                      Location (Pan-India) *
                     </label>
                     <select
                       value={form.location}
@@ -509,7 +551,22 @@ export function VenuesCMSTab({ onNotify }: VenuesCMSTabProps) {
                           {loc}
                         </option>
                       ))}
+                      {form.location &&
+                      form.location !== '__other__' &&
+                      !(LOCATIONS as readonly string[]).includes(form.location) ? (
+                        <option value={form.location}>{form.location}</option>
+                      ) : null}
+                      <option value="__other__">Other (Specify)</option>
                     </select>
+                    {form.location === '__other__' ? (
+                      <input
+                        type="text"
+                        value={customLocation}
+                        onChange={(e) => setCustomLocation(e.target.value)}
+                        placeholder="Specify custom city / region (e.g., Goa, Mumbai)..."
+                        className="mt-2 w-full h-9 px-3 bg-[#FBF7F0] border border-[#C59B27]/45 text-xs text-[#1E1614] focus:outline-none focus:border-[#9E1B24]"
+                      />
+                    ) : null}
                   </div>
 
                   <div>
@@ -630,7 +687,12 @@ export function VenuesCMSTab({ onNotify }: VenuesCMSTabProps) {
                     Ideal Celebration Aesthetics
                   </p>
                   <div className="flex flex-wrap gap-2">
-                    {CELEBRATION_THEMES.map((theme) => {
+                    {[
+                      ...CELEBRATION_THEMES,
+                      ...form.themes.filter(
+                        (t) => !(CELEBRATION_THEMES as readonly string[]).includes(t)
+                      ),
+                    ].map((theme) => {
                       const active = form.themes.includes(theme);
                       return (
                         <button
@@ -648,7 +710,43 @@ export function VenuesCMSTab({ onNotify }: VenuesCMSTabProps) {
                         </button>
                       );
                     })}
+                    <button
+                      type="button"
+                      onClick={() => setShowCustomTheme((v) => !v)}
+                      className="px-3 py-1.5 text-xs border border-dashed border-[#C59B27] bg-[#FBF7F0] text-[#7A1620] hover:bg-[#F3EBE0] transition-colors cursor-pointer"
+                    >
+                      + Other (Specify)
+                    </button>
                   </div>
+                  {showCustomTheme ? (
+                    <div className="flex gap-2 pt-1 max-w-sm">
+                      <input
+                        type="text"
+                        value={customThemeInput}
+                        onChange={(e) => setCustomThemeInput(e.target.value)}
+                        placeholder="Specify custom aesthetic / theme..."
+                        className="flex-1 h-9 px-3 bg-[#FBF7F0] border border-[#C59B27]/45 text-xs text-[#1E1614] focus:outline-none focus:border-[#9E1B24]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const clean = customThemeInput.trim();
+                          if (!clean) return;
+                          if (!form.themes.includes(clean)) {
+                            setForm((prev) => ({
+                              ...prev,
+                              themes: [...prev.themes, clean],
+                            }));
+                          }
+                          setCustomThemeInput('');
+                          setShowCustomTheme(false);
+                        }}
+                        className="px-3 h-9 bg-[#9E1B24] text-[#FFFDF9] text-xs font-medium hover:bg-[#82151D] cursor-pointer"
+                      >
+                        Add
+                      </button>
+                    </div>
+                  ) : null}
                 </div>
 
                 {/* Amenities */}
@@ -738,6 +836,12 @@ export function VenuesCMSTab({ onNotify }: VenuesCMSTabProps) {
             setPendingDelete(null);
           }
         }}
+      />
+
+      <CategoryManagerModal
+        isOpen={categoryManagerOpen}
+        onClose={() => setCategoryManagerOpen(false)}
+        type="venue"
       />
     </div>
   );

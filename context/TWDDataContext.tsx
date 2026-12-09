@@ -5,17 +5,22 @@ import React, {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
 } from 'react';
 import {
   ActiveView,
+  AtelierShowcaseSettings,
   BrandSettings,
+  CatalogCategory,
+  CatalogCategoryType,
   CelebrationTheme,
   ClientTestimonial,
   CMS_LIMITS,
   CRMLead,
+  DEFAULT_CATALOG_CATEGORIES,
   DirectoryFilters,
   FounderContent,
   HeroSlideItem,
@@ -30,7 +35,9 @@ import {
   PartnerApplication,
   RealWedding,
   ScenographyItem,
+  SignatureExperienceItem,
   SiteContent,
+  slugifyCategoryName,
   TeamMember,
   TWDStoreData,
   VENDOR_CATEGORIES,
@@ -40,7 +47,12 @@ import {
   Venue,
   VenueCategory,
 } from '@/lib/twd-types';
-import { INITIAL_SITE_CONTENT, INITIAL_STORE_DATA } from '@/lib/twd-seed';
+import {
+  DEFAULT_ATELIER_SHOWCASE,
+  DEFAULT_SIGNATURE_EXPERIENCES,
+  INITIAL_SITE_CONTENT,
+  INITIAL_STORE_DATA,
+} from '@/lib/twd-seed';
 import { withTimeout } from '@/lib/utils';
 import {
   CLOUDINARY_UPLOAD_PRESET,
@@ -49,6 +61,7 @@ import {
   SUPABASE_STORAGE_BUCKET,
 } from '@/lib/supabaseClient';
 import {
+  deleteCatalogCategoryFromSupabase,
   deleteJobApplicationInSupabase,
   deleteJobOpeningInSupabase,
   deleteLeadInSupabase,
@@ -59,6 +72,7 @@ import {
   deleteVenueInSupabase,
   fetchAllFromSupabase,
   generateUuid,
+  insertCatalogCategoryInSupabase,
   insertJobApplicationInSupabase,
   insertJobOpeningInSupabase,
   insertLeadInSupabase,
@@ -71,6 +85,7 @@ import {
   updateJobApplicationInSupabase,
   updateLeadInSupabase,
   updatePartnerApplicationInSupabase,
+  upsertCatalogCategoryInSupabase,
   upsertJobOpeningInSupabase,
   upsertRealWeddingInSupabase,
   upsertSiteSettingsInSupabase,
@@ -264,6 +279,15 @@ function normalizeSiteContent(raw: Partial<SiteContent> | undefined): SiteConten
         : INITIAL_SITE_CONTENT.scenographyItems,
     founder: normalizedFounder,
     teamMembers: rawTeam,
+    atelierShowcase: {
+      ...DEFAULT_ATELIER_SHOWCASE,
+      ...(raw?.atelierShowcase || {}),
+    },
+    signatureExperiences:
+      Array.isArray(raw?.signatureExperiences) &&
+      raw.signatureExperiences.length > 0
+        ? raw.signatureExperiences
+        : DEFAULT_SIGNATURE_EXPERIENCES,
   };
 }
 
@@ -538,6 +562,8 @@ interface TWDContextValue {
   ) => void;
   deleteScenographyItem: (id: string) => void;
   updateFounderContent: (patch: Partial<FounderContent>) => void;
+  updateAtelierShowcase: (patch: Partial<AtelierShowcaseSettings>) => void;
+  updateSignatureExperiences: (items: SignatureExperienceItem[]) => void;
   // Founder & Team CMS (Max 4 Members)
   addTeamMember: (member: Omit<TeamMember, 'id'>) => boolean;
   updateTeamMember: (
@@ -583,6 +609,20 @@ interface TWDContextValue {
   addLeadNote: (leadId: string, text: string) => void;
   deleteLeadNote: (leadId: string, noteId: string) => void;
   deleteLead: (id: string) => void;
+  // Dynamic Catalog Categories (Venues & Vendors)
+  catalogCategories: CatalogCategory[];
+  venueCategories: string[];
+  vendorCategories: string[];
+  addCatalogCategory: (input: {
+    type: CatalogCategoryType;
+    name: string;
+    displayOrder?: number;
+  }) => CatalogCategory | null;
+  updateCatalogCategory: (
+    id: string,
+    patch: Partial<Pick<CatalogCategory, 'name' | 'slug' | 'displayOrder' | 'isActive'>>
+  ) => void;
+  deleteCatalogCategory: (id: string) => void;
   // Backup & Reset
   resetToDefaultData: (preserveBrand?: boolean) => void;
 }
@@ -747,6 +787,7 @@ export function TWDDataProvider({
         Boolean(res.partialData.partnerApplications?.length) ||
         Boolean(res.partialData.jobOpenings?.length) ||
         Boolean(res.partialData.jobApplications?.length) ||
+        Boolean(res.partialData.catalogCategories?.length) ||
         Boolean(res.partialData.brand) ||
         Boolean(res.partialData.siteContent);
 
@@ -794,6 +835,11 @@ export function TWDDataProvider({
             res.partialData.jobApplications.length > 0
               ? res.partialData.jobApplications
               : prev.jobApplications,
+          catalogCategories:
+            res.partialData.catalogCategories &&
+            res.partialData.catalogCategories.length > 0
+              ? res.partialData.catalogCategories
+              : prev.catalogCategories,
           brand: res.partialData.brand
             ? { ...prev.brand, ...res.partialData.brand }
             : prev.brand,
@@ -985,6 +1031,10 @@ export function TWDDataProvider({
     (view: ActiveView) => {
       setActiveView(view);
       syncUrl(view);
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('twd:scroll-top'));
+        window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+      }
     },
     [syncUrl]
   );
@@ -1007,6 +1057,10 @@ export function TWDDataProvider({
           : 'venues');
       setActiveView(targetView);
       syncUrl(targetView);
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('twd:scroll-top'));
+        window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+      }
     },
     [syncUrl]
   );
@@ -1036,6 +1090,10 @@ export function TWDDataProvider({
       setFocusedEntity({ type, id });
       setActiveView(targetView);
       syncUrl(targetView);
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('twd:scroll-top'));
+        window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+      }
     },
     [syncUrl]
   );
@@ -1605,6 +1663,45 @@ export function TWDDataProvider({
     [persistData, reportCloudWrite]
   );
 
+  const updateAtelierShowcase = useCallback(
+    (patch: Partial<AtelierShowcaseSettings>) => {
+      const next = persistData((prev) => {
+        const current =
+          prev.siteContent.atelierShowcase || DEFAULT_ATELIER_SHOWCASE;
+        return {
+          ...prev,
+          siteContent: {
+            ...prev.siteContent,
+            atelierShowcase: {
+              ...current,
+              ...patch,
+            },
+          },
+        };
+      });
+      void upsertSiteSettingsInSupabase(next.brand, next.siteContent).then(
+        (r) => reportCloudWrite(r, 'Update Atelier Showcase')
+      );
+    },
+    [persistData, reportCloudWrite]
+  );
+
+  const updateSignatureExperiences = useCallback(
+    (items: SignatureExperienceItem[]) => {
+      const next = persistData((prev) => ({
+        ...prev,
+        siteContent: {
+          ...prev.siteContent,
+          signatureExperiences: items,
+        },
+      }));
+      void upsertSiteSettingsInSupabase(next.brand, next.siteContent).then(
+        (r) => reportCloudWrite(r, 'Update Signature Experiences')
+      );
+    },
+    [persistData, reportCloudWrite]
+  );
+
   // FOUNDER & TEAM MEMBERS CRUD (Max 4 Members)
   const addTeamMember = useCallback(
     (member: Omit<TeamMember, 'id'>): boolean => {
@@ -1725,6 +1822,28 @@ export function TWDDataProvider({
     [persistData, reportCloudWrite]
   );
 
+function triggerLeadEmailAlert(payload: {
+  name?: string;
+  phone?: string;
+  email?: string;
+  inquiryType?: string;
+  location?: string;
+  budgetRange?: string;
+  eventDate?: string;
+  summary?: string;
+}): void {
+  if (typeof window === 'undefined') return;
+  try {
+    void fetch('/api/notify-lead', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    }).catch(() => {});
+  } catch {
+    // Non-blocking: never fail lead submission on email notification error
+  }
+}
+
   // PARTNER APPLICATIONS ONBOARDING & ONE-CLICK PUBLISH
   const addPartnerApplication = useCallback(
     (input: NewPartnerApplicationInput): PartnerApplication => {
@@ -1748,6 +1867,20 @@ export function TWDDataProvider({
               a.id === tempId ? { ...a, id: dbId } : a
             ),
           }));
+        }
+        if (r.ok) {
+          triggerLeadEmailAlert({
+            name: `${created.businessName} (${created.ownerName})`,
+            phone: created.phone,
+            email: created.email,
+            inquiryType: `Partner Application (${created.partnerType === 'venue' ? 'Venue' : 'Vendor'})`,
+            location: created.location,
+            budgetRange:
+              created.partnerType === 'venue'
+                ? `₹${created.startingPrice} Lakhs`
+                : `₹${created.startingPrice.toLocaleString('en-IN')}`,
+            summary: `${created.category} · ${created.description}`,
+          });
         }
         reportCloudWrite(r, 'Submit partner application');
       });
@@ -1793,11 +1926,8 @@ export function TWDDataProvider({
 
       if (target.partnerType === 'venue') {
         listingId = generateUuid();
-        const safeCategory: VenueCategory = (
-          VENUE_CATEGORIES as readonly string[]
-        ).includes(target.category)
-          ? (target.category as VenueCategory)
-          : VENUE_CATEGORIES[0];
+        const safeCategory: VenueCategory =
+          target.category?.trim() || VENUE_CATEGORIES[0];
 
         const minGuests = target.minGuests ?? 100;
         const maxGuests = target.maxGuests ?? Math.max(minGuests, 500);
@@ -1833,11 +1963,8 @@ export function TWDDataProvider({
         };
       } else {
         listingId = generateUuid();
-        const safeCategory: VendorCategory = (
-          VENDOR_CATEGORIES as readonly string[]
-        ).includes(target.category)
-          ? (target.category as VendorCategory)
-          : VENDOR_CATEGORIES[0];
+        const safeCategory: VendorCategory =
+          target.category?.trim() || VENDOR_CATEGORIES[0];
 
         createdVendor = {
           id: listingId,
@@ -2137,6 +2264,18 @@ export function TWDDataProvider({
             ),
           }));
         }
+        if (r.ok) {
+          triggerLeadEmailAlert({
+            name: created.coupleName,
+            phone: created.phone,
+            email: created.email,
+            inquiryType: created.source,
+            location: created.location,
+            budgetRange: created.budgetRange,
+            eventDate: created.eventDate,
+            summary: `${created.interestedIn}\n${created.message}`,
+          });
+        }
         reportCloudWrite(r, 'Save inquiry');
       });
       return created;
@@ -2170,6 +2309,16 @@ export function TWDDataProvider({
         ...prev,
         leads: [savedLead, ...prev.leads],
       }));
+      triggerLeadEmailAlert({
+        name: savedLead.coupleName,
+        phone: savedLead.phone,
+        email: savedLead.email,
+        inquiryType: savedLead.source,
+        location: savedLead.location,
+        budgetRange: savedLead.budgetRange,
+        eventDate: savedLead.eventDate,
+        summary: `${savedLead.interestedIn}\n${savedLead.message}`,
+      });
       reportCloudWrite(result, 'Save inquiry');
       return { ok: true, lead: savedLead };
     },
@@ -2281,6 +2430,163 @@ export function TWDDataProvider({
     [persistData, reportCloudWrite]
   );
 
+  const catalogCategories = useMemo<CatalogCategory[]>(() => {
+    const raw =
+      Array.isArray(data.catalogCategories) && data.catalogCategories.length > 0
+        ? data.catalogCategories
+        : DEFAULT_CATALOG_CATEGORIES;
+    return [...raw].sort(
+      (a, b) => a.displayOrder - b.displayOrder || a.name.localeCompare(b.name)
+    );
+  }, [data.catalogCategories]);
+
+  const venueCategories = useMemo<string[]>(() => {
+    const active = catalogCategories
+      .filter((c) => c.type === 'venue' && c.isActive)
+      .map((c) => c.name);
+    return active.length > 0 ? active : [...VENUE_CATEGORIES];
+  }, [catalogCategories]);
+
+  const vendorCategories = useMemo<string[]>(() => {
+    const active = catalogCategories
+      .filter((c) => c.type === 'vendor' && c.isActive)
+      .map((c) => c.name);
+    return active.length > 0 ? active : [...VENDOR_CATEGORIES];
+  }, [catalogCategories]);
+
+  const addCatalogCategory = useCallback(
+    (input: {
+      type: CatalogCategoryType;
+      name: string;
+      displayOrder?: number;
+    }): CatalogCategory | null => {
+      const cleanName = input.name.trim();
+      if (!cleanName) return null;
+      const slug = slugifyCategoryName(cleanName) || `category-${Date.now()}`;
+      const existingOfType = catalogCategories.filter(
+        (c) => c.type === input.type
+      );
+      if (
+        existingOfType.some(
+          (c) =>
+            c.slug === slug || c.name.toLowerCase() === cleanName.toLowerCase()
+        )
+      ) {
+        showToast('A category with that name already exists.');
+        return null;
+      }
+
+      const maxOrder = existingOfType.reduce(
+        (max, c) => Math.max(max, c.displayOrder),
+        0
+      );
+      const id = generateUuid();
+      const newCategory: CatalogCategory = {
+        id,
+        type: input.type,
+        name: cleanName,
+        slug,
+        displayOrder:
+          typeof input.displayOrder === 'number' &&
+          Number.isFinite(input.displayOrder)
+            ? input.displayOrder
+            : maxOrder + 1,
+        isActive: true,
+        createdAt: new Date().toISOString(),
+      };
+
+      persistData((prev) => {
+        const current =
+          Array.isArray(prev.catalogCategories) &&
+          prev.catalogCategories.length > 0
+            ? prev.catalogCategories
+            : DEFAULT_CATALOG_CATEGORIES;
+        return {
+          ...prev,
+          catalogCategories: [...current, newCategory],
+        };
+      });
+
+      void insertCatalogCategoryInSupabase(newCategory).then((r) => {
+        if (r.ok && r.id && r.id !== id) {
+          persistData((prev) => ({
+            ...prev,
+            catalogCategories: (prev.catalogCategories ?? []).map((c) =>
+              c.id === id ? { ...c, id: r.id! } : c
+            ),
+          }));
+        }
+        reportCloudWrite(r, 'Create category');
+      });
+
+      return newCategory;
+    },
+    [catalogCategories, persistData, reportCloudWrite, showToast]
+  );
+
+  const updateCatalogCategory = useCallback(
+    (
+      id: string,
+      patch: Partial<
+        Pick<CatalogCategory, 'name' | 'slug' | 'displayOrder' | 'isActive'>
+      >
+    ) => {
+      let updatedCategory: CatalogCategory | null = null;
+      persistData((prev) => {
+        const current =
+          Array.isArray(prev.catalogCategories) &&
+          prev.catalogCategories.length > 0
+            ? prev.catalogCategories
+            : DEFAULT_CATALOG_CATEGORIES;
+        return {
+          ...prev,
+          catalogCategories: current.map((c) => {
+            if (c.id !== id) return c;
+            const nextName =
+              typeof patch.name === 'string' ? patch.name.trim() : c.name;
+            updatedCategory = {
+              ...c,
+              ...patch,
+              name: nextName || c.name,
+              slug:
+                patch.slug ??
+                (typeof patch.name === 'string' && patch.name.trim()
+                  ? slugifyCategoryName(patch.name)
+                  : c.slug),
+            };
+            return updatedCategory;
+          }),
+        };
+      });
+      if (updatedCategory) {
+        void upsertCatalogCategoryInSupabase(updatedCategory).then((r) =>
+          reportCloudWrite(r, 'Update category')
+        );
+      }
+    },
+    [persistData, reportCloudWrite]
+  );
+
+  const deleteCatalogCategory = useCallback(
+    (id: string) => {
+      persistData((prev) => {
+        const current =
+          Array.isArray(prev.catalogCategories) &&
+          prev.catalogCategories.length > 0
+            ? prev.catalogCategories
+            : DEFAULT_CATALOG_CATEGORIES;
+        return {
+          ...prev,
+          catalogCategories: current.filter((c) => c.id !== id),
+        };
+      });
+      void deleteCatalogCategoryFromSupabase(id).then((r) =>
+        reportCloudWrite(r, 'Delete category')
+      );
+    },
+    [persistData, reportCloudWrite]
+  );
+
   const resetToDefaultData = useCallback(
     (preserveBrand = true) => {
       setStorageWarning(null);
@@ -2342,6 +2648,8 @@ export function TWDDataProvider({
         updateScenographyItem,
         deleteScenographyItem,
         updateFounderContent,
+        updateAtelierShowcase,
+        updateSignatureExperiences,
         addTeamMember,
         updateTeamMember,
         deleteTeamMember,
@@ -2364,6 +2672,12 @@ export function TWDDataProvider({
         addLeadNote,
         deleteLeadNote,
         deleteLead,
+        catalogCategories,
+        venueCategories,
+        vendorCategories,
+        addCatalogCategory,
+        updateCatalogCategory,
+        deleteCatalogCategory,
         resetToDefaultData,
       }}
     >

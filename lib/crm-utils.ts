@@ -78,6 +78,7 @@ export function exportLeadsToCSV(leads: CRMLead[], filename?: string): void {
     'Interested In',
     'Next Follow-Up Date',
     'Notes Count',
+    'Internal Notes',
     'Message',
     'Created At',
   ];
@@ -98,22 +99,24 @@ export function exportLeadsToCSV(leads: CRMLead[], filename?: string): void {
     escapeCSVCell(lead.interestedIn),
     escapeCSVCell(lead.nextFollowUpDate || ''),
     escapeCSVCell(lead.notes?.length || 0),
+    escapeCSVCell((lead.notes || []).map((n) => n.text).join(' | ')),
     escapeCSVCell(lead.message),
     escapeCSVCell(lead.createdAt),
   ]);
 
-  const csvContent = [
-    headers.map(escapeCSVCell).join(','),
-    ...rows.map((r) => r.join(',')),
-  ].join('\n');
+  const csvContent =
+    '\uFEFF' +
+    [
+      headers.map(escapeCSVCell).join(','),
+      ...rows.map((r) => r.join(',')),
+    ].join('\n');
 
   const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
   link.download =
-    filename ||
-    `the-wedding-dreams-crm-leads-${new Date().toISOString().slice(0, 10)}.csv`;
+    filename || `twd-leads-${new Date().toISOString().slice(0, 10)}.csv`;
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);

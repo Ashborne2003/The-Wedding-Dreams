@@ -353,10 +353,36 @@ export function PartnerApplicationsTab({
                       <button
                         type="button"
                         onClick={() => handleApprove(app)}
-                        className="px-3.5 py-2 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                        className="px-3.5 py-2 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer rounded-lg"
                       >
                         <CheckCircle2 className="w-3.5 h-3.5 text-[#F3DF99]" />
-                        <span>Verify &amp; Approve</span>
+                        <span>Approve &amp; Publish</span>
+                      </button>
+                    )}
+
+                    {app.status === 'Approved' && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          navigateTo(
+                            app.partnerType === 'venue' ? 'venues' : 'vendors'
+                          )
+                        }
+                        className="px-3 py-2 border border-[#C59B27]/50 bg-[#FFFDF9] hover:border-[#9E1B24] text-xs font-medium text-[#1E1614] inline-flex items-center gap-1.5 transition-colors cursor-pointer rounded-lg"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5 text-[#9E1B24]" />
+                        <span>View Live Listing</span>
+                      </button>
+                    )}
+
+                    {app.status === 'Pending Review' && (
+                      <button
+                        type="button"
+                        onClick={() => handleReject(app)}
+                        className="px-3 py-2 border border-[#9E1B24]/35 bg-[#FFFDF9] hover:bg-[#9E1B24]/10 text-[#9E1B24] text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer rounded-lg"
+                      >
+                        <XCircle className="w-3.5 h-3.5" />
+                        <span>Reject</span>
                       </button>
                     )}
 
@@ -364,7 +390,7 @@ export function PartnerApplicationsTab({
                       type="button"
                       onClick={() => setPendingDelete(app)}
                       aria-label={`Delete ${app.businessName} application`}
-                      className="p-2 border border-[#9E1B24]/35 bg-[#FFFDF9] hover:bg-[#9E1B24] text-[#9E1B24] hover:text-[#FFFDF9] transition-colors cursor-pointer"
+                      className="p-2 border border-[#9E1B24]/35 bg-[#FFFDF9] hover:bg-[#9E1B24] text-[#9E1B24] hover:text-[#FFFDF9] transition-colors cursor-pointer rounded-lg"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>

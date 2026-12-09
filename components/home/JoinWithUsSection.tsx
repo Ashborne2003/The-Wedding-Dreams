@@ -1,7 +1,9 @@
 'use client';
 
 import React, { useMemo, useRef, useState } from 'react';
+import Image from 'next/image';
 import { motion, useInView, useReducedMotion } from 'motion/react';
+import { optimizeLocalHeroPoster } from '@/lib/utils';
 import {
   ArrowRight,
   Briefcase,
@@ -65,23 +67,25 @@ export function JoinWithUsSection() {
         {CAREERS_AMBIENT_VIDEO_URL && !videoFailed && !prefersReducedMotion ? (
           <video
             src={CAREERS_AMBIENT_VIDEO_URL}
-            poster={CAREERS_FALLBACK_POSTER}
+            poster={optimizeLocalHeroPoster(CAREERS_FALLBACK_POSTER)}
             autoPlay
             muted
             loop
             playsInline
-            preload="metadata"
+            preload="none"
             onError={() => setVideoFailed(true)}
             aria-hidden="true"
             className="w-full h-full object-cover object-center scale-[1.03]"
           />
         ) : (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
+          <Image
             src={CAREERS_FALLBACK_POSTER}
             alt=""
+            fill
+            loading="lazy"
+            sizes="100vw"
             aria-hidden="true"
-            className="w-full h-full object-cover object-center scale-[1.02]"
+            className="object-cover object-center scale-[1.02]"
           />
         )}
 

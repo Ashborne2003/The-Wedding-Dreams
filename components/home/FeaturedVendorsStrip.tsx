@@ -13,6 +13,7 @@ import { useTWDData } from '@/context/TWDDataContext';
 import { VENDOR_CATEGORIES, Vendor, VendorCategory } from '@/lib/twd-types';
 import { SmartMediaSlider } from '@/components/ui/SmartMediaSlider';
 import { MagneticButton } from '@/components/ui/MagneticButton';
+import { FadeContent } from '@/components/FadeContent';
 import { DirectoryCardSkeletonGrid } from '@/components/ui/LuxurySkeletons';
 
 function formatINR(amount: number): string {
@@ -23,6 +24,7 @@ export function FeaturedVendorsStrip() {
   const {
     data,
     cloudStatus,
+    vendorCategories,
     applyShortlistAndNavigate,
     toggleVendorShortlist,
   } = useTWDData();
@@ -93,8 +95,13 @@ export function FeaturedVendorsStrip() {
     >
       <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 space-y-10">
         {/* Section Header */}
-        <div
-          data-gsap="reveal"
+        <FadeContent
+          effect="mist"
+          duration={1.8}
+          ease="power2.out"
+          stagger={0.1}
+          threshold={0.1}
+          once={true}
           className="flex flex-col lg:flex-row lg:items-end justify-between gap-6"
         >
           <div className="space-y-3 max-w-2xl">
@@ -128,7 +135,7 @@ export function FeaturedVendorsStrip() {
             </span>
             <ArrowRight className="w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-1" />
           </MagneticButton>
-        </div>
+        </FadeContent>
 
         {/* Scrollable Quick-Filter Buttons for all 14 Categories */}
         <div
@@ -147,10 +154,10 @@ export function FeaturedVendorsStrip() {
                 : 'border-[#C59B27]/35 bg-[#FFFDF9] text-[#1E1614] hover:border-[#9E1B24]'
             }`}
           >
-            All 14 Categories
+            All {vendorCategories.length} Categories
           </button>
 
-          {VENDOR_CATEGORIES.map((category) => {
+          {vendorCategories.map((category) => {
             const active = selectedCategory === category;
             return (
               <button
@@ -180,8 +187,13 @@ export function FeaturedVendorsStrip() {
             gridClassName="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7"
           />
         ) : (
-          <div
-            data-gsap-stagger
+          <FadeContent
+            effect="mist"
+            duration={1.8}
+            ease="power2.out"
+            stagger={0.1}
+            threshold={0.1}
+            once={true}
             className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7"
           >
             {previewVendors.map((vendor) => {
@@ -189,7 +201,6 @@ export function FeaturedVendorsStrip() {
             return (
               <article
                 key={vendor.id}
-                data-gsap-item
                 className="group bg-[#FFFDF9] border border-[#C59B27]/30 hover:border-[#9E1B24]/60 transition-colors duration-400 flex flex-col justify-between rounded-2xl"
               >
                 <div>
@@ -288,7 +299,7 @@ export function FeaturedVendorsStrip() {
               </article>
             );
           })}
-          </div>
+          </FadeContent>
         )}
       </div>
     </section>

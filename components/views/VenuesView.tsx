@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useLuxuryScrollAnimations } from '@/lib/gsap-animations';
 import {
@@ -26,6 +26,12 @@ import {
   VENUE_CATEGORIES,
   Venue,
 } from '@/lib/twd-types';
+import {
+  buildPublicEnquiryMessage,
+  buildWhatsAppUrl,
+  DEFAULT_CONCIERGE_WHATSAPP,
+} from '@/lib/whatsapp-utils';
+import { WhatsAppIcon } from '@/components/ui/WhatsAppIcon';
 import {
   DIRECTORY_SORT_OPTIONS,
   VENUE_BUDGET_OPTIONS,
@@ -57,6 +63,7 @@ export function VenuesView() {
   const {
     data,
     cloudStatus,
+    venueCategories,
     filters,
     setFilters,
     resetFilters,
@@ -71,6 +78,16 @@ export function VenuesView() {
   const [selectedVenue, setSelectedVenue] = useState<Venue | null>(null);
   const viewRef = useRef<HTMLDivElement>(null);
   useLuxuryScrollAnimations(viewRef, [isFetchingDirectory]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const locParam = new URLSearchParams(window.location.search).get(
+      'location'
+    );
+    if (locParam && filters.location !== locParam) {
+      setFilters((prev) => ({ ...prev, location: locParam }));
+    }
+  }, [filters.location, setFilters]);
 
   const activeVenue = useMemo(() => {
     if (selectedVenue) return selectedVenue;
@@ -324,8 +341,8 @@ export function VenuesView() {
                   }
                   className="h-11 border-[#C59B27]/30"
                 >
-                  <option value="">All 8 Categories</option>
-                  {VENUE_CATEGORIES.map((cat) => (
+                  <option value="">All {venueCategories.length} Categories</option>
+                  {venueCategories.map((cat) => (
                     <option key={cat} value={cat}>
                       {cat}
                     </option>
@@ -855,21 +872,40 @@ export function VenuesView() {
                           placeholder="Preferred dates, room count, or special notes..."
                           className="w-full h-10 px-3 bg-[#FFFDF9] border border-[#C59B27]/35 text-xs text-[#1E1614] focus:outline-none focus:border-[#9E1B24] rounded-xl"
                         />
-                        <div className="flex items-center justify-end gap-2.5 pt-1">
-                          <button
-                            type="button"
-                            onClick={closeVenueModal}
-                            className="px-4 py-2.5 border border-[#C59B27]/45 text-xs text-[#1E1614] hover:border-[#9E1B24] cursor-pointer rounded-xl"
+                        <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1">
+                          <a
+                            href={buildWhatsAppUrl(
+                              data.brand.whatsappNumber?.trim() ||
+                                DEFAULT_CONCIERGE_WHATSAPP,
+                              buildPublicEnquiryMessage({
+                                itemName: activeVenue.name,
+                                itemDetail:
+                                  activeVenue.location || activeVenue.category,
+                              })
+                            )}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#25D366] hover:bg-[#1FBE5B] text-white text-xs font-medium rounded-xl transition-colors"
                           >
-                            Close
-                          </button>
-                          <button
-                            type="submit"
-                            className="inline-flex items-center gap-1.5 px-6 py-2.5 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] text-xs font-medium tracking-wide cursor-pointer rounded-xl"
-                          >
-                            <span>Enquire Now</span>
-                            <Send className="w-3.5 h-3.5 text-[#F3DF99]" />
-                          </button>
+                            <WhatsAppIcon className="w-4 h-4" />
+                            <span>WhatsApp Inquiry</span>
+                          </a>
+                          <div className="flex items-center gap-2.5">
+                            <button
+                              type="button"
+                              onClick={closeVenueModal}
+                              className="px-4 py-2.5 border border-[#C59B27]/45 text-xs text-[#1E1614] hover:border-[#9E1B24] cursor-pointer rounded-xl"
+                            >
+                              Close
+                            </button>
+                            <button
+                              type="submit"
+                              className="inline-flex items-center gap-1.5 px-6 py-2.5 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] text-xs font-medium tracking-wide cursor-pointer rounded-xl"
+                            >
+                              <span>Enquire Now</span>
+                              <Send className="w-3.5 h-3.5 text-[#F3DF99]" />
+                            </button>
+                          </div>
                         </div>
                       </form>
                     )}

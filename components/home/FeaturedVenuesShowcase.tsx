@@ -16,6 +16,7 @@ import { SmartMediaSlider } from '@/components/ui/SmartMediaSlider';
 import { MagneticButton } from '@/components/ui/MagneticButton';
 import { FeaturedVenueTrackSkeleton } from '@/components/ui/LuxurySkeletons';
 import { Venue } from '@/lib/twd-types';
+import { FadeContent } from '@/components/FadeContent';
 
 export function FeaturedVenuesShowcase() {
   const {
@@ -241,12 +242,20 @@ export function FeaturedVenuesShowcase() {
       <div
         className={
           prefersReducedMotion
-            ? 'max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12'
-            : 'md:sticky md:top-0 md:h-screen md:overflow-hidden flex flex-col justify-center'
+            ? 'max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 pb-10'
+            : 'md:sticky md:top-0 md:min-h-screen md:overflow-x-clip flex flex-col justify-center py-12 pb-12'
         }
       >
         {/* Header Bar */}
-        <div className="relative w-full max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 mb-8 md:mb-10">
+        <FadeContent
+          effect="mist"
+          duration={1.8}
+          ease="power2.out"
+          stagger={0.1}
+          threshold={0.1}
+          once={true}
+          className="relative w-full max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 mb-8 md:mb-10"
+        >
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
             <div className="space-y-3 max-w-2xl">
               <div className="flex items-center gap-2 text-xs tracking-[0.16em] text-[#9E1B24] font-medium">
@@ -288,7 +297,7 @@ export function FeaturedVenuesShowcase() {
               className="h-full w-full origin-left scale-x-0 bg-[#C59B27] will-change-transform"
             />
           </div>
-        </div>
+        </FadeContent>
 
         {/* Sticky vertical-to-horizontal venue track */}
         <div
@@ -297,20 +306,29 @@ export function FeaturedVenuesShowcase() {
           role="region"
           aria-label="Featured venues gallery"
           onScroll={updateNativeProgress}
-          className={`w-full overflow-x-auto no-scrollbar snap-x snap-mandatory scroll-smooth motion-reduce:scroll-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C59B27] ${
-            prefersReducedMotion ? 'pb-4' : 'md:overflow-hidden md:snap-none'
+          className={`w-full overflow-x-auto no-scrollbar snap-x snap-mandatory scroll-smooth motion-reduce:scroll-auto pb-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C59B27] ${
+            prefersReducedMotion ? 'pb-10' : 'md:overflow-x-clip md:snap-none'
           }`}
         >
-          <div
-            ref={trackRef}
-            className="flex w-max items-stretch gap-5 px-5 pb-4 will-change-transform transform-gpu sm:gap-7 sm:px-8 md:pb-0 lg:pl-[max(3rem,calc((100vw-1440px)/2+3rem))] lg:pr-16"
+          <FadeContent
+            effect="mist"
+            duration={1.8}
+            ease="power2.out"
+            stagger={0.1}
+            threshold={0.1}
+            once={true}
           >
-            {isFetchingVenues ? (
-              <FeaturedVenueTrackSkeleton count={4} mobile={false} />
-            ) : (
-              featuredVenues.map((venue, idx) => renderCard(venue, idx))
-            )}
-          </div>
+            <div
+              ref={trackRef}
+              className="flex w-max items-stretch gap-5 px-5 pb-4 will-change-transform transform-gpu sm:gap-7 sm:px-8 md:pb-0 lg:pl-[max(3rem,calc((100vw-1440px)/2+3rem))] lg:pr-16"
+            >
+              {isFetchingVenues ? (
+                <FeaturedVenueTrackSkeleton count={4} mobile={false} />
+              ) : (
+                featuredVenues.map((venue, idx) => renderCard(venue, idx))
+              )}
+            </div>
+          </FadeContent>
         </div>
       </div>
       <style jsx>{`

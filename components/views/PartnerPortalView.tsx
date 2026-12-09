@@ -44,8 +44,11 @@ interface PartnerFormState {
   phone: string;
   email: string;
   venueCategory: string;
+  customVenueCategory: string;
   vendorCategory: VendorCategory;
+  customVendorCategory: string;
   location: LocationName;
+  customLocation: string;
   startingPrice: string;
   priceUnit: string;
   guestCapacity: string;
@@ -68,8 +71,11 @@ const INITIAL_FORM: PartnerFormState = {
   phone: '',
   email: '',
   venueCategory: VENUE_CATEGORIES[0],
+  customVenueCategory: '',
   vendorCategory: VENDOR_CATEGORIES[0],
+  customVendorCategory: '',
   location: 'Delhi NCR',
+  customLocation: '',
   startingPrice: '',
   priceUnit: 'per celebration',
   guestCapacity: '200–700 Guests',
@@ -89,16 +95,30 @@ const INITIAL_FORM: PartnerFormState = {
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function PartnerPortalView() {
-  const { addPartnerApplication, navigateTo, showToast } = useTWDData();
+  const {
+    addPartnerApplication,
+    navigateTo,
+    showToast,
+    venueCategories,
+    vendorCategories,
+  } = useTWDData();
   const [partnerType, setPartnerType] = useState<PartnerType>('venue');
   const [form, setForm] = useState<PartnerFormState>(INITIAL_FORM);
   const [formError, setFormError] = useState<string | null>(null);
   const [submittedApp, setSubmittedApp] = useState<PartnerApplication | null>(
     null
   );
+  const [showCustomThemeInput, setShowCustomThemeInput] = useState(false);
+  const [customThemeValue, setCustomThemeValue] = useState('');
+  const [showCustomSubInput, setShowCustomSubInput] = useState(false);
+  const [customSubValue, setCustomSubValue] = useState('');
 
-  const availableSubCategories = useMemo(() => {
-    return VENDOR_SUBCATEGORIES[form.vendorCategory] ?? [];
+  const availableSubCategories = useMemo<readonly string[]>(() => {
+    return (
+      (VENDOR_SUBCATEGORIES as Record<string, readonly string[]>)[
+        form.vendorCategory
+      ] ?? []
+    );
   }, [form.vendorCategory]);
 
   const handleSwitchType = (nextType: PartnerType) => {
@@ -179,6 +199,32 @@ export function PartnerPortalView() {
       return;
     }
 
+    const resolvedCategory =
+      partnerType === 'venue'
+        ? form.venueCategory === '__other__'
+          ? form.customVenueCategory.trim()
+          : form.venueCategory
+        : form.vendorCategory === '__other__'
+          ? form.customVendorCategory.trim()
+          : form.vendorCategory;
+
+    if (!resolvedCategory) {
+      setFormError(
+        `Please specify your custom ${partnerType === 'venue' ? 'venue' : 'vendor'} category.`
+      );
+      return;
+    }
+
+    const resolvedLocation =
+      form.location === '__other__'
+        ? form.customLocation.trim()
+        : form.location;
+
+    if (!resolvedLocation) {
+      setFormError('Please specify your custom city / destination.');
+      return;
+    }
+
     if (!form.consentAccepted) {
       setFormError(
         'Please review and check the Partner Listing & Brand Display Terms box to authorize your listing.'
@@ -215,9 +261,8 @@ export function PartnerPortalView() {
       ownerName: form.ownerName.trim(),
       phone: cleanPhone,
       email: cleanEmail,
-      category:
-        partnerType === 'venue' ? form.venueCategory : form.vendorCategory,
-      location: form.location,
+      category: resolvedCategory,
+      location: resolvedLocation,
       startingPrice: numericPrice,
       priceUnit:
         partnerType === 'vendor'
@@ -258,7 +303,7 @@ export function PartnerPortalView() {
       <section className="relative overflow-x-clip bg-[#FBF7F0] text-[#1E1614] pt-28 sm:pt-36 pb-24 min-h-screen">
         <div
           aria-hidden="true"
-          className="pointer-events-none select-none absolute inset-0 overflow-hidden z-0"
+          className="pointer-events-none select-none absolute inset-x-0 top-14 sm:top-16 overflow-x-clip z-10"
         >
           <AmbientFloralVideo
             src={FLORAL_VIDEOS.flower5}
@@ -275,10 +320,10 @@ export function PartnerPortalView() {
             initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-            className="bg-[#FFFDF9] border border-[#C59B27]/55 p-8 sm:p-12 shadow-[0_24px_60px_-28px_rgba(30,22,20,0.22)] space-y-8"
+            className="bg-[#FFFDF9] border border-[#C59B27]/55 p-8 sm:p-12 shadow-[0_24px_60px_-28px_rgba(30,22,20,0.22)] space-y-8 rounded-3xl"
           >
             <div className="flex flex-col items-center text-center space-y-4">
-              <div className="w-16 h-16 border border-[#C59B27]/70 bg-[#F3EBE0] flex items-center justify-center">
+              <div className="w-16 h-16 border border-[#C59B27]/70 bg-[#F3EBE0] flex items-center justify-center rounded-2xl">
                 <CheckCircle2
                   className="w-8 h-8 text-[#9E1B24]"
                   strokeWidth={1.5}
@@ -376,7 +421,7 @@ export function PartnerPortalView() {
       {/* Ambient Bougainvillea Corner Cascades: Top-Left = flower-5, Top-Right = flower-1 */}
       <div
         aria-hidden="true"
-        className="pointer-events-none select-none absolute inset-0 overflow-hidden z-0"
+        className="pointer-events-none select-none absolute inset-x-0 top-14 sm:top-16 overflow-x-clip z-10"
       >
         <AmbientFloralVideo
           src={FLORAL_VIDEOS.flower5}
@@ -577,39 +622,73 @@ export function PartnerPortalView() {
                     : 'Vendor Category (14 Disciplines) *'}
                 </label>
                 {partnerType === 'venue' ? (
-                  <CustomSelect
-                    id="partner-category"
-                    value={form.venueCategory}
-                    onValueChange={(value) =>
-                      setForm((p) => ({ ...p, venueCategory: value }))
-                    }
-                    className="h-11 text-xs sm:text-sm"
-                  >
-                    {VENUE_CATEGORIES.map((cat) => (
-                      <option key={cat} value={cat}>
-                        {cat}
-                      </option>
-                    ))}
-                  </CustomSelect>
+                  <>
+                    <CustomSelect
+                      id="partner-category"
+                      value={form.venueCategory}
+                      onValueChange={(value) =>
+                        setForm((p) => ({ ...p, venueCategory: value }))
+                      }
+                      className="h-11 text-xs sm:text-sm"
+                    >
+                      {venueCategories.map((cat) => (
+                        <option key={cat} value={cat}>
+                          {cat}
+                        </option>
+                      ))}
+                      <option value="__other__">Other (Specify)</option>
+                    </CustomSelect>
+                    {form.venueCategory === '__other__' ? (
+                      <input
+                        type="text"
+                        value={form.customVenueCategory}
+                        onChange={(e) =>
+                          setForm((p) => ({
+                            ...p,
+                            customVenueCategory: e.target.value,
+                          }))
+                        }
+                        placeholder="Specify venue category (e.g., Heritage Haveli)"
+                        className="mt-2 w-full h-10 px-3 bg-[#FBF7F0] border border-[#C59B27]/45 text-xs sm:text-sm text-[#1E1614] focus:outline-none focus:border-[#9E1B24] rounded-xl"
+                      />
+                    ) : null}
+                  </>
                 ) : (
-                  <CustomSelect
-                    id="partner-category"
-                    value={form.vendorCategory}
-                    onValueChange={(value) =>
-                      setForm((p) => ({
-                        ...p,
-                        vendorCategory: value as VendorCategory,
-                        subCategories: [],
-                      }))
-                    }
-                    className="h-11 text-xs sm:text-sm"
-                  >
-                    {VENDOR_CATEGORIES.map((cat) => (
-                      <option key={cat} value={cat}>
-                        {cat}
-                      </option>
-                    ))}
-                  </CustomSelect>
+                  <>
+                    <CustomSelect
+                      id="partner-category"
+                      value={form.vendorCategory}
+                      onValueChange={(value) =>
+                        setForm((p) => ({
+                          ...p,
+                          vendorCategory: value as VendorCategory,
+                          subCategories: [],
+                        }))
+                      }
+                      className="h-11 text-xs sm:text-sm"
+                    >
+                      {vendorCategories.map((cat) => (
+                        <option key={cat} value={cat}>
+                          {cat}
+                        </option>
+                      ))}
+                      <option value="__other__">Other (Specify)</option>
+                    </CustomSelect>
+                    {form.vendorCategory === '__other__' ? (
+                      <input
+                        type="text"
+                        value={form.customVendorCategory}
+                        onChange={(e) =>
+                          setForm((p) => ({
+                            ...p,
+                            customVendorCategory: e.target.value,
+                          }))
+                        }
+                        placeholder="Specify vendor category (e.g., Mehendi Couture)"
+                        className="mt-2 w-full h-10 px-3 bg-[#FBF7F0] border border-[#C59B27]/45 text-xs sm:text-sm text-[#1E1614] focus:outline-none focus:border-[#9E1B24] rounded-xl"
+                      />
+                    ) : null}
+                  </>
                 )}
               </div>
 
@@ -618,7 +697,7 @@ export function PartnerPortalView() {
                   htmlFor="partner-location"
                   className="block text-xs font-medium text-[#1E1614] mb-1.5"
                 >
-                  Primary Destination (22 Regions) *
+                  Primary Destination (Pan-India) *
                 </label>
                 <div className="relative">
                   <MapPin className="w-3.5 h-3.5 text-[#C59B27] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -638,8 +717,20 @@ export function PartnerPortalView() {
                         {loc}
                       </option>
                     ))}
+                    <option value="__other__">Other (Specify)</option>
                   </CustomSelect>
                 </div>
+                {form.location === '__other__' ? (
+                  <input
+                    type="text"
+                    value={form.customLocation}
+                    onChange={(e) =>
+                      setForm((p) => ({ ...p, customLocation: e.target.value }))
+                    }
+                    placeholder="Specify city / region (e.g., Goa, Mumbai, Shimla)"
+                    className="mt-2 w-full h-10 px-3 bg-[#FBF7F0] border border-[#C59B27]/45 text-xs sm:text-sm text-[#1E1614] focus:outline-none focus:border-[#9E1B24] rounded-xl"
+                  />
+                ) : null}
               </div>
 
               <div>
@@ -732,7 +823,12 @@ export function PartnerPortalView() {
                     Ideal Celebration Themes
                   </span>
                   <div className="flex flex-wrap gap-2">
-                    {CELEBRATION_THEMES.map((theme) => {
+                    {[
+                      ...CELEBRATION_THEMES,
+                      ...form.themes.filter(
+                        (t) => !(CELEBRATION_THEMES as readonly string[]).includes(t)
+                      ),
+                    ].map((theme) => {
                       const active = form.themes.includes(theme);
                       return (
                         <button
@@ -750,7 +846,43 @@ export function PartnerPortalView() {
                         </button>
                       );
                     })}
+                    <button
+                      type="button"
+                      onClick={() => setShowCustomThemeInput((v) => !v)}
+                      className="px-3 py-1.5 text-xs border border-dashed border-[#C59B27] bg-[#FBF7F0] text-[#7A1620] hover:bg-[#F3EBE0] transition-colors cursor-pointer rounded-xl"
+                    >
+                      + Other (Specify)
+                    </button>
                   </div>
+                  {showCustomThemeInput ? (
+                    <div className="flex gap-2 pt-1 max-w-md">
+                      <input
+                        type="text"
+                        value={customThemeValue}
+                        onChange={(e) => setCustomThemeValue(e.target.value)}
+                        placeholder="Specify custom aesthetic / theme..."
+                        className="flex-1 h-9 px-3 bg-[#FBF7F0] border border-[#C59B27]/45 text-xs text-[#1E1614] focus:outline-none focus:border-[#9E1B24] rounded-xl"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const clean = customThemeValue.trim();
+                          if (!clean) return;
+                          if (!form.themes.includes(clean)) {
+                            setForm((p) => ({
+                              ...p,
+                              themes: [...p.themes, clean],
+                            }));
+                          }
+                          setCustomThemeValue('');
+                          setShowCustomThemeInput(false);
+                        }}
+                        className="px-3.5 h-9 rounded-xl bg-[#7A1620] text-[#FFFDF9] text-xs font-medium hover:bg-[#5F1018] cursor-pointer"
+                      >
+                        Add
+                      </button>
+                    </div>
+                  ) : null}
                 </div>
               </div>
             ) : (
@@ -780,7 +912,12 @@ export function PartnerPortalView() {
                     Select Sub-Categories ({form.vendorCategory})
                   </span>
                   <div className="flex flex-wrap gap-2">
-                    {availableSubCategories.map((sub) => {
+                    {[
+                      ...availableSubCategories,
+                      ...form.subCategories.filter(
+                        (s) => !availableSubCategories.includes(s)
+                      ),
+                    ].map((sub) => {
                       const active = form.subCategories.includes(sub);
                       return (
                         <button
@@ -798,7 +935,43 @@ export function PartnerPortalView() {
                         </button>
                       );
                     })}
+                    <button
+                      type="button"
+                      onClick={() => setShowCustomSubInput((v) => !v)}
+                      className="px-3 py-1.5 text-xs border border-dashed border-[#C59B27] bg-[#FBF7F0] text-[#7A1620] hover:bg-[#F3EBE0] transition-colors cursor-pointer rounded-xl"
+                    >
+                      + Other (Specify)
+                    </button>
                   </div>
+                  {showCustomSubInput ? (
+                    <div className="flex gap-2 pt-1 max-w-md">
+                      <input
+                        type="text"
+                        value={customSubValue}
+                        onChange={(e) => setCustomSubValue(e.target.value)}
+                        placeholder="Specify custom sub-category..."
+                        className="flex-1 h-9 px-3 bg-[#FBF7F0] border border-[#C59B27]/45 text-xs text-[#1E1614] focus:outline-none focus:border-[#9E1B24] rounded-xl"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const clean = customSubValue.trim();
+                          if (!clean) return;
+                          if (!form.subCategories.includes(clean)) {
+                            setForm((p) => ({
+                              ...p,
+                              subCategories: [...p.subCategories, clean],
+                            }));
+                          }
+                          setCustomSubValue('');
+                          setShowCustomSubInput(false);
+                        }}
+                        className="px-3.5 h-9 rounded-xl bg-[#7A1620] text-[#FFFDF9] text-xs font-medium hover:bg-[#5F1018] cursor-pointer"
+                      >
+                        Add
+                      </button>
+                    </div>
+                  ) : null}
                 </div>
               </div>
             )}

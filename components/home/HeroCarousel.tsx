@@ -20,11 +20,12 @@ import {
   VENUE_CATEGORIES,
 } from '@/lib/twd-types';
 import { isIdbMediaUrl } from '@/lib/mediaDB';
-import { optimizeCloudinaryVideoUrl } from '@/lib/utils';
+import { optimizeCloudinaryVideoUrl, optimizeLocalHeroPoster } from '@/lib/utils';
 import { useMediaUrl } from '@/hooks/useMediaUrl';
 import { LuxuryImage } from '@/components/ui/LuxuryImage';
 import { MagneticButton } from '@/components/ui/MagneticButton';
 import { CustomSelect } from '@/components/ui/CustomSelect';
+import { FadeContent } from '@/components/FadeContent';
 
 type HeroSlideWithSnakeCase = HeroSlideItem & {
   video_url?: string;
@@ -130,6 +131,7 @@ function ActiveHeroVideoLayer({
     ? resolvedUrl
     : resolvedUrl || videoUrl;
   const effectiveVideoUrl = optimizeCloudinaryVideoUrl(rawEffectiveVideoUrl);
+  const effectivePosterUrl = optimizeLocalHeroPoster(resolvedPoster || '');
 
   const triggerAdvanceOnce = useCallback(() => {
     if (hasAdvancedRef.current) return;
@@ -183,7 +185,8 @@ function ActiveHeroVideoLayer({
         ref={videoRef}
         key={`${slideId}-${slideEpoch}-${effectiveVideoUrl || 'loading'}`}
         src={effectiveVideoUrl || undefined}
-        poster={resolvedPoster || undefined}
+        poster={effectivePosterUrl || undefined}
+        suppressHydrationWarning
         autoPlay
         muted={isMuted}
         playsInline
@@ -222,26 +225,55 @@ function ActiveHeroVideoLayer({
 }
 
 export function HeroCarousel() {
-  const { data, applyShortlistAndNavigate, navigateTo, startInquiry } =
-    useTWDData();
+  const {
+    data,
+    venueCategories,
+    vendorCategories,
+    applyShortlistAndNavigate,
+    navigateTo,
+    startInquiry,
+  } = useTWDData();
   const prefersReducedMotion = useReducedMotion();
+  const heroSectionRef = useRef<HTMLElement>(null);
   const heroContentRef = useRef<HTMLDivElement>(null);
 
   useGSAP(
     () => {
-      if (!heroContentRef.current || isReducedMotionPreferred()) return;
-      const targets = heroContentRef.current.querySelectorAll('[data-hero-reveal]');
-      if (targets.length === 0) return;
-      // Keep opacity: 1 for instant LCP paint; animate subtle vertical glide only
-      gsap.from(targets, {
-        y: 14,
-        duration: 0.7,
-        stagger: 0.08,
-        ease: 'power3.out',
-        clearProps: 'transform',
-      });
+      if (isReducedMotionPreferred()) return;
+
+      const section = heroSectionRef.current;
+      const targets = section?.querySelectorAll('[data-hero-reveal]');
+
+      if (document.documentElement.dataset.twdPreloading === 'true') {
+        if (targets && targets.length > 0) {
+          gsap.set(targets, { y: 28, opacity: 0 });
+        }
+      }
+
+      const handleHeroStagger = () => {
+        if (targets && targets.length > 0) {
+          gsap.fromTo(
+            targets,
+            { y: 28, opacity: 0 },
+            {
+              y: 0,
+              opacity: 1,
+              duration: 0.8,
+              delay: 0.06,
+              stagger: 0.08,
+              ease: 'power3.out',
+              clearProps: 'transform,opacity',
+            }
+          );
+        }
+      };
+
+      window.addEventListener('twd:hero-stagger', handleHeroStagger);
+      return () => {
+        window.removeEventListener('twd:hero-stagger', handleHeroStagger);
+      };
     },
-    { scope: heroContentRef }
+    { scope: heroSectionRef }
   );
   const slides = data.siteContent.heroSlides;
   const [activeSlide, setActiveSlide] = useState(0);
@@ -321,6 +353,7 @@ export function HeroCarousel() {
 
   return (
     <section
+      ref={heroSectionRef}
       aria-label="The Wedding Dreams Hero Showcase"
       className="relative min-h-screen w-full flex flex-col justify-between bg-[#F3EBE0] overflow-hidden"
     >
@@ -352,7 +385,8 @@ export function HeroCarousel() {
                 <LuxuryImage
                   src={currentSlidePosterUrl || '/images/hero-destination-palace.jpg'}
                   alt={currentSlide.category}
-                  priority
+                  priority={safeActiveIndex === 0}
+                  loading={safeActiveIndex === 0 ? 'eager' : 'lazy'}
                   sizes="100vw"
                   className="object-cover object-center brightness-[1.06] saturate-[1.05]"
                 />
@@ -372,9 +406,17 @@ export function HeroCarousel() {
           ref={heroContentRef}
           className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end"
         >
-          <div className="lg:col-span-8 space-y-5 sm:space-y-6">
+          <FadeContent
+            effect="mist"
+            trigger="mount"
+            duration={1.8}
+            ease="power2.out"
+            stagger={0.1}
+            once={true}
+            className="lg:col-span-8 space-y-5 sm:space-y-6"
+          >
             {/* Unboxed Slide Kicker & Region Note (fixed min-h prevents CLS) */}
-            <div data-hero-reveal className="min-h-[1.5rem]">
+            <div className="min-h-[1.5rem]">
               <AnimatePresence mode="wait">
                 <motion.div
                   key={`kicker-${currentSlide.id}`}
@@ -392,16 +434,13 @@ export function HeroCarousel() {
             </div>
 
             {/* Primary Editorial Headline (immediately visible at opacity: 1 for 0ms LCP paint) */}
-            <h1
-              data-hero-reveal
-              className="font-serif text-[clamp(2.65rem,5.8vw,5.25rem)] leading-[1.03] font-normal text-[#FFFDF9] tracking-[-0.015em] text-balance max-w-3xl drop-shadow-[0_2px_20px_rgba(30,22,20,0.55)]"
-            >
+            <h1 className="font-serif text-[clamp(2.65rem,5.8vw,5.25rem)] leading-[1.03] font-normal text-[#FFFDF9] tracking-[-0.015em] text-balance max-w-3xl drop-shadow-[0_2px_20px_rgba(30,22,20,0.55)]">
               {currentSlideCopy?.heading ?? currentSlide.category}
             </h1>
 
             {/* Slide Copy (fixed min-h prevents CLS across slides) */}
             <div className="space-y-2.5 sm:space-y-3 max-w-xl drop-shadow-[0_1px_12px_rgba(30,22,20,0.5)]">
-              <div data-hero-reveal className="min-h-[3.5rem] sm:min-h-[3.25rem]">
+              <div className="min-h-[3.5rem] sm:min-h-[3.25rem]">
                 <AnimatePresence mode="wait">
                   <motion.p
                     key={`desc-${currentSlide.id}`}
@@ -415,7 +454,7 @@ export function HeroCarousel() {
                   </motion.p>
                 </AnimatePresence>
               </div>
-              <div data-hero-reveal className="pt-1 flex flex-wrap items-center gap-3">
+              <div className="pt-1 flex flex-wrap items-center gap-3">
                 <MagneticButton
                   type="button"
                   onClick={() => handleCtaAction(currentSlideCopy.primaryCta)}
@@ -441,7 +480,7 @@ export function HeroCarousel() {
                 </button>
               </div>
             </div>
-          </div>
+          </FadeContent>
 
           {/* Right-Aligned Slide Progress Indicators */}
           <div className="lg:col-span-4 flex flex-row lg:flex-col items-center lg:items-end justify-between lg:justify-end gap-5">
@@ -481,12 +520,12 @@ export function HeroCarousel() {
       </div>
 
       {/* Bottom Floating Sunlit Warm Ivory Shortlist / Explorer Bar */}
-      <div className="relative z-10 w-full max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 pb-8 lg:pb-10">
-        <motion.form
+      <div
+        data-hero-reveal
+        className="relative z-10 w-full max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 pb-8 lg:pb-10"
+      >
+        <form
           onSubmit={handleExplore}
-          initial={{ opacity: 0, y: 24 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.85, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
           className="bg-[#FFFDF9]/95 backdrop-blur-md border border-[#C59B27]/35 shadow-[0_16px_44px_-18px_rgba(30,22,20,0.22)] rounded-2xl overflow-hidden"
         >
           <div className="px-5 py-3 border-b border-[#C59B27]/25 flex flex-wrap items-center justify-between gap-2 bg-[#FBF7F0]/70 rounded-2xl">
@@ -540,7 +579,7 @@ export function HeroCarousel() {
                   className="h-11"
                 >
                   <option value="">Any Venue Style</option>
-                  {VENUE_CATEGORIES.map((cat) => (
+                  {venueCategories.map((cat) => (
                     <option key={cat} value={cat}>{cat}</option>
                   ))}
                 </CustomSelect>
@@ -563,7 +602,7 @@ export function HeroCarousel() {
                   className="h-11"
                 >
                   <option value="">Any Artisan</option>
-                  {VENDOR_CATEGORIES.map((cat) => (
+                  {vendorCategories.map((cat) => (
                     <option key={cat} value={cat}>{cat}</option>
                   ))}
                 </CustomSelect>
@@ -631,7 +670,7 @@ export function HeroCarousel() {
               </MagneticButton>
             </div>
           </div>
-        </motion.form>
+        </form>
       </div>
     </section>
   );
