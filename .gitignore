@@ -6,3 +6,15 @@ coverage/
 *.log
 .env*
 !.env.example
+
+# AI Agent & GSD local tooling
+.agent/
+.agents/
+.gemini/
+.gsd/
+adapters/
+scripts/
+GSD-STYLE.md
+PROJECT_RULES.md
+VERSION
+model_capabilities.yaml
