@@ -13,7 +13,6 @@ import {
   MessageCircle,
   Pencil,
   Plus,
-  RotateCcw,
   Save,
   Sparkles,
   Trash2,
@@ -208,7 +207,6 @@ export function WebsiteMediaCMSTab({ onNotify }: WebsiteMediaCMSTabProps) {
   const [logoUploading, setLogoUploading] = useState(false);
   const [logoMeta, setLogoMeta] = useState<string | null>(null);
   const [logoError, setLogoError] = useState<string | null>(null);
-  const [confirmResetLogo, setConfirmResetLogo] = useState(false);
   const [whatsappDraft, setWhatsappDraft] = useState<string | null>(null);
 
   const effectiveWhatsappDraft =
@@ -656,17 +654,6 @@ export function WebsiteMediaCMSTab({ onNotify }: WebsiteMediaCMSTabProps) {
                     : 'Upload Brand Logo (Up to 10 MB)'}
                 </span>
               </button>
-
-              {data.brand.logoDataUrl && (
-                <button
-                  type="button"
-                  onClick={() => setConfirmResetLogo(true)}
-                  className="w-full h-10 border border-[#C59B27]/45 bg-[#FBF7F0] hover:border-[#9E1B24] text-xs font-medium text-[#1E1614] inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
-                >
-                  <RotateCcw className="w-3.5 h-3.5 text-[#9E1B24]" />
-                  <span>Restore Default Heritage Emblem</span>
-                </button>
-              )}
             </div>
 
             {data.brand.logoFileName && (
@@ -1749,7 +1736,7 @@ export function WebsiteMediaCMSTab({ onNotify }: WebsiteMediaCMSTabProps) {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-medium text-[#1E1614] mb-1">
-                      Location Caption
+                      Eyebrow / Location Caption
                     </label>
                     <input
                       type="text"
@@ -2044,20 +2031,6 @@ export function WebsiteMediaCMSTab({ onNotify }: WebsiteMediaCMSTabProps) {
       </AnimatePresence>
 
       {/* Confirmation Dialogs */}
-      <ConfirmDialog
-        open={confirmResetLogo}
-        title="Restore Default Emblem?"
-        description="This removes your uploaded custom logo and reverts the sticky header and footer to the classic WD gold monogram."
-        confirmLabel="Restore Emblem"
-        onCancel={() => setConfirmResetLogo(false)}
-        onConfirm={() => {
-          updateBrandLogo(null, null);
-          setLogoMeta(null);
-          setConfirmResetLogo(false);
-          onNotify('Restored default heritage monogram in header and footer.');
-        }}
-      />
-
       <ConfirmDialog
         open={Boolean(pendingDeleteHero)}
         title="Delete Hero Slide?"

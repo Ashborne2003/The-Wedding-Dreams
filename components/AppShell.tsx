@@ -25,7 +25,6 @@ import { BecomePartnerShowcase } from '@/components/home/BecomePartnerShowcase';
 import { ClientTestimonialsMarquee } from '@/components/home/ClientTestimonialsMarquee';
 import { JoinWithUsSection } from '@/components/home/JoinWithUsSection';
 import { FloatingWhatsAppButton } from '@/components/ui/FloatingWhatsAppButton';
-import { LuxuryPreloader } from '@/components/LuxuryPreloader';
 import { ShortlistProvider } from '@/components/ShortlistProvider';
 import { ShortlistDrawer } from '@/components/ShortlistDrawer';
 
@@ -104,7 +103,6 @@ function ActiveViewRouter() {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FBF7F0] text-[#1E1614] overflow-x-clip">
-      {!isAdminRoute && activeView === 'home' && <LuxuryPreloader />}
       {!isAdminRoute && <Navbar />}
 
       <main className="flex-1">

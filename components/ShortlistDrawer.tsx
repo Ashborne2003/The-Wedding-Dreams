@@ -63,6 +63,11 @@ export function ShortlistDrawer() {
       setFormError('Please enter your name and phone number.');
       return;
     }
+    const phoneDigits = phone.replace(/\D/g, '');
+    if (!/^[6-9]\d{9}$/.test(phoneDigits)) {
+      setFormError('Please enter a valid 10-digit mobile number');
+      return;
+    }
 
     setSubmitting(true);
     try {

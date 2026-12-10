@@ -427,7 +427,7 @@ export function HeroCarousel() {
                   className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs sm:text-sm tracking-[0.14em] text-[#F3DF99] drop-shadow-[0_1px_6px_rgba(30,22,20,0.55)]"
                 >
                   <span className="font-medium text-[#FFFDF9] uppercase">
-                    {currentSlideCopy.eyebrow}
+                    {currentSlide.locationNote?.trim() || currentSlideCopy.eyebrow}
                   </span>
                 </motion.div>
               </AnimatePresence>
@@ -435,7 +435,7 @@ export function HeroCarousel() {
 
             {/* Primary Editorial Headline (immediately visible at opacity: 1 for 0ms LCP paint) */}
             <h1 className="font-serif text-[clamp(2.65rem,5.8vw,5.25rem)] leading-[1.03] font-normal text-[#FFFDF9] tracking-[-0.015em] text-balance max-w-3xl drop-shadow-[0_2px_20px_rgba(30,22,20,0.55)]">
-              {currentSlideCopy?.heading ?? currentSlide.category}
+              {currentSlide.category?.trim() || currentSlideCopy.heading}
             </h1>
 
             {/* Slide Copy (fixed min-h prevents CLS across slides) */}
@@ -450,7 +450,7 @@ export function HeroCarousel() {
                     transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
                     className="text-sm sm:text-base leading-relaxed text-[#FFFDF9]/95"
                   >
-                    {currentSlideCopy?.subtitle ?? currentSlide.subtitle}
+                    {currentSlide.subtitle?.trim() || currentSlideCopy.subtitle}
                   </motion.p>
                 </AnimatePresence>
               </div>

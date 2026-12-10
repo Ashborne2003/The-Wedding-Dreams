@@ -77,7 +77,7 @@ export function SignatureExperiencesSection() {
           duration={0.6}
           ease="power3.out"
           parallax={0.45}
-          tilt={6}
+          tilt={0}
           stagger={0.06}
           height={460}
           gap={12}

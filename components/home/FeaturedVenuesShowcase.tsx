@@ -133,7 +133,7 @@ export function FeaturedVenuesShowcase() {
         className="group shrink-0 w-[84vw] max-w-[360px] md:w-[370px] lg:w-[410px] snap-start bg-[#FFFDF9] border border-[#C59B27]/30 hover:border-[#9E1B24]/60 transition-colors duration-500 flex flex-col justify-between rounded-2xl"
       >
         <div>
-          <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#F3EBE0]">
+          <div className="relative aspect-[4/3] lg:aspect-[16/10] w-full overflow-hidden bg-[#F3EBE0]">
             <SmartMediaSlider
               coverImage={venue.imageUrl}
               mediaGallery={venue.mediaGallery}
@@ -181,7 +181,7 @@ export function FeaturedVenuesShowcase() {
           <button
             type="button"
             onClick={() => handleInspectVenue(venue)}
-            className="p-5 sm:p-6 space-y-2.5 text-left block w-full cursor-pointer focus-visible:outline-none rounded-xl"
+            className="p-4 sm:p-5 lg:p-4 space-y-2 text-left block w-full cursor-pointer focus-visible:outline-none rounded-xl"
           >
             <div className="flex items-center justify-between gap-2 text-xs text-[#5C4F47]">
               <span className="inline-flex items-center gap-1 truncate">
@@ -204,7 +204,7 @@ export function FeaturedVenuesShowcase() {
           </button>
         </div>
 
-        <div className="px-5 sm:px-6 py-4 border-t border-[#C59B27]/25 flex items-center justify-between gap-4">
+        <div className="px-4 sm:px-5 py-3.5 border-t border-[#C59B27]/25 flex items-center justify-between gap-4">
           <div className="space-y-0.5">
             <p className="text-[11px] text-[#5C4F47] flex items-center gap-1.5 tabular-nums">
               <Users className="w-3 h-3 text-[#C59B27]" />

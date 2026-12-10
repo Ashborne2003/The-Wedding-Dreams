@@ -66,8 +66,9 @@ export function ContactView() {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       nextErrors.email = 'Please provide a valid email address.';
     }
-    if (phone.replace(/\D/g, '').length < 10) {
-      nextErrors.phone = 'Please enter a valid 10-digit phone number.';
+    const phoneDigits = phone.replace(/\D/g, '');
+    if (!/^[6-9]\d{9}$/.test(phoneDigits)) {
+      nextErrors.phone = 'Please enter a valid 10-digit mobile number';
     }
     if (!eventDate) {
       nextErrors.eventDate = 'Please choose an approximate celebration date.';

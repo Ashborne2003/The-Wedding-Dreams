@@ -86,9 +86,9 @@ export function AmbientFloralVideo({
           className="w-full h-auto object-contain mix-blend-multiply"
           style={{
             maskImage:
-              'radial-gradient(ellipse at center, black 58%, transparent 100%)',
+              'radial-gradient(ellipse at center, black 65%, transparent 100%)',
             WebkitMaskImage:
-              'radial-gradient(ellipse at center, black 58%, transparent 100%)',
+              'radial-gradient(ellipse at center, black 65%, transparent 100%)',
           }}
         >
           <track kind="captions" />

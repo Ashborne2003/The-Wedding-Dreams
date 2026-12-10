@@ -32,32 +32,32 @@ const FUNCTION_CONFIG = [
   {
     id: 'Mehendi',
     label: 'Mehendi',
-    decorLakhs: 5.5,
-    cateringPerGuestINR: 3000,
+    decorLakhs: 1.8,
+    cateringPerGuestINR: 950,
   },
   {
     id: 'Haldi',
     label: 'Haldi',
-    decorLakhs: 4.2,
-    cateringPerGuestINR: 2300,
+    decorLakhs: 1.4,
+    cateringPerGuestINR: 800,
   },
   {
     id: 'Sangeet',
     label: 'Sangeet',
-    decorLakhs: 10.5,
-    cateringPerGuestINR: 5200,
+    decorLakhs: 3.4,
+    cateringPerGuestINR: 1500,
   },
   {
     id: 'Wedding Ceremony',
     label: 'Wedding Ceremony',
-    decorLakhs: 15.0,
-    cateringPerGuestINR: 5600,
+    decorLakhs: 4.4,
+    cateringPerGuestINR: 1650,
   },
   {
     id: 'Reception',
     label: 'Reception',
-    decorLakhs: 11.0,
-    cateringPerGuestINR: 4900,
+    decorLakhs: 3.6,
+    cateringPerGuestINR: 1550,
   },
 ] as const;
 
@@ -67,46 +67,46 @@ const VENUE_TYPE_OPTIONS = [
   {
     id: 'Heritage Palace',
     label: 'Heritage Palace',
-    baseNightLakhs: 16.5,
-    stayPerGuestNightINR: 9500,
-    multiplier: 1.32,
+    baseNightLakhs: 7.0,
+    stayPerGuestNightINR: 3200,
+    multiplier: 1.15,
   },
   {
     id: 'Luxury Resort',
     label: 'Luxury Resort',
-    baseNightLakhs: 13.5,
-    stayPerGuestNightINR: 8200,
-    multiplier: 1.18,
+    baseNightLakhs: 5.5,
+    stayPerGuestNightINR: 2700,
+    multiplier: 1.05,
   },
   {
     id: '5-Star Hotel',
     label: '5-Star Hotel',
-    baseNightLakhs: 14.0,
-    stayPerGuestNightINR: 7800,
-    multiplier: 1.15,
+    baseNightLakhs: 6.0,
+    stayPerGuestNightINR: 2600,
+    multiplier: 1.02,
   },
   {
     id: 'Farmhouse',
     label: 'Farmhouse',
-    baseNightLakhs: 10.5,
-    stayPerGuestNightINR: 4800,
-    multiplier: 1.0,
+    baseNightLakhs: 4.5,
+    stayPerGuestNightINR: 1700,
+    multiplier: 0.9,
   },
   {
     id: 'Boutique Property',
     label: 'Boutique Property',
-    baseNightLakhs: 9.0,
-    stayPerGuestNightINR: 6200,
-    multiplier: 0.95,
+    baseNightLakhs: 4.0,
+    stayPerGuestNightINR: 2100,
+    multiplier: 0.88,
   },
 ] as const;
 
 type VenueTypeId = (typeof VENUE_TYPE_OPTIONS)[number]['id'];
 
 const DECOR_TIER_OPTIONS = [
-  { id: 'Classic', label: 'Classic', multiplier: 0.85 },
-  { id: 'Royal', label: 'Royal', multiplier: 1.15 },
-  { id: 'Ultra-Luxury', label: 'Ultra-Luxury', multiplier: 1.48 },
+  { id: 'Classic', label: 'Classic', multiplier: 0.62 },
+  { id: 'Royal', label: 'Royal', multiplier: 1.05 },
+  { id: 'Ultra-Luxury', label: 'Ultra-Luxury', multiplier: 1.85 },
 ] as const;
 
 type DecorTierId = (typeof DECOR_TIER_OPTIONS)[number]['id'];
@@ -130,7 +130,7 @@ function getLocationMultiplier(location: LocationName): number {
     lower.includes('jaipur') ||
     lower.includes('neemrana')
   ) {
-    return 1.32;
+    return 1.15;
   }
   if (
     lower.includes('mussoorie') ||
@@ -140,7 +140,7 @@ function getLocationMultiplier(location: LocationName): number {
     lower.includes('naukuchiatal') ||
     lower.includes('mukteshwar')
   ) {
-    return 1.2;
+    return 1.08;
   }
   if (
     lower.includes('aerocity') ||
@@ -148,9 +148,9 @@ function getLocationMultiplier(location: LocationName): number {
     lower.includes('chattarpur') ||
     lower.includes('chhatarpur')
   ) {
-    return 1.12;
+    return 1.05;
   }
-  return 1.0;
+  return 0.95;
 }
 
 interface BreakdownCategory {
@@ -180,7 +180,7 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function isValidPhone(raw: string): boolean {
   const digits = raw.replace(/\D/g, '');
-  return digits.length >= 8 && digits.length <= 15;
+  return /^[6-9]\d{9}$/.test(digits);
 }
 
 export function BudgetCalculator() {
@@ -262,13 +262,15 @@ export function BudgetCalculator() {
     );
     const locMult = getLocationMultiplier(destination);
     const combinedMult = locMult * activeVenueType.multiplier;
-    const guestScale = Math.max(0.75, Math.min(1.85, 0.65 + guestCount / 750));
+    const guestScale = Math.max(0.7, Math.min(1.7, 0.72 + guestCount / 1000));
+    const tierExperienceScale = 0.58 + activeDecorTier.multiplier * 0.44;
 
     // 1. Venue & Stay
     const venueStayLakhs =
       (nights * activeVenueType.baseNightLakhs +
         (guestCount * nights * activeVenueType.stayPerGuestNightINR) / 100000) *
-      locMult;
+      locMult *
+      tierExperienceScale;
 
     // 2. Floral & Mandap Decor
     const hasDecor = vendorsNeeded.includes('Decor');
@@ -288,31 +290,34 @@ export function BudgetCalculator() {
         0
       ) /
         100000) *
-      combinedMult;
+      combinedMult *
+      (0.55 + activeDecorTier.multiplier * 0.45);
 
     // 4. Cinema & Photography
     const cinemaLakhs = vendorsNeeded.includes('Photography & Cinema')
-      ? (4.2 + activeConfigs.length * 1.4) * locMult
+      ? (2.2 + activeConfigs.length * 0.65) * locMult * tierExperienceScale
       : 0;
 
     // 5. Entertainment & Artists
     const hasSangeet = selectedFunctions.includes('Sangeet');
     const hasReception = selectedFunctions.includes('Reception');
     const entertainmentLakhs = vendorsNeeded.includes('Entertainment & DJ')
-      ? (3.0 +
-          (hasSangeet ? 6.0 : 0) +
-          (hasReception ? 3.5 : 0) +
-          activeConfigs.length * 0.7) *
-        locMult
+      ? (1.5 +
+          (hasSangeet ? 2.8 : 0) +
+          (hasReception ? 1.6 : 0) +
+          activeConfigs.length * 0.35) *
+        locMult *
+        (0.52 + activeDecorTier.multiplier * 0.48)
       : 0;
 
     // 6. Hospitality, Styling & Logistics
     const hasMakeup = vendorsNeeded.includes('Makeup & Styling');
     const hasHospitality = vendorsNeeded.includes('Guest Hospitality');
     const hospitalityLakhs =
-      ((hasMakeup ? 3.2 : 0) +
-        (hasHospitality ? 2.5 + (guestCount * 700 * nights) / 100000 : 1.5)) *
-      locMult;
+      ((hasMakeup ? 1.6 : 0) +
+        (hasHospitality ? 1.2 + (guestCount * 320 * nights) / 100000 : 0.8)) *
+      locMult *
+      tierExperienceScale;
 
     const rawCategories = [
       { label: 'Venue & Stay', amountLakhs: venueStayLakhs },
@@ -407,9 +412,7 @@ export function BudgetCalculator() {
       return;
     }
     if (!isValidPhone(trimmedPhone)) {
-      setFormError(
-        'Please enter a valid phone / WhatsApp number (at least 8 digits).'
-      );
+      setFormError('Please enter a valid 10-digit mobile number');
       return;
     }
     if (!EMAIL_REGEX.test(trimmedEmail)) {

@@ -13,6 +13,15 @@ const PALETTE = {
   gold: [197, 155, 39] as const,
 };
 
+function sanitizePdfText(raw: string | undefined | null): string {
+  return (raw ?? '')
+    .replace(/₹\s*/g, 'Rs. ')
+    .replace(/[\u2013\u2014]/g, '-')
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[\u201C\u201D]/g, '"')
+    .trim();
+}
+
 function sanitizePdfFilename(name: string): string {
   return (
     name
@@ -40,34 +49,61 @@ function formatBrandContactPhone(brand: BrandSettings): string {
   return digits ? `+${digits}` : '+91 98712 11995';
 }
 
+interface LoadedBrandLogo {
+  dataUrl: string;
+  aspectRatio: number;
+}
+
+async function compositeLogoOnIvoryPng(
+  src: string
+): Promise<LoadedBrandLogo | null> {
+  if (typeof window === 'undefined') return null;
+  return await new Promise<LoadedBrandLogo | null>((resolve) => {
+    const img = new window.Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      try {
+        const w = img.naturalWidth || 400;
+        const h = img.naturalHeight || 120;
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(null);
+          return;
+        }
+        // Explicitly fill Royal Ivory header background so transparent PNGs never turn black in jsPDF
+        ctx.fillStyle = '#FBF7F0';
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        const pngDataUrl = canvas.toDataURL('image/png');
+        resolve({ dataUrl: pngDataUrl, aspectRatio: w / h });
+      } catch {
+        resolve(null);
+      }
+    };
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+}
+
 async function loadBrandLogoDataUrl(
   brand: BrandSettings
-): Promise<string | null> {
+): Promise<LoadedBrandLogo | null> {
   if (typeof window === 'undefined') return null;
   if (brand.logoDataUrl && brand.logoDataUrl.startsWith('data:image/')) {
-    return brand.logoDataUrl;
+    const composited = await compositeLogoOnIvoryPng(brand.logoDataUrl);
+    if (composited) return composited;
   }
-  try {
-    const res = await fetch('/favicon.png');
-    if (!res.ok) return null;
-    const blob = await res.blob();
-    return await new Promise<string | null>((resolve) => {
-      const reader = new FileReader();
-      reader.onloadend = () =>
-        resolve(typeof reader.result === 'string' ? reader.result : null);
-      reader.onerror = () => resolve(null);
-      reader.readAsDataURL(blob);
-    });
-  } catch {
-    return null;
-  }
+  return await compositeLogoOnIvoryPng('/images/logo-full-bg-rem.png');
 }
 
 function applyRoyalPageChrome(
   doc: JsPDFInstance,
   brand: BrandSettings,
   documentLabel: string,
-  logoDataUrl?: string | null
+  logo?: LoadedBrandLogo | null
 ): number {
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
@@ -83,53 +119,46 @@ function applyRoyalPageChrome(
   doc.setLineWidth(0.2);
   doc.rect(12.5, 12.5, pageWidth - 25, pageHeight - 25);
 
-  // Champagne header band
-  doc.setFillColor(
-    PALETTE.champagne[0],
-    PALETTE.champagne[1],
-    PALETTE.champagne[2]
-  );
-  doc.rect(12.5, 12.5, pageWidth - 25, 32, 'F');
+  // Royal Ivory header band
+  doc.setFillColor(PALETTE.ivory[0], PALETTE.ivory[1], PALETTE.ivory[2]);
+  doc.rect(12.5, 12.5, pageWidth - 25, 31, 'F');
 
-  let textX = 20;
-  if (logoDataUrl) {
+  let renderedLogo = false;
+  if (logo?.dataUrl) {
     try {
-      const format = logoDataUrl.includes('image/jpeg') ? 'JPEG' : 'PNG';
-      doc.addImage(logoDataUrl, format, 18, 16.5, 22, 22);
-      textX = 44;
+      const logoH = 19;
+      const logoW = Math.min(76, Math.max(24, logoH * logo.aspectRatio));
+      doc.addImage(logo.dataUrl, 'PNG', 18, 17.5, logoW, logoH);
+      renderedLogo = true;
     } catch {
-      textX = 20;
+      renderedLogo = false;
     }
   }
 
-  // Brand Title & Tagline
-  const companyTitle = (brand.companyName || 'The Wedding Dreams').toUpperCase();
-  const tagline = brand.tagline || 'A complete event solution';
+  if (!renderedLogo) {
+    const companyTitle = (
+      brand.companyName || 'The Wedding Dreams'
+    ).toUpperCase();
+    doc.setFont('times', 'bold');
+    doc.setFontSize(16);
+    doc.setTextColor(
+      PALETTE.espresso[0],
+      PALETTE.espresso[1],
+      PALETTE.espresso[2]
+    );
+    doc.text(companyTitle, 20, 29);
+  }
 
-  doc.setFont('times', 'bold');
-  doc.setFontSize(17);
-  doc.setTextColor(
-    PALETTE.espresso[0],
-    PALETTE.espresso[1],
-    PALETTE.espresso[2]
-  );
-  doc.text(companyTitle, textX, 26);
-
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(9.5);
-  doc.setTextColor(PALETTE.crimson[0], PALETTE.crimson[1], PALETTE.crimson[2]);
-  doc.text(tagline, textX, 32.5);
-
-  // Right-aligned Document Type label
+  // Right-aligned Document Type label & Issue Date
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(8.5);
-  doc.setTextColor(PALETTE.gold[0], PALETTE.gold[1], PALETTE.gold[2]);
-  doc.text(documentLabel.toUpperCase(), pageWidth - 20, 27, {
+  doc.setFontSize(9);
+  doc.setTextColor(PALETTE.crimson[0], PALETTE.crimson[1], PALETTE.crimson[2]);
+  doc.text(documentLabel.toUpperCase(), pageWidth - 18, 24.5, {
     align: 'right',
   });
 
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8);
+  doc.setFontSize(8.5);
   doc.setTextColor(PALETTE.muted[0], PALETTE.muted[1], PALETTE.muted[2]);
   doc.text(
     `Issued: ${new Date().toLocaleDateString('en-IN', {
@@ -137,17 +166,17 @@ function applyRoyalPageChrome(
       month: 'short',
       year: 'numeric',
     })}`,
-    pageWidth - 20,
-    33,
+    pageWidth - 18,
+    30.5,
     { align: 'right' }
   );
 
-  // Crimson & Gold header rule
+  // Antique Gold header divider rule
   doc.setDrawColor(PALETTE.gold[0], PALETTE.gold[1], PALETTE.gold[2]);
   doc.setLineWidth(0.6);
-  doc.line(12.5, 44.5, pageWidth - 12.5, 44.5);
+  doc.line(12.5, 43.5, pageWidth - 12.5, 43.5);
 
-  return 56;
+  return 53;
 }
 
 function applyRoyalPageFooter(doc: JsPDFInstance, brand: BrandSettings) {
@@ -163,7 +192,7 @@ function applyRoyalPageFooter(doc: JsPDFInstance, brand: BrandSettings) {
   doc.setFontSize(9.5);
   doc.setTextColor(PALETTE.crimson[0], PALETTE.crimson[1], PALETTE.crimson[2]);
   doc.text(
-    `${brand.companyName || 'The Wedding Dreams'} — ${brand.tagline || 'A complete event solution'}`,
+    `${brand.companyName || 'The Wedding Dreams'} · Luxury Weddings & Event Scenography`,
     20,
     pageHeight - 18.5
   );
@@ -172,13 +201,13 @@ function applyRoyalPageFooter(doc: JsPDFInstance, brand: BrandSettings) {
   doc.setFontSize(8);
   doc.setTextColor(PALETTE.muted[0], PALETTE.muted[1], PALETTE.muted[2]);
   doc.text(
-    `1/202/35, Sadar Bazar Road, Delhi Cantt, New Delhi – 110010 · ${contactPhone} · theweddingdreams2004@gmail.com`,
+    `${contactPhone} · theweddingdreams2004@gmail.com · theweddingdreams.in`,
     20,
     pageHeight - 14
   );
 
   doc.text(
-    `Prepared ${new Date().toLocaleDateString('en-IN')}`,
+    `Delhi Cantt, New Delhi`,
     pageWidth - 20,
     pageHeight - 14,
     { align: 'right' }
@@ -190,15 +219,72 @@ function ensureSpace(
   y: number,
   neededHeight: number,
   brand: BrandSettings,
-  documentLabel: string
+  documentLabel: string,
+  logo?: LoadedBrandLogo | null
 ): number {
   const pageHeight = doc.internal.pageSize.getHeight();
-  if (y + neededHeight <= pageHeight - 30) {
+  if (y + neededHeight <= pageHeight - 28) {
     return y;
   }
   applyRoyalPageFooter(doc, brand);
   doc.addPage();
-  return applyRoyalPageChrome(doc, brand, documentLabel);
+  return applyRoyalPageChrome(doc, brand, documentLabel, logo);
+}
+
+function renderAtelierExperienceAndNextSteps(
+  doc: JsPDFInstance,
+  startY: number,
+  brand: BrandSettings,
+  documentLabel: string,
+  logo?: LoadedBrandLogo | null
+): number {
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const contentW = pageWidth - 40;
+  let y = ensureSpace(doc, startY, 56, brand, documentLabel, logo);
+
+  doc.setFillColor(
+    PALETTE.whiteCard[0],
+    PALETTE.whiteCard[1],
+    PALETTE.whiteCard[2]
+  );
+  doc.setDrawColor(PALETTE.gold[0], PALETTE.gold[1], PALETTE.gold[2]);
+  doc.setLineWidth(0.3);
+  doc.rect(20, y, contentW, 48, 'FD');
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8.5);
+  doc.setTextColor(PALETTE.crimson[0], PALETTE.crimson[1], PALETTE.crimson[2]);
+  doc.text("WHAT'S INCLUDED IN YOUR ATELIER EXPERIENCE", 25, y + 7);
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8.5);
+  doc.setTextColor(
+    PALETTE.espresso[0],
+    PALETTE.espresso[1],
+    PALETTE.espresso[2]
+  );
+  const includedLines = doc.splitTextToSize(
+    '• Dedicated Senior Wedding Producer & Hospitality Desk   • Bespoke 3D Scenography & Floral Direction   • Vetted Pan-India Heritage Venues & Empaneled Artisans   • Transparent Vendor Contracting & Show-Calling',
+    contentW - 10
+  );
+  doc.text(includedLines, 25, y + 13);
+
+  const nextY = y + 14 + includedLines.length * 4.3 + 2;
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8.5);
+  doc.setTextColor(PALETTE.crimson[0], PALETTE.crimson[1], PALETTE.crimson[2]);
+  doc.text('RECOMMENDED NEXT STEPS', 25, nextY);
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8.5);
+  doc.setTextColor(PALETTE.muted[0], PALETTE.muted[1], PALETTE.muted[2]);
+  const nextStepsLines = doc.splitTextToSize(
+    '1. Schedule a 20-minute discovery consultation with our Delhi Cantt studio.   2. Lock preferred celebration dates and tour 2–3 shortlisted properties.   3. Receive an itemized production & spatial design blueprint.',
+    contentW - 10
+  );
+  doc.text(nextStepsLines, 25, nextY + 5.5);
+
+  return y + 54;
 }
 
 export interface BudgetProposalPDFInput {
@@ -229,41 +315,28 @@ export async function exportBudgetProposalPDF(
 ): Promise<void> {
   if (typeof window === 'undefined') return;
 
-  const [{ jsPDF }, logoDataUrl] = await Promise.all([
+  const [{ jsPDF }, logo] = await Promise.all([
     import('jspdf'),
     loadBrandLogoDataUrl(input.brand),
   ]);
   const doc = new jsPDF({ unit: 'mm', format: 'a4' });
   const pageWidth = doc.internal.pageSize.getWidth();
+  const contentW = pageWidth - 40;
   let y = applyRoyalPageChrome(
     doc,
     input.brand,
     'Wedding Budget Proposal',
-    logoDataUrl
+    logo
   );
 
   // Proposal Headline
   doc.setFont('times', 'bold');
-  doc.setFontSize(22);
-  doc.setTextColor(
-    PALETTE.espresso[0],
-    PALETTE.espresso[1],
-    PALETTE.espresso[2]
-  );
+  doc.setFontSize(21);
+  doc.setTextColor(PALETTE.crimson[0], PALETTE.crimson[1], PALETTE.crimson[2]);
   doc.text('Bespoke Wedding Budget Blueprint', 20, y);
   y += 7;
 
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(10);
-  doc.setTextColor(PALETTE.muted[0], PALETTE.muted[1], PALETTE.muted[2]);
-  const preparedLine = input.clientName
-    ? `Prepared exclusively for ${input.clientName}${input.clientPhone ? ` (${input.clientPhone})` : ''}${input.clientEmail ? ` · ${input.clientEmail}` : ''}`
-    : 'Prepared for private planning review across venues, architectural decor, hospitality & production.';
-  const prepWrapped = doc.splitTextToSize(preparedLine, pageWidth - 40);
-  doc.text(prepWrapped, 20, y);
-  y += prepWrapped.length * 4.8 + 5;
-
-  // KPI Summary Card
+  // Client Details & Proposal Metadata Block
   doc.setFillColor(
     PALETTE.whiteCard[0],
     PALETTE.whiteCard[1],
@@ -271,51 +344,82 @@ export async function exportBudgetProposalPDF(
   );
   doc.setDrawColor(PALETTE.gold[0], PALETTE.gold[1], PALETTE.gold[2]);
   doc.setLineWidth(0.35);
-  doc.rect(20, y, pageWidth - 40, 32, 'FD');
 
-  const colW = (pageWidth - 40) / 3;
+  const clientLine = input.clientName
+    ? `${input.clientName}${input.clientPhone ? ` · ${input.clientPhone}` : ''}${input.clientEmail ? ` · ${input.clientEmail}` : ''}`
+    : 'Private Atelier Estimate';
+  const clientWrapped = doc.splitTextToSize(clientLine, contentW - 12);
+  const destText = input.destination || 'Delhi NCR';
+  const destWrapped = doc.splitTextToSize(destText, (contentW - 16) / 3 - 4);
+  const venueWrapped = doc.splitTextToSize(
+    input.venueType || input.theme,
+    (contentW - 16) / 3 - 4
+  );
+  const cardHeight = Math.max(
+    36,
+    14 + clientWrapped.length * 4.5 + Math.max(destWrapped.length, venueWrapped.length) * 4.5 + 10
+  );
+
+  doc.rect(20, y, contentW, cardHeight, 'FD');
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8);
   doc.setTextColor(PALETTE.muted[0], PALETTE.muted[1], PALETTE.muted[2]);
-  doc.text('TOTAL TENTATIVE BUDGET', 26, y + 8);
-  doc.text('DESTINATION & VENUE TYPE', 26 + colW, y + 8);
-  doc.text('SCALE, NIGHTS & TIER', 26 + colW * 2, y + 8);
+  doc.text('PREPARED FOR', 25, y + 6.5);
 
-  doc.setFont('times', 'bold');
-  doc.setFontSize(15);
-  doc.setTextColor(PALETTE.crimson[0], PALETTE.crimson[1], PALETTE.crimson[2]);
-  doc.text(formatPdfLakhs(input.totalBudgetLakhs), 26, y + 17);
-
-  doc.setFontSize(11);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9.5);
   doc.setTextColor(
     PALETTE.espresso[0],
     PALETTE.espresso[1],
     PALETTE.espresso[2]
   );
-  doc.text(
-    (input.destination || 'Delhi NCR').slice(0, 26),
-    26 + colW,
-    y + 16
+  doc.text(clientWrapped, 25, y + 11.5);
+
+  const kpiY = y + 13 + clientWrapped.length * 4.5;
+  const colW = (contentW - 10) / 3;
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(7.5);
+  doc.setTextColor(PALETTE.muted[0], PALETTE.muted[1], PALETTE.muted[2]);
+  doc.text('TOTAL TENTATIVE BUDGET', 25, kpiY);
+  doc.text('DESTINATION & VENUE', 25 + colW, kpiY);
+  doc.text('GUESTS, NIGHTS & TIER', 25 + colW * 2, kpiY);
+
+  doc.setFont('times', 'bold');
+  doc.setFontSize(14);
+  doc.setTextColor(PALETTE.crimson[0], PALETTE.crimson[1], PALETTE.crimson[2]);
+  doc.text(formatPdfLakhs(input.totalBudgetLakhs), 25, kpiY + 6.5);
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(9.5);
+  doc.setTextColor(
+    PALETTE.espresso[0],
+    PALETTE.espresso[1],
+    PALETTE.espresso[2]
   );
+  doc.text(destWrapped, 25 + colW, kpiY + 5.5);
   doc.text(
-    `${input.guestCount} Guests · ${input.nights ?? 2} Nights`,
-    26 + colW * 2,
-    y + 16
+    `${input.guestCount} Guests · ${input.nights ?? 2} Night${(input.nights ?? 2) > 1 ? 's' : ''}`,
+    25 + colW * 2,
+    kpiY + 5.5
   );
 
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8.5);
+  doc.setFontSize(8);
   doc.setTextColor(PALETTE.muted[0], PALETTE.muted[1], PALETTE.muted[2]);
-  doc.text('Includes 10% contingency buffer', 26, y + 25);
-  doc.text(input.venueType || input.theme, 26 + colW, y + 25);
   doc.text(
-    `Decor: ${input.decorTier || input.theme}`,
-    26 + colW * 2,
-    y + 25
+    venueWrapped,
+    25 + colW,
+    kpiY + 6 + destWrapped.length * 4.3
+  );
+  doc.text(
+    `Decor Tier: ${input.decorTier || input.theme}`,
+    25 + colW * 2,
+    kpiY + 10.5
   );
 
-  y += 40;
+  y += cardHeight + 8;
 
   // Functions Included
   doc.setFont('helvetica', 'bold');
@@ -391,7 +495,7 @@ export async function exportBudgetProposalPDF(
 
   // Breakdown Rows
   input.breakdown.forEach((row, idx) => {
-    y = ensureSpace(doc, y, 14, input.brand, 'Wedding Budget Proposal');
+    y = ensureSpace(doc, y, 14, input.brand, 'Wedding Budget Proposal', logo);
     if (idx % 2 === 0) {
       doc.setFillColor(
         PALETTE.whiteCard[0],
@@ -441,27 +545,13 @@ export async function exportBudgetProposalPDF(
     y += 12;
   });
 
-  y += 6;
-  y = ensureSpace(doc, y, 22, input.brand, 'Wedding Budget Proposal');
-  doc.setFillColor(
-    PALETTE.champagne[0],
-    PALETTE.champagne[1],
-    PALETTE.champagne[2]
-  );
-  doc.setDrawColor(PALETTE.gold[0], PALETTE.gold[1], PALETTE.gold[2]);
-  doc.rect(20, y, pageWidth - 40, 18, 'FD');
-  doc.setFont('times', 'italic');
-  doc.setFontSize(10.5);
-  doc.setTextColor(
-    PALETTE.espresso[0],
-    PALETTE.espresso[1],
-    PALETTE.espresso[2]
-  );
-  doc.text(
-    'Note: Allocations are indicative studio benchmarks and are refined after venue recce & guest hospitality scoping.',
-    25,
-    y + 7.5,
-    { maxWidth: pageWidth - 50 }
+  y += 4;
+  y = renderAtelierExperienceAndNextSteps(
+    doc,
+    y,
+    input.brand,
+    'Wedding Budget Proposal',
+    logo
   );
 
   applyRoyalPageFooter(doc, input.brand);
@@ -492,42 +582,45 @@ export async function exportQuizBlueprintPDF(
 ): Promise<void> {
   if (typeof window === 'undefined') return;
 
-  const [{ jsPDF }, logoDataUrl] = await Promise.all([
+  const [{ jsPDF }, logo] = await Promise.all([
     import('jspdf'),
     loadBrandLogoDataUrl(input.brand),
   ]);
   const doc = new jsPDF({ unit: 'mm', format: 'a4' });
   const pageWidth = doc.internal.pageSize.getWidth();
+  const contentW = pageWidth - 40;
   let y = applyRoyalPageChrome(
     doc,
     input.brand,
     'Personalized Wedding Blueprint',
-    logoDataUrl
+    logo
   );
 
   doc.setFont('times', 'bold');
-  doc.setFontSize(22);
-  doc.setTextColor(
-    PALETTE.espresso[0],
-    PALETTE.espresso[1],
-    PALETTE.espresso[2]
+  doc.setFontSize(21);
+  doc.setTextColor(PALETTE.crimson[0], PALETTE.crimson[1], PALETTE.crimson[2]);
+  const titleLines = doc.splitTextToSize(
+    sanitizePdfText(input.personaTitle),
+    contentW
   );
-  doc.text(input.personaTitle, 20, y);
-  y += 7;
+  doc.text(titleLines, 20, y);
+  y += titleLines.length * 7.5 + 2;
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9.5);
   doc.setTextColor(PALETTE.muted[0], PALETTE.muted[1], PALETTE.muted[2]);
-  doc.text(
-    `Prepared for ${input.clientName} (${input.clientPhone} · ${input.clientEmail})`,
-    20,
-    y
+  const clientPrepLines = doc.splitTextToSize(
+    sanitizePdfText(
+      `Prepared for ${input.clientName} (${input.clientPhone} | ${input.clientEmail})`
+    ),
+    contentW
   );
-  y += 7;
+  doc.text(clientPrepLines, 20, y);
+  y += clientPrepLines.length * 4.8 + 4;
 
   const summaryLines = doc.splitTextToSize(
-    input.personaSummary,
-    pageWidth - 40
+    sanitizePdfText(input.personaSummary),
+    contentW
   );
   doc.setFontSize(10);
   doc.setTextColor(
@@ -538,7 +631,42 @@ export async function exportQuizBlueprintPDF(
   doc.text(summaryLines, 20, y);
   y += summaryLines.length * 5 + 6;
 
-  // Discovery Summary Box
+  // Discovery Summary Box (padded 2-column grid, dynamic height, zero border overflow)
+  const colGap = 8;
+  const colW = (contentW - 10 - colGap) / 2;
+  const col1X = 25;
+  const col2X = 25 + colW + colGap;
+
+  const vibeLines = doc.splitTextToSize(
+    sanitizePdfText(input.vibe),
+    colW
+  );
+  const scaleLines = doc.splitTextToSize(
+    sanitizePdfText(input.guestRange),
+    colW
+  );
+  const durationLines = doc.splitTextToSize(
+    sanitizePdfText(input.eventsDays),
+    colW
+  );
+  const priorityLines = doc.splitTextToSize(
+    sanitizePdfText(input.topPriority),
+    colW
+  );
+  const budgetLines = doc.splitTextToSize(
+    sanitizePdfText(input.budgetBand),
+    contentW - 10
+  );
+
+  const row1Lines = Math.max(vibeLines.length, scaleLines.length);
+  const row2Lines = Math.max(durationLines.length, priorityLines.length);
+  const boxHeight =
+    14 +
+    (row1Lines * 4.4 + 7) +
+    (row2Lines * 4.4 + 7) +
+    (budgetLines.length * 4.4 + 6) +
+    4;
+
   doc.setFillColor(
     PALETTE.whiteCard[0],
     PALETTE.whiteCard[1],
@@ -546,12 +674,21 @@ export async function exportQuizBlueprintPDF(
   );
   doc.setDrawColor(PALETTE.gold[0], PALETTE.gold[1], PALETTE.gold[2]);
   doc.setLineWidth(0.35);
-  doc.rect(20, y, pageWidth - 40, 26, 'FD');
+  doc.rect(20, y, contentW, boxHeight, 'FD');
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8.5);
   doc.setTextColor(PALETTE.crimson[0], PALETTE.crimson[1], PALETTE.crimson[2]);
   doc.text('YOUR 5-STEP CELEBRATION PROFILE', 25, y + 7);
+
+  let gridY = y + 14;
+
+  // Row 1: Vibe | Guest Scale
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(7.5);
+  doc.setTextColor(PALETTE.muted[0], PALETTE.muted[1], PALETTE.muted[2]);
+  doc.text('WEDDING VIBE', col1X, gridY);
+  doc.text('GUEST SCALE', col2X, gridY);
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9);
@@ -560,21 +697,46 @@ export async function exportQuizBlueprintPDF(
     PALETTE.espresso[1],
     PALETTE.espresso[2]
   );
-  doc.text(
-    `Vibe: ${input.vibe}   ·   Scale: ${input.guestRange}   ·   Duration: ${input.eventsDays}`,
-    25,
-    y + 14
+  doc.text(vibeLines, col1X, gridY + 4.5);
+  doc.text(scaleLines, col2X, gridY + 4.5);
+
+  gridY += row1Lines * 4.4 + 7;
+
+  // Row 2: Duration | Top Priority
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(7.5);
+  doc.setTextColor(PALETTE.muted[0], PALETTE.muted[1], PALETTE.muted[2]);
+  doc.text('EVENTS & DURATION', col1X, gridY);
+  doc.text('TOP PRIORITY', col2X, gridY);
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9);
+  doc.setTextColor(
+    PALETTE.espresso[0],
+    PALETTE.espresso[1],
+    PALETTE.espresso[2]
   );
-  doc.text(
-    `Top Priority: ${input.topPriority}   ·   Estimated Budget Band: ${input.budgetBand}`,
-    25,
-    y + 20.5
-  );
-  y += 34;
+  doc.text(durationLines, col1X, gridY + 4.5);
+  doc.text(priorityLines, col2X, gridY + 4.5);
+
+  gridY += row2Lines * 4.4 + 7;
+
+  // Row 3: Estimated Budget Band (full width)
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(7.5);
+  doc.setTextColor(PALETTE.muted[0], PALETTE.muted[1], PALETTE.muted[2]);
+  doc.text('ESTIMATED BUDGET BAND', col1X, gridY);
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(9.5);
+  doc.setTextColor(PALETTE.crimson[0], PALETTE.crimson[1], PALETTE.crimson[2]);
+  doc.text(budgetLines, col1X, gridY + 4.5);
+
+  y += boxHeight + 8;
 
   // Matched Venues
   if (input.matchedVenues.length > 0) {
-    y = ensureSpace(doc, y, 28, input.brand, 'Personalized Wedding Blueprint');
+    y = ensureSpace(doc, y, 28, input.brand, 'Personalized Wedding Blueprint', logo);
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(9.5);
     doc.setTextColor(
@@ -585,8 +747,12 @@ export async function exportQuizBlueprintPDF(
     doc.text('MATCHED HERITAGE VENUES', 20, y);
     y += 6;
 
-    input.matchedVenues.forEach((v) => {
-      y = ensureSpace(doc, y, 10, input.brand, 'Personalized Wedding Blueprint');
+    input.matchedVenues.forEach((v, idx) => {
+      y = ensureSpace(doc, y, 10, input.brand, 'Personalized Wedding Blueprint', logo);
+      if (idx % 2 === 0) {
+        doc.setFillColor(PALETTE.whiteCard[0], PALETTE.whiteCard[1], PALETTE.whiteCard[2]);
+        doc.rect(20, y - 4, contentW, 7.5, 'F');
+      }
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(9.5);
       doc.setTextColor(
@@ -594,7 +760,8 @@ export async function exportQuizBlueprintPDF(
         PALETTE.espresso[1],
         PALETTE.espresso[2]
       );
-      doc.text(`• ${v.name}`, 23, y);
+      const nameWrapped = doc.splitTextToSize(`• ${v.name}`, contentW * 0.56);
+      doc.text(nameWrapped[0] || `• ${v.name}`, 23, y);
       doc.setFont('helvetica', 'normal');
       doc.setTextColor(PALETTE.muted[0], PALETTE.muted[1], PALETTE.muted[2]);
       doc.text(
@@ -603,14 +770,14 @@ export async function exportQuizBlueprintPDF(
         y,
         { align: 'right' }
       );
-      y += 6.5;
+      y += 7.5;
     });
     y += 4;
   }
 
   // Matched Vendors
   if (input.matchedVendors.length > 0) {
-    y = ensureSpace(doc, y, 28, input.brand, 'Personalized Wedding Blueprint');
+    y = ensureSpace(doc, y, 28, input.brand, 'Personalized Wedding Blueprint', logo);
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(9.5);
     doc.setTextColor(
@@ -621,8 +788,12 @@ export async function exportQuizBlueprintPDF(
     doc.text('MATCHED PRIORITY SPECIALISTS', 20, y);
     y += 6;
 
-    input.matchedVendors.forEach((vnd) => {
-      y = ensureSpace(doc, y, 10, input.brand, 'Personalized Wedding Blueprint');
+    input.matchedVendors.forEach((vnd, idx) => {
+      y = ensureSpace(doc, y, 10, input.brand, 'Personalized Wedding Blueprint', logo);
+      if (idx % 2 === 0) {
+        doc.setFillColor(PALETTE.whiteCard[0], PALETTE.whiteCard[1], PALETTE.whiteCard[2]);
+        doc.rect(20, y - 4, contentW, 7.5, 'F');
+      }
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(9.5);
       doc.setTextColor(
@@ -630,20 +801,21 @@ export async function exportQuizBlueprintPDF(
         PALETTE.espresso[1],
         PALETTE.espresso[2]
       );
-      doc.text(`• ${vnd.name}`, 23, y);
+      const nameWrapped = doc.splitTextToSize(`• ${vnd.name}`, contentW * 0.56);
+      doc.text(nameWrapped[0] || `• ${vnd.name}`, 23, y);
       doc.setFont('helvetica', 'normal');
       doc.setTextColor(PALETTE.muted[0], PALETTE.muted[1], PALETTE.muted[2]);
       doc.text(`${vnd.category} · ${vnd.location}`, pageWidth - 23, y, {
         align: 'right',
       });
-      y += 6.5;
+      y += 7.5;
     });
     y += 4;
   }
 
   // Planning Checklist
   if (input.checklist.length > 0) {
-    y = ensureSpace(doc, y, 30, input.brand, 'Personalized Wedding Blueprint');
+    y = ensureSpace(doc, y, 30, input.brand, 'Personalized Wedding Blueprint', logo);
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(9.5);
     doc.setTextColor(
@@ -655,13 +827,14 @@ export async function exportQuizBlueprintPDF(
     y += 6;
 
     input.checklist.forEach((step) => {
-      const lines = doc.splitTextToSize(`[ ] ${step}`, pageWidth - 46);
+      const lines = doc.splitTextToSize(`[ ] ${step}`, contentW - 6);
       y = ensureSpace(
         doc,
         y,
         lines.length * 5 + 3,
         input.brand,
-        'Personalized Wedding Blueprint'
+        'Personalized Wedding Blueprint',
+        logo
       );
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(9.5);
@@ -673,7 +846,16 @@ export async function exportQuizBlueprintPDF(
       doc.text(lines, 23, y);
       y += lines.length * 4.8 + 2.5;
     });
+    y += 4;
   }
+
+  y = renderAtelierExperienceAndNextSteps(
+    doc,
+    y,
+    input.brand,
+    'Personalized Wedding Blueprint',
+    logo
+  );
 
   applyRoyalPageFooter(doc, input.brand);
   doc.save(

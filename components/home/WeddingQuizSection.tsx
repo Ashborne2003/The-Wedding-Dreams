@@ -206,7 +206,7 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function isValidPhone(raw: string): boolean {
   const digits = raw.replace(/\D/g, '');
-  return digits.length >= 8 && digits.length <= 15;
+  return /^[6-9]\d{9}$/.test(digits);
 }
 
 export function WeddingQuizSection() {
@@ -407,7 +407,7 @@ export function WeddingQuizSection() {
       return;
     }
     if (!isValidPhone(trimmedPhone)) {
-      setLeadError('Please enter a valid phone / WhatsApp number (at least 8 digits).');
+      setLeadError('Please enter a valid 10-digit mobile number');
       return;
     }
     if (!EMAIL_REGEX.test(trimmedEmail)) {
