@@ -47,6 +47,9 @@ import {
   SkeletonBar,
 } from '@/components/ui/LuxurySkeletons';
 import { CustomSelect } from '@/components/ui/CustomSelect';
+import { Pagination } from '@/components/ui/Pagination';
+
+const ITEMS_PER_PAGE = 9;
 
 function matchesGuestFilter(venue: Venue, guestCount: string): boolean {
   if (!guestCount) return true;
@@ -76,8 +79,14 @@ export function VenuesView() {
   } = useTWDData();
   const isFetchingDirectory = cloudStatus.connectionState === 'syncing';
   const [selectedVenue, setSelectedVenue] = useState<Venue | null>(null);
+  const [currentPage, setCurrentPage] = useState(1);
   const viewRef = useRef<HTMLDivElement>(null);
+  const gridSectionRef = useRef<HTMLElement>(null);
   useLuxuryScrollAnimations(viewRef, [isFetchingDirectory]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [filters]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -179,6 +188,19 @@ export function VenuesView() {
     });
     return sortDirectoryItems(matched, filters.sortBy);
   }, [data.venues, data.shortlistedVenueIds, filters]);
+
+  const paginatedVenues = useMemo(() => {
+    const start = (currentPage - 1) * ITEMS_PER_PAGE;
+    return filteredVenues.slice(start, start + ITEMS_PER_PAGE);
+  }, [filteredVenues, currentPage]);
+
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page);
+    gridSectionRef.current?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'start',
+    });
+  };
 
   const activeFilterChips = useMemo(() => {
     const chips: { key: string; label: string; onRemove: () => void }[] = [];
@@ -532,7 +554,10 @@ export function VenuesView() {
       </section>
 
       {/* Venues Directory Grid */}
-      <section className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 py-16 lg:py-20">
+      <section
+        ref={gridSectionRef}
+        className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 py-16 lg:py-20 scroll-mt-24"
+      >
         {isFetchingDirectory ? (
           <DirectoryCardSkeletonGrid count={6} variant="venue" />
         ) : filteredVenues.length === 0 ? (
@@ -573,11 +598,12 @@ export function VenuesView() {
             </div>
           </div>
         ) : (
-          <div
-            data-gsap-stagger
-            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7 lg:gap-8"
-          >
-            {filteredVenues.map((venue) => {
+          <>
+            <div
+              data-gsap-stagger
+              className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7 lg:gap-8"
+            >
+              {paginatedVenues.map((venue) => {
               const isShortlisted = data.shortlistedVenueIds.includes(venue.id);
               return (
                 <article
@@ -684,7 +710,16 @@ export function VenuesView() {
                 </article>
               );
             })}
-          </div>
+            </div>
+
+            <Pagination
+              currentPage={currentPage}
+              totalItems={filteredVenues.length}
+              itemsPerPage={ITEMS_PER_PAGE}
+              onPageChange={handlePageChange}
+              itemLabel="Venues"
+            />
+          </>
         )}
       </section>
 

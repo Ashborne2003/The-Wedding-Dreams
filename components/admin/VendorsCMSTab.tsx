@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   Check,
@@ -28,6 +28,9 @@ import { ImagePickerField } from '@/components/admin/ImagePickerField';
 import { MediaGalleryManager } from '@/components/admin/MediaGalleryManager';
 import { ConfirmDialog } from '@/components/admin/ConfirmDialog';
 import { CategoryManagerModal } from '@/components/admin/CategoryManagerModal';
+import { Pagination } from '@/components/ui/Pagination';
+
+const ADMIN_ITEMS_PER_PAGE = 10;
 import {
   AdminTableSkeleton,
   SkeletonBar,
@@ -99,6 +102,11 @@ export function VendorsCMSTab({ onNotify }: VendorsCMSTabProps) {
 
   // Delete Confirmation
   const [pendingDelete, setPendingDelete] = useState<Vendor | null>(null);
+  const [currentPage, setCurrentPage] = useState(1);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [search, locationFilter, categoryFilter]);
 
   const filteredVendors = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -113,6 +121,11 @@ export function VendorsCMSTab({ onNotify }: VendorsCMSTabProps) {
       return true;
     });
   }, [data.vendors, search, locationFilter, categoryFilter]);
+
+  const paginatedVendors = useMemo(() => {
+    const start = (currentPage - 1) * ADMIN_ITEMS_PER_PAGE;
+    return filteredVendors.slice(start, start + ADMIN_ITEMS_PER_PAGE);
+  }, [filteredVendors, currentPage]);
 
   const openCreateDrawer = () => {
     setEditingVendorId(null);
@@ -358,7 +371,7 @@ export function VendorsCMSTab({ onNotify }: VendorsCMSTabProps) {
               </tr>
             </thead>
             <tbody className="divide-y divide-[#C59B27]/20">
-            {filteredVendors.map((vendor) => (
+            {paginatedVendors.map((vendor) => (
               <tr
                 key={vendor.id}
                 className="hover:bg-[#FBF7F0] transition-colors"
@@ -461,6 +474,14 @@ export function VendorsCMSTab({ onNotify }: VendorsCMSTabProps) {
             ))}
           </tbody>
         </table>
+        <Pagination
+          currentPage={currentPage}
+          totalItems={filteredVendors.length}
+          itemsPerPage={ADMIN_ITEMS_PER_PAGE}
+          onPageChange={setCurrentPage}
+          itemLabel="Vendors"
+          compact
+        />
       </div>
       )}
 

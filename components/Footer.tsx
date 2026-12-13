@@ -2,6 +2,7 @@
 
 import React, { useRef } from 'react';
 import Link from 'next/link';
+import { motion } from 'motion/react';
 import {
   ArrowUpRight,
   Clock,
@@ -14,10 +15,6 @@ import {
 import { useTWDData } from '@/context/TWDDataContext';
 import { useLuxuryScrollAnimations } from '@/lib/gsap-animations';
 import { BrandLogoMark } from './Navbar';
-import {
-  AmbientFloralVideo,
-  FLORAL_VIDEOS,
-} from '@/components/ui/AmbientFloralVideo';
 
 const FEATURED_DESTINATIONS = [
   'Udaipur Rajasthan',
@@ -39,18 +36,12 @@ export function Footer() {
   return (
     <footer
       ref={footerRef}
-      className="relative overflow-hidden bg-[#FBF7F0] text-[#1E1614] border-t border-[#C59B27]/35"
+      className="relative overflow-hidden bg-[#FBF7F0] text-[#1E1614] border-t border-[#7A1620]/10 pb-0"
     >
-      {/* Wide Rising Bottom-Center Bougainvillea Garland (flower-3) */}
-      <AmbientFloralVideo
-        src={FLORAL_VIDEOS.flower3}
-        className="absolute bottom-0 left-1/2 -translate-x-1/2 z-0 w-56 sm:w-72 md:w-[520px] lg:w-[640px] opacity-70"
-      />
-
-      <div className="relative z-20 max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 pt-16 lg:pt-20 pb-28 sm:pb-36 md:pb-48 lg:pb-56">
+      <div className="relative z-20 max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 pt-16 lg:pt-20">
         <div
           data-gsap-stagger
-          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-12 lg:gap-10 pb-14 border-b border-[#C59B27]/30"
+          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-12 lg:gap-10 pb-12 border-b border-[#C59B27]/25"
         >
           {/* Column 1: Brand Identity */}
           <div data-gsap-item className="lg:col-span-4 space-y-5">
@@ -250,7 +241,7 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="pt-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-[#5C4F47]">
+        <div className="py-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-[#5C4F47]">
           <p>© 2026 The Wedding Dreams. All rights reserved. <br /> Design &amp; develop by Vivek Verma</p>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
             <Link
@@ -270,6 +261,22 @@ export function Footer() {
             </span>
           </div>
         </div>
+      </div>
+
+      {/* Oversized Editorial Footer Watermark */}
+      <div
+        aria-hidden="true"
+        className="w-full overflow-hidden select-none pointer-events-none pt-6 pb-2 sm:pt-8 sm:pb-3 flex justify-center"
+      >
+        <motion.p
+          initial={{ opacity: 0, y: 16 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.2 }}
+          transition={{ duration: 1, ease: [0.22, 1, 0.36, 1] }}
+          className="font-serif font-light uppercase whitespace-nowrap text-center leading-[0.88] tracking-[0.06em] text-[7.2vw] sm:text-[7.4vw] lg:text-[7.6vw] bg-gradient-to-b from-[#7A1620]/25 via-[#7A1620]/12 to-transparent bg-clip-text text-transparent"
+        >
+          THE WEDDING DREAMS
+        </motion.p>
       </div>
     </footer>
   );

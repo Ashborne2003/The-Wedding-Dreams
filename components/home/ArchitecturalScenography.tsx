@@ -5,10 +5,6 @@ import { motion, AnimatePresence } from 'motion/react';
 import { ArrowUpRight, Flower2, X } from 'lucide-react';
 import { SmartMediaSlider } from '@/components/ui/SmartMediaSlider';
 import { MediaDetailStage } from '@/components/ui/MediaDetailStage';
-import {
-  AmbientFloralVideo,
-  FLORAL_VIDEOS,
-} from '@/components/ui/AmbientFloralVideo';
 import { FadeContent } from '@/components/FadeContent';
 import { useTWDData } from '@/context/TWDDataContext';
 import { ScenographyItem } from '@/lib/twd-types';
@@ -24,16 +20,6 @@ export function ArchitecturalScenography() {
       aria-labelledby="scenography-heading"
       className="relative scroll-mt-24 overflow-hidden bg-[#F3EBE0] text-[#1E1614] border-t border-[#C59B27]/30 pb-24 lg:pb-32"
     >
-      {/* Ambient Bougainvillea Corner Framing: Top-Left = flower-5, Top-Right = flower-1 */}
-      <AmbientFloralVideo
-        src={FLORAL_VIDEOS.flower5}
-        className="absolute top-0 left-0 z-0 w-24 sm:w-36 md:w-56 lg:w-64 opacity-80"
-      />
-      <AmbientFloralVideo
-        src={FLORAL_VIDEOS.flower1}
-        className="absolute top-0 right-0 z-0 w-24 sm:w-36 md:w-56 lg:w-64 opacity-80"
-      />
-
       <div className="relative z-20 max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 pt-24 md:pt-28 lg:pt-36">
         {/* Editorial Section Header */}
         <FadeContent

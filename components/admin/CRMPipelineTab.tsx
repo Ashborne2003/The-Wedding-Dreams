@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   Calendar,
@@ -41,6 +41,9 @@ import {
   normalizeWhatsAppPhone,
 } from '@/lib/whatsapp-utils';
 import { ConfirmDialog } from '@/components/admin/ConfirmDialog';
+import { Pagination } from '@/components/ui/Pagination';
+
+const ADMIN_ITEMS_PER_PAGE = 10;
 import {
   AdminKanbanSkeleton,
   AdminTableSkeleton,
@@ -115,6 +118,11 @@ export function CRMPipelineTab({
   const [waPhoneDraft, setWaPhoneDraft] = useState<string>('');
   const [waMessageDraft, setWaMessageDraft] = useState<string>('');
   const [logNoteOnSend, setLogNoteOnSend] = useState<boolean>(true);
+  const [currentPage, setCurrentPage] = useState(1);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, stageFilter, sourceFilter]);
 
   const filteredLeads = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -138,6 +146,11 @@ export function CRMPipelineTab({
       return true;
     });
   }, [data.leads, searchQuery, stageFilter, sourceFilter]);
+
+  const paginatedLeads = useMemo(() => {
+    const start = (currentPage - 1) * ADMIN_ITEMS_PER_PAGE;
+    return filteredLeads.slice(start, start + ADMIN_ITEMS_PER_PAGE);
+  }, [filteredLeads, currentPage]);
 
   const activePipelineLakhs = useMemo(
     () =>
@@ -372,7 +385,7 @@ export function CRMPipelineTab({
                   </td>
                 </tr>
               ) : (
-                filteredLeads.map((lead) => (
+                paginatedLeads.map((lead) => (
                   <tr
                     key={lead.id}
                     className="hover:bg-[#FBF7F0]/90 transition-colors"
@@ -465,6 +478,14 @@ export function CRMPipelineTab({
               )}
             </tbody>
           </table>
+          <Pagination
+            currentPage={currentPage}
+            totalItems={filteredLeads.length}
+            itemsPerPage={ADMIN_ITEMS_PER_PAGE}
+            onPageChange={setCurrentPage}
+            itemLabel="Leads"
+            compact
+          />
         </div>
         ))}
 

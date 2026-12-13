@@ -306,12 +306,12 @@ export function PartnerPortalView() {
           className="pointer-events-none select-none absolute inset-x-0 top-14 sm:top-16 overflow-x-clip z-10"
         >
           <AmbientFloralVideo
-            src={FLORAL_VIDEOS.flower5}
-            className="absolute top-0 left-0 w-28 sm:w-44 lg:w-56 opacity-85"
+            src={FLORAL_VIDEOS.topLeft}
+            className="absolute top-0 left-0 w-28 sm:w-44 lg:w-56 opacity-90"
           />
           <AmbientFloralVideo
-            src={FLORAL_VIDEOS.flower1}
-            className="absolute top-0 right-0 w-28 sm:w-44 lg:w-56 opacity-85"
+            src={FLORAL_VIDEOS.topRight}
+            className="absolute top-0 right-0 w-28 sm:w-44 lg:w-56 opacity-90"
           />
         </div>
 
@@ -418,18 +418,18 @@ export function PartnerPortalView() {
 
   return (
     <section className="relative overflow-x-clip bg-[#FBF7F0] text-[#1E1614] pt-28 sm:pt-32 pb-24">
-      {/* Ambient Bougainvillea Corner Cascades: Top-Left = flower-5, Top-Right = flower-1 */}
+      {/* Ambient Bougainvillea Corner Cascades */}
       <div
         aria-hidden="true"
         className="pointer-events-none select-none absolute inset-x-0 top-14 sm:top-16 overflow-x-clip z-10"
       >
         <AmbientFloralVideo
-          src={FLORAL_VIDEOS.flower5}
-          className="absolute top-0 left-0 w-24 sm:w-40 md:w-52 lg:w-64 opacity-85"
+          src={FLORAL_VIDEOS.topLeft}
+          className="absolute top-0 left-0 w-24 sm:w-40 md:w-52 lg:w-64 opacity-90"
         />
         <AmbientFloralVideo
-          src={FLORAL_VIDEOS.flower1}
-          className="absolute top-0 right-0 w-24 sm:w-40 md:w-52 lg:w-64 opacity-85"
+          src={FLORAL_VIDEOS.topRight}
+          className="absolute top-0 right-0 w-24 sm:w-40 md:w-52 lg:w-64 opacity-90"
         />
       </div>
 

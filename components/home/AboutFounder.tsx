@@ -104,17 +104,17 @@ export function AboutFounder() {
       aria-labelledby="founder-heading"
       className="relative overflow-x-clip bg-[#FBF7F0] text-[#1E1614] border-t border-[#C59B27]/35 pb-24 lg:pb-36"
     >
-      {/* Ambient Bougainvillea Corner Cascades: Top-Left = flower-4, Top-Right = flower-2 */}
+      {/* Ambient Bougainvillea Corner Cascades: Top-Left & Top-Right */}
       <div
         aria-hidden="true"
         className="pointer-events-none select-none absolute inset-0 overflow-hidden z-0"
       >
         <AmbientFloralVideo
-          src={FLORAL_VIDEOS.flower4}
+          src={FLORAL_VIDEOS.topLeft}
           className="absolute top-0 left-0 w-24 sm:w-36 md:w-56 lg:w-64 opacity-90"
         />
         <AmbientFloralVideo
-          src={FLORAL_VIDEOS.flower2}
+          src={FLORAL_VIDEOS.topRight}
           className="absolute top-0 right-0 w-24 sm:w-36 md:w-56 lg:w-64 opacity-90"
         />
       </div>

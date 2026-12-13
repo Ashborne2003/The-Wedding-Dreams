@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   Building2,
@@ -31,6 +31,9 @@ import { LuxuryImage } from '@/components/ui/LuxuryImage';
 import { LuxuryVideoPlayer } from '@/components/ui/LuxuryVideoPlayer';
 import { ConfirmDialog } from '@/components/admin/ConfirmDialog';
 import { AdminCardGridSkeleton } from '@/components/ui/LuxurySkeletons';
+import { Pagination } from '@/components/ui/Pagination';
+
+const ADMIN_ITEMS_PER_PAGE = 10;
 
 interface PartnerApplicationsTabProps {
   onNotify: (msg: string) => void;
@@ -86,6 +89,12 @@ export function PartnerApplicationsTab({
     };
   }, [data.partnerApplications]);
 
+  const [currentPage, setCurrentPage] = useState(1);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [statusFilter, typeFilter, searchQuery]);
+
   const filteredApps = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return data.partnerApplications.filter((app) => {
@@ -97,6 +106,11 @@ export function PartnerApplicationsTab({
         .includes(q);
     });
   }, [data.partnerApplications, statusFilter, typeFilter, searchQuery]);
+
+  const paginatedApps = useMemo(() => {
+    const start = (currentPage - 1) * ADMIN_ITEMS_PER_PAGE;
+    return filteredApps.slice(start, start + ADMIN_ITEMS_PER_PAGE);
+  }, [filteredApps, currentPage]);
 
   const openInspector = (app: PartnerApplication) => {
     setSelectedId(app.id);
@@ -240,7 +254,7 @@ export function PartnerApplicationsTab({
         </div>
       ) : (
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
-          {filteredApps.map((app) => {
+          {paginatedApps.map((app) => {
             const videoCount = app.mediaGallery.filter(
               (m) => m.type === 'video'
             ).length;
@@ -399,6 +413,16 @@ export function PartnerApplicationsTab({
               </article>
             );
           })}
+          <div className="xl:col-span-2 bg-[#FFFDF9] border border-[#C59B27]/35">
+            <Pagination
+              currentPage={currentPage}
+              totalItems={filteredApps.length}
+              itemsPerPage={ADMIN_ITEMS_PER_PAGE}
+              onPageChange={setCurrentPage}
+              itemLabel="Applications"
+              compact
+            />
+          </div>
         </div>
       )}
 

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   Check,
@@ -29,6 +29,9 @@ import { ImagePickerField } from '@/components/admin/ImagePickerField';
 import { MediaGalleryManager } from '@/components/admin/MediaGalleryManager';
 import { ConfirmDialog } from '@/components/admin/ConfirmDialog';
 import { CategoryManagerModal } from '@/components/admin/CategoryManagerModal';
+import { Pagination } from '@/components/ui/Pagination';
+
+const ADMIN_ITEMS_PER_PAGE = 10;
 import {
   AdminTableSkeleton,
   SkeletonBar,
@@ -101,6 +104,11 @@ export function VenuesCMSTab({ onNotify }: VenuesCMSTabProps) {
 
   // Delete Confirmation State
   const [pendingDelete, setPendingDelete] = useState<Venue | null>(null);
+  const [currentPage, setCurrentPage] = useState(1);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [search, locationFilter, categoryFilter]);
 
   const filteredVenues = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -114,6 +122,11 @@ export function VenuesCMSTab({ onNotify }: VenuesCMSTabProps) {
       return true;
     });
   }, [data.venues, search, locationFilter, categoryFilter]);
+
+  const paginatedVenues = useMemo(() => {
+    const start = (currentPage - 1) * ADMIN_ITEMS_PER_PAGE;
+    return filteredVenues.slice(start, start + ADMIN_ITEMS_PER_PAGE);
+  }, [filteredVenues, currentPage]);
 
   const openCreateDrawer = () => {
     setEditingVenueId(null);
@@ -332,7 +345,7 @@ export function VenuesCMSTab({ onNotify }: VenuesCMSTabProps) {
               </tr>
             </thead>
             <tbody className="divide-y divide-[#C59B27]/20">
-            {filteredVenues.map((venue) => (
+            {paginatedVenues.map((venue) => (
               <tr
                 key={venue.id}
                 className="hover:bg-[#FBF7F0] transition-colors"
@@ -428,6 +441,14 @@ export function VenuesCMSTab({ onNotify }: VenuesCMSTabProps) {
             ))}
           </tbody>
         </table>
+        <Pagination
+          currentPage={currentPage}
+          totalItems={filteredVenues.length}
+          itemsPerPage={ADMIN_ITEMS_PER_PAGE}
+          onPageChange={setCurrentPage}
+          itemLabel="Venues"
+          compact
+        />
       </div>
       )}
 

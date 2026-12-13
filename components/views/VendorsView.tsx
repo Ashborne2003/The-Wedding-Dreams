@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useLuxuryScrollAnimations } from '@/lib/gsap-animations';
 import {
@@ -47,6 +47,9 @@ import {
   SkeletonBar,
 } from '@/components/ui/LuxurySkeletons';
 import { CustomSelect } from '@/components/ui/CustomSelect';
+import { Pagination } from '@/components/ui/Pagination';
+
+const ITEMS_PER_PAGE = 9;
 
 function formatINR(amount: number): string {
   return `₹${amount.toLocaleString('en-IN')}`;
@@ -69,8 +72,14 @@ export function VendorsView() {
   } = useTWDData();
   const isFetchingDirectory = cloudStatus.connectionState === 'syncing';
   const [selectedVendor, setSelectedVendor] = useState<Vendor | null>(null);
+  const [currentPage, setCurrentPage] = useState(1);
   const viewRef = useRef<HTMLDivElement>(null);
+  const gridSectionRef = useRef<HTMLElement>(null);
   useLuxuryScrollAnimations(viewRef, [isFetchingDirectory]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [filters]);
 
   const activeVendor = useMemo(() => {
     if (selectedVendor) return selectedVendor;
@@ -181,6 +190,19 @@ export function VendorsView() {
     });
     return sortDirectoryItems(matched, filters.sortBy);
   }, [data.vendors, data.shortlistedVendorIds, filters]);
+
+  const paginatedVendors = useMemo(() => {
+    const start = (currentPage - 1) * ITEMS_PER_PAGE;
+    return filteredVendors.slice(start, start + ITEMS_PER_PAGE);
+  }, [filteredVendors, currentPage]);
+
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page);
+    gridSectionRef.current?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'start',
+    });
+  };
 
   const activeFilterChips = useMemo(() => {
     const chips: { key: string; label: string; onRemove: () => void }[] = [];
@@ -573,7 +595,10 @@ export function VendorsView() {
       </section>
 
       {/* Vendors Grid */}
-      <section className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 py-16 lg:py-20">
+      <section
+        ref={gridSectionRef}
+        className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 py-16 lg:py-20 scroll-mt-24"
+      >
         {isFetchingDirectory ? (
           <DirectoryCardSkeletonGrid count={6} variant="vendor" />
         ) : filteredVendors.length === 0 ? (
@@ -596,11 +621,12 @@ export function VendorsView() {
             </button>
           </div>
         ) : (
-          <div
-            data-gsap-stagger
-            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7 lg:gap-8"
-          >
-            {filteredVendors.map((vendor) => {
+          <>
+            <div
+              data-gsap-stagger
+              className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7 lg:gap-8"
+            >
+              {paginatedVendors.map((vendor) => {
               const isShortlisted = data.shortlistedVendorIds.includes(
                 vendor.id
               );
@@ -706,7 +732,16 @@ export function VendorsView() {
                 </article>
               );
             })}
-          </div>
+            </div>
+
+            <Pagination
+              currentPage={currentPage}
+              totalItems={filteredVendors.length}
+              itemsPerPage={ITEMS_PER_PAGE}
+              onPageChange={handlePageChange}
+              itemLabel="Vendors"
+            />
+          </>
         )}
       </section>
 

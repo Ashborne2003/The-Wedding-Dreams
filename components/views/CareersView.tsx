@@ -227,15 +227,15 @@ export function CareersView() {
 
   return (
     <div className="min-h-screen bg-[#FBF7F0] text-[#1E1614] pt-24 sm:pt-28">
-      {/* Luxury Editorial Careers Hero */}
-      <section className="relative overflow-hidden bg-[#F3EBE0]/70 border-b border-[#C59B27]/35">
+      {/* Luxury Editorial Careers Hero (Ivory #FBF7F0) */}
+      <section className="relative overflow-hidden bg-[#FBF7F0] border-b border-[#C59B27]/35">
         <AmbientFloralVideo
-          src={FLORAL_VIDEOS.flower5}
-          className="hidden sm:block absolute top-0 left-0 z-0 w-44 md:w-56 lg:w-64 opacity-70"
+          src={FLORAL_VIDEOS.topLeft}
+          className="hidden sm:block absolute top-0 left-0 z-0 w-44 md:w-56 lg:w-64 opacity-90"
         />
         <AmbientFloralVideo
-          src={FLORAL_VIDEOS.flower1}
-          className="hidden sm:block absolute top-0 right-0 z-0 w-44 md:w-56 lg:w-64 opacity-70"
+          src={FLORAL_VIDEOS.topRight}
+          className="hidden sm:block absolute top-0 right-0 z-0 w-44 md:w-56 lg:w-64 opacity-90"
         />
 
         <div className="relative z-10 max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 py-16 sm:py-20 lg:py-24">

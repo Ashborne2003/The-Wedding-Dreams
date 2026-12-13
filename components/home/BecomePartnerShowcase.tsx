@@ -18,6 +18,10 @@ import {
 } from 'lucide-react';
 import { useTWDData } from '@/context/TWDDataContext';
 import { MagneticButton } from '@/components/ui/MagneticButton';
+import {
+  AmbientFloralVideo,
+  FLORAL_VIDEOS,
+} from '@/components/ui/AmbientFloralVideo';
 
 type PartnerShowcaseMode = 'venues' | 'vendors';
 
@@ -167,9 +171,23 @@ export function BecomePartnerShowcase() {
     <section
       id="become-a-partner"
       aria-labelledby="partner-showcase-heading"
-      className="relative bg-gradient-to-b from-[#F3EBE0]/55 via-[#FBF7F0] to-[#FBF7F0] text-[#1E1614] border-t border-[#C59B27]/35 py-24 lg:py-32 overflow-x-clip"
+      className="relative bg-[#FBF7F0] text-[#1E1614] border-t border-[#C59B27]/35 py-24 lg:py-32 overflow-x-clip"
     >
-      <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 space-y-12 lg:space-y-14">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none select-none absolute inset-0 overflow-hidden z-0"
+      >
+        <AmbientFloralVideo
+          src={FLORAL_VIDEOS.topLeft}
+          className="absolute top-0 left-0 w-24 sm:w-36 md:w-52 lg:w-60 opacity-90"
+        />
+        <AmbientFloralVideo
+          src={FLORAL_VIDEOS.topRight}
+          className="absolute top-0 right-0 w-24 sm:w-36 md:w-52 lg:w-60 opacity-90"
+        />
+      </div>
+
+      <div className="relative z-10 max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 space-y-12 lg:space-y-14">
         {/* 1. Editorial Section Header */}
         <header className="max-w-3xl mx-auto text-center space-y-4">
           <div className="inline-flex items-center justify-center gap-2 text-xs tracking-[0.18em] text-[#9A7412] font-semibold uppercase">
