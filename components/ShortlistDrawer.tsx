@@ -6,16 +6,15 @@ import {
   CheckCircle2,
   Heart,
   Loader2,
+  Scale,
   Send,
+  Share2,
   Trash2,
   X,
 } from 'lucide-react';
 import { useTWDData } from '@/context/TWDDataContext';
 import { useShortlist } from '@/components/ShortlistProvider';
-import {
-  buildWhatsAppUrl,
-  DEFAULT_CONCIERGE_WHATSAPP,
-} from '@/lib/whatsapp-utils';
+import { VenueCompareModal } from '@/components/VenueCompareModal';
 import { WhatsAppIcon } from '@/components/ui/WhatsAppIcon';
 
 export function ShortlistDrawer() {
@@ -28,6 +27,9 @@ export function ShortlistDrawer() {
     closeDrawer,
     removeItem,
     clearAll,
+    getShareUrl,
+    getShortlistWhatsAppUrl,
+    openCompare,
   } = useShortlist();
 
   const [name, setName] = useState('');
@@ -41,8 +43,9 @@ export function ShortlistDrawer() {
     return null;
   }
 
-  const conciergePhone =
-    data.brand.whatsappNumber?.trim() || DEFAULT_CONCIERGE_WHATSAPP;
+  const shortlistedVenueIds = items
+    .filter((i) => i.type === 'venue')
+    .map((i) => i.id);
 
   const formattedShortlistSummary = items
     .map(
@@ -51,10 +54,29 @@ export function ShortlistDrawer() {
     )
     .join('\n');
 
-  const whatsappShareUrl = buildWhatsAppUrl(
-    conciergePhone,
-    `Hi The Wedding Dreams, here is my saved wedding shortlist:\n\n${formattedShortlistSummary}\n\nCould you share availability and consultation details?`
-  );
+  const whatsappShareUrl = getShortlistWhatsAppUrl();
+
+  const handleShareShortlist = async () => {
+    const shareUrl = getShareUrl();
+    if (typeof navigator !== 'undefined' && navigator.share) {
+      try {
+        await navigator.share({
+          title: 'Our Wedding Shortlist · The Wedding Dreams',
+          text: 'Explore the wedding venues & artisans we shortlisted:',
+          url: shareUrl,
+        });
+        return;
+      } catch (err) {
+        if (err instanceof Error && err.name === 'AbortError') return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      showToast('Shortlist link copied! Share it with family.');
+    } catch {
+      showToast('Unable to copy link automatically.');
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -299,14 +321,43 @@ export function ShortlistDrawer() {
                     </form>
                   )}
 
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={handleShareShortlist}
+                      className="h-10 rounded-xl border border-[#C59B27]/60 bg-[#FFFDF9] hover:border-[#7A1620] text-[#1E1614] hover:text-[#7A1620] text-xs font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                    >
+                      <Share2 className="w-3.5 h-3.5 text-[#C59B27]" />
+                      <span>Share Shortlist</span>
+                    </button>
+
+                    {shortlistedVenueIds.length >= 2 ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          closeDrawer();
+                          openCompare(shortlistedVenueIds.slice(0, 3));
+                        }}
+                        className="h-10 rounded-xl border border-[#C59B27]/60 bg-[#FFFDF9] hover:border-[#7A1620] text-[#1E1614] hover:text-[#7A1620] text-xs font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                      >
+                        <Scale className="w-3.5 h-3.5 text-[#7A1620]" />
+                        <span>
+                          Compare Venues ({Math.min(3, shortlistedVenueIds.length)})
+                        </span>
+                      </button>
+                    ) : null}
+                  </div>
+
                   <a
                     href={whatsappShareUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="w-full h-10 rounded-xl bg-[#25D366] hover:bg-[#1FBE5B] text-white text-xs font-medium inline-flex items-center justify-center gap-2 transition-colors"
+                    className={`w-full h-10 rounded-xl bg-gradient-to-r from-[#7A1620] to-[#9E1B24] hover:from-[#5F1018] hover:to-[#7A1620] text-[#FBF7F0] border border-[#C59B27]/65 text-xs font-medium inline-flex items-center justify-center gap-2 transition-colors ${
+                      shortlistedVenueIds.length >= 2 ? '' : 'sm:col-span-2'
+                    }`}
                   >
-                    <WhatsAppIcon className="w-4 h-4" />
-                    <span>Share Shortlist on WhatsApp</span>
+                    <WhatsAppIcon className="w-4 h-4 text-[#F3DF99]" />
+                    <span>Send Shortlist on WhatsApp</span>
                   </a>
                 </div>
               ) : null}
@@ -314,6 +365,8 @@ export function ShortlistDrawer() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      <VenueCompareModal />
     </>
   );
 }

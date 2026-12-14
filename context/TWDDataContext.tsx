@@ -1997,6 +1997,7 @@ function triggerLeadEmailAlert(payload: {
                   'Bespoke Decor Access',
                 ],
           imageUrl: primaryImage,
+          brochurePdfUrl: target.venueOnboardingDetails?.brochurePdfUrl,
           mediaGallery: target.mediaGallery,
         };
       } else {

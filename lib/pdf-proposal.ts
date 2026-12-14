@@ -201,7 +201,7 @@ function applyRoyalPageFooter(doc: JsPDFInstance, brand: BrandSettings) {
   doc.setFontSize(8);
   doc.setTextColor(PALETTE.muted[0], PALETTE.muted[1], PALETTE.muted[2]);
   doc.text(
-    `${contactPhone} · theweddingdreams2004@gmail.com · theweddingdreams.in`,
+    `${contactPhone} · Est. 1982 · theweddingdreams.co.in`,
     20,
     pageHeight - 14
   );
@@ -297,6 +297,7 @@ export interface BudgetProposalPDFInput {
   venueType?: string;
   decorTier?: string;
   nights?: number;
+  weddingSeason?: string;
   vendorsNeeded?: string[];
   clientName?: string;
   clientPhone?: string;
@@ -414,7 +415,9 @@ export async function exportBudgetProposalPDF(
     kpiY + 6 + destWrapped.length * 4.3
   );
   doc.text(
-    `Decor Tier: ${input.decorTier || input.theme}`,
+    input.weddingSeason
+      ? `Decor: ${input.decorTier || input.theme} · ${input.weddingSeason}`
+      : `Decor Tier: ${input.decorTier || input.theme}`,
     25 + colW * 2,
     kpiY + 10.5
   );
@@ -546,17 +549,65 @@ export async function exportBudgetProposalPDF(
   });
 
   y += 4;
+  y = ensureSpace(doc, y, 52, input.brand, 'Wedding Blueprint', logo);
+
+  // Recommended Planning Timeline
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(9.5);
+  doc.setTextColor(PALETTE.crimson[0], PALETTE.crimson[1], PALETTE.crimson[2]);
+  doc.text('RECOMMENDED PLANNING TIMELINE', 20, y);
+  y += 6;
+
+  const timelineSteps = [
+    {
+      phase: '6+ Months Out',
+      detail: `Lock ${input.destination || 'destination'} ${input.venueType || 'venue'} dates, room blocks & core hospitality.`,
+    },
+    {
+      phase: '3 Months Out',
+      detail: `Finalize ${input.decorTier || input.theme} scenography, cinema/photography & culinary menus.`,
+    },
+    {
+      phase: '1 Month Out',
+      detail: 'Guest RSVPs, logistics chart, airport transfers & sound/lighting walkthrough.',
+    },
+    {
+      phase: 'Wedding Week',
+      detail: 'On-site production, welcome hampers, artist hospitality & seamless pheras.',
+    },
+  ];
+
+  timelineSteps.forEach((step) => {
+    doc.setFillColor(PALETTE.champagne[0], PALETTE.champagne[1], PALETTE.champagne[2]);
+    doc.setDrawColor(PALETTE.gold[0], PALETTE.gold[1], PALETTE.gold[2]);
+    doc.setLineWidth(0.25);
+    doc.roundedRect(20, y, pageWidth - 40, 10, 1.5, 1.5, 'FD');
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8.5);
+    doc.setTextColor(PALETTE.crimson[0], PALETTE.crimson[1], PALETTE.crimson[2]);
+    doc.text(step.phase.toUpperCase(), 24, y + 6.4);
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8.5);
+    doc.setTextColor(PALETTE.espresso[0], PALETTE.espresso[1], PALETTE.espresso[2]);
+    const stepLines = doc.splitTextToSize(step.detail, pageWidth - 82);
+    doc.text(stepLines[0], 62, y + 6.4);
+    y += 12;
+  });
+
+  y += 4;
   y = renderAtelierExperienceAndNextSteps(
     doc,
     y,
     input.brand,
-    'Wedding Budget Proposal',
+    'Wedding Blueprint',
     logo
   );
 
   applyRoyalPageFooter(doc, input.brand);
   doc.save(
-    `the-wedding-dreams-budget-proposal-${Math.round(input.totalBudgetLakhs)}L.pdf`
+    `the-wedding-dreams-blueprint-${Math.round(input.totalBudgetLakhs)}L.pdf`
   );
 }
 

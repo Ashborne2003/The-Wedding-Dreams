@@ -6,10 +6,12 @@ import { useLuxuryScrollAnimations } from '@/lib/gsap-animations';
 import {
   ArrowUpRight,
   Check,
+  FileDown,
   Flower2,
   Heart,
   MapPin,
   RotateCcw,
+  Scale,
   Search,
   Send,
   Star,
@@ -17,6 +19,7 @@ import {
   X,
 } from 'lucide-react';
 import { useTWDData } from '@/context/TWDDataContext';
+import { useShortlist } from '@/components/ShortlistProvider';
 import {
   CELEBRATION_THEMES,
   CelebrationTheme,
@@ -48,6 +51,8 @@ import {
 } from '@/components/ui/LuxurySkeletons';
 import { CustomSelect } from '@/components/ui/CustomSelect';
 import { Pagination } from '@/components/ui/Pagination';
+import { TurnstileWidget } from '@/components/ui/TurnstileWidget';
+import { runSubmissionGuard } from '@/lib/submission-guard';
 
 const ITEMS_PER_PAGE = 9;
 
@@ -77,6 +82,8 @@ export function VenuesView() {
     focusedEntity,
     clearFocusedEntity,
   } = useTWDData();
+  const { compareVenueIds, toggleCompareVenue, openCompare, clearCompare } =
+    useShortlist();
   const isFetchingDirectory = cloudStatus.connectionState === 'syncing';
   const [selectedVenue, setSelectedVenue] = useState<Venue | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
@@ -90,13 +97,19 @@ export function VenuesView() {
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    const locParam = new URLSearchParams(window.location.search).get(
-      'location'
-    );
+    const params = new URLSearchParams(window.location.search);
+    const locParam = params.get('location');
     if (locParam && filters.location !== locParam) {
       setFilters((prev) => ({ ...prev, location: locParam }));
     }
-  }, [filters.location, setFilters]);
+    const venueParam = params.get('venue');
+    if (venueParam && !selectedVenue) {
+      const matched = data.venues.find((v) => v.id === venueParam);
+      if (matched) {
+        setSelectedVenue(matched);
+      }
+    }
+  }, [data.venues, filters.location, selectedVenue, setFilters]);
 
   const activeVenue = useMemo(() => {
     if (selectedVenue) return selectedVenue;
@@ -113,6 +126,90 @@ export function VenuesView() {
   const [enqDate, setEnqDate] = useState('');
   const [enqMessage, setEnqMessage] = useState('');
   const [enqSubmitted, setEnqSubmitted] = useState(false);
+
+  // Smart Brochure Lead-Capture Modal state
+  const [brochureTargetVenue, setBrochureTargetVenue] = useState<Venue | null>(
+    null
+  );
+  const [brochureName, setBrochureName] = useState('');
+  const [brochurePhone, setBrochurePhone] = useState('');
+  const [brochureError, setBrochureError] = useState<string | null>(null);
+  const [brochureSubmitting, setBrochureSubmitting] = useState(false);
+  const [brochureTurnstileToken, setBrochureTurnstileToken] = useState('');
+
+  const handleTriggerBrochureDownload = (venue: Venue) => {
+    if (!venue.brochurePdfUrl) return;
+    const alreadyUnlocked =
+      typeof window !== 'undefined' &&
+      window.sessionStorage.getItem('twd_brochure_unlocked') === 'true';
+
+    if (alreadyUnlocked) {
+      window.open(venue.brochurePdfUrl, '_blank', 'noopener,noreferrer');
+      showToast('Brochure unlocked!');
+      return;
+    }
+
+    setBrochureError(null);
+    setBrochureTargetVenue(venue);
+  };
+
+  const handleSubmitBrochureLead = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!brochureTargetVenue?.brochurePdfUrl || brochureSubmitting) return;
+    setBrochureError(null);
+
+    const trimmedName = brochureName.trim();
+    if (trimmedName.length < 2) {
+      setBrochureError('Please enter your name.');
+      return;
+    }
+
+    const digits = brochurePhone.replace(/\D/g, '');
+    const normalized10 =
+      digits.length === 12 && digits.startsWith('91') ? digits.slice(2) : digits;
+    if (!/^[6-9]\d{9}$/.test(normalized10)) {
+      setBrochureError('Please enter a valid 10-digit mobile number.');
+      return;
+    }
+
+    setBrochureSubmitting(true);
+    const guard = await runSubmissionGuard(
+      'brochure-download',
+      brochureTurnstileToken
+    );
+    if (!guard.ok) {
+      setBrochureSubmitting(false);
+      setBrochureError(guard.error || 'Submission blocked. Please try again.');
+      return;
+    }
+
+    addLead({
+      coupleName: trimmedName,
+      email: '',
+      phone: `+91 ${normalized10}`,
+      eventDate: 'Flexible',
+      location: brochureTargetVenue.location,
+      guestCount: brochureTargetVenue.guestCapacity,
+      theme: brochureTargetVenue.themes[0] || 'Royal Heritage',
+      budgetRange: `Starting ₹${brochureTargetVenue.startingPrice}L`,
+      source: 'Proposal PDF Download',
+      interestedIn: `Brochure Download: ${brochureTargetVenue.name}`,
+      message: `Brochure Download — Venue: ${brochureTargetVenue.name} (${brochureTargetVenue.location}) | Tag: Brochure Download`,
+    });
+
+    if (typeof window !== 'undefined') {
+      window.sessionStorage.setItem('twd_brochure_unlocked', 'true');
+      window.open(
+        brochureTargetVenue.brochurePdfUrl,
+        '_blank',
+        'noopener,noreferrer'
+      );
+    }
+
+    setBrochureSubmitting(false);
+    setBrochureTargetVenue(null);
+    showToast('Brochure unlocked!');
+  };
 
   const openVenueModal = (venue: Venue) => {
     setSelectedVenue(venue);
@@ -606,6 +703,7 @@ export function VenuesView() {
             >
               {paginatedVenues.map((venue) => {
               const isShortlisted = data.shortlistedVenueIds.includes(venue.id);
+              const isCompared = compareVenueIds.includes(venue.id);
               return (
                 <article
                   key={venue.id}
@@ -622,6 +720,28 @@ export function VenuesView() {
                         deferOffscreenVideos
                         onSurfaceClick={() => openVenueModal(venue)}
                       />
+
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          toggleCompareVenue(venue.id);
+                        }}
+                        aria-label={
+                          isCompared
+                            ? `Remove ${venue.name} from comparison`
+                            : `Add ${venue.name} to comparison`
+                        }
+                        aria-pressed={isCompared}
+                        className={`absolute top-3.5 left-3.5 z-20 h-8 px-2.5 inline-flex items-center gap-1.5 border text-[11px] font-medium transition-colors cursor-pointer rounded-xl ${
+                          isCompared
+                            ? 'bg-[#7A1620] border-[#C59B27] text-[#FBF7F0]'
+                            : 'bg-[#FFFDF9]/90 border-[#C59B27]/45 text-[#1E1614] hover:border-[#7A1620] hover:text-[#7A1620]'
+                        }`}
+                      >
+                        <Scale className="w-3.5 h-3.5" />
+                        <span>{isCompared ? 'Comparing' : 'Compare'}</span>
+                      </button>
 
                       <button
                         type="button"
@@ -724,6 +844,32 @@ export function VenuesView() {
         )}
       </section>
 
+      {/* Floating Compare Venues Bar */}
+      {compareVenueIds.length > 0 && (
+        <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-40 px-4 py-2.5 rounded-full bg-[#1E1614] text-[#FBF7F0] border border-[#C59B27]/65 shadow-2xl flex items-center gap-3 max-w-[92vw]">
+          <Scale className="w-4 h-4 text-[#C59B27] shrink-0" />
+          <span className="text-xs whitespace-nowrap">
+            {compareVenueIds.length} of 3 selected
+          </span>
+          <button
+            type="button"
+            disabled={compareVenueIds.length < 2}
+            onClick={() => openCompare()}
+            className="h-8 px-3.5 rounded-full bg-[#7A1620] hover:bg-[#9E1B24] disabled:opacity-45 text-[#FBF7F0] text-xs font-medium cursor-pointer disabled:cursor-not-allowed transition-colors whitespace-nowrap"
+          >
+            Compare Venues
+          </button>
+          <button
+            type="button"
+            onClick={clearCompare}
+            aria-label="Clear venue comparison"
+            className="w-7 h-7 rounded-full hover:bg-white/10 flex items-center justify-center text-[#F3DF99] cursor-pointer"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
       {/* Venue Editorial Detail Modal + Inline CRM Enquire Now Form */}
       <AnimatePresence>
         {activeVenue && (
@@ -825,6 +971,18 @@ export function VenuesView() {
                         {activeVenue.themes.join(' · ')}
                       </span>
                     </div>
+                    {activeVenue.brochurePdfUrl && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleTriggerBrochureDownload(activeVenue)
+                        }
+                        className="inline-flex items-center gap-2 px-4 py-2 bg-[#7A1620] hover:bg-[#5F1018] text-[#FBF7F0] text-xs font-medium rounded-xl border border-[#C59B27]/50 transition-colors cursor-pointer"
+                      >
+                        <FileDown className="w-3.5 h-3.5 text-[#F3DF99]" />
+                        <span>Download Venue Brochure</span>
+                      </button>
+                    )}
                   </div>
 
                   {/* Inline Enquire Now CRM Form */}
@@ -948,6 +1106,111 @@ export function VenuesView() {
                   </div>
                 </div>
               </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Minimal 2-Field Brochure Lead-Capture Modal */}
+      <AnimatePresence>
+        {brochureTargetVenue && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setBrochureTargetVenue(null)}
+            className="fixed inset-0 z-[60] bg-[#1E1614]/60 backdrop-blur-xs flex items-center justify-center p-4"
+          >
+            <motion.div
+              initial={{ opacity: 0, y: 14, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 10, scale: 0.98 }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-md bg-[#FBF7F0] border border-[#C59B27]/60 rounded-2xl p-6 sm:p-7 space-y-5 shadow-2xl"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="space-y-1">
+                  <p className="text-[11px] uppercase tracking-[0.14em] text-[#9E1B24] font-medium">
+                    Instant Brochure Access
+                  </p>
+                  <h3 className="font-serif text-2xl text-[#1E1614]">
+                    {brochureTargetVenue.name}
+                  </h3>
+                  <p className="text-xs text-[#5C4F47]">
+                    Enter your name and WhatsApp number to unlock the official
+                    venue brochure PDF immediately.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setBrochureTargetVenue(null)}
+                  aria-label="Close brochure modal"
+                  className="p-1.5 text-[#5C4F47] hover:text-[#1E1614] cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <form
+                onSubmit={(e) => void handleSubmitBrochureLead(e)}
+                className="space-y-3.5"
+              >
+                <TurnstileWidget onToken={setBrochureTurnstileToken} />
+                <div>
+                  <label
+                    htmlFor="brochure-lead-name"
+                    className="block text-xs font-medium text-[#1E1614] mb-1"
+                  >
+                    Your Name *
+                  </label>
+                  <input
+                    id="brochure-lead-name"
+                    type="text"
+                    required
+                    value={brochureName}
+                    onChange={(e) => setBrochureName(e.target.value)}
+                    placeholder="e.g., Ananya Sharma"
+                    className="w-full h-11 px-3.5 bg-[#FFFDF9] border border-[#C59B27]/45 text-sm text-[#1E1614] focus:outline-none focus:border-[#9E1B24] rounded-xl"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="brochure-lead-phone"
+                    className="block text-xs font-medium text-[#1E1614] mb-1"
+                  >
+                    WhatsApp / Mobile Number *
+                  </label>
+                  <input
+                    id="brochure-lead-phone"
+                    type="tel"
+                    required
+                    value={brochurePhone}
+                    onChange={(e) => setBrochurePhone(e.target.value)}
+                    placeholder="10-digit mobile number"
+                    className="w-full h-11 px-3.5 bg-[#FFFDF9] border border-[#C59B27]/45 text-sm text-[#1E1614] tabular-nums focus:outline-none focus:border-[#9E1B24] rounded-xl"
+                  />
+                </div>
+
+                {brochureError && (
+                  <p className="text-xs text-[#9E1B24] font-medium">
+                    {brochureError}
+                  </p>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={brochureSubmitting}
+                  className="w-full h-11 bg-[#7A1620] hover:bg-[#5F1018] disabled:opacity-60 text-[#FBF7F0] text-xs font-medium tracking-wide inline-flex items-center justify-center gap-2 rounded-xl cursor-pointer transition-colors"
+                >
+                  <FileDown className="w-4 h-4 text-[#F3DF99]" />
+                  <span>
+                    {brochureSubmitting
+                      ? 'Unlocking Brochure...'
+                      : 'Unlock & Download Brochure'}
+                  </span>
+                </button>
+              </form>
             </motion.div>
           </motion.div>
         )}

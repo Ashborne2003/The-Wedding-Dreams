@@ -102,7 +102,8 @@ function ActiveViewRouter() {
   const isAdminRoute = activeView === 'admin';
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FBF7F0] text-[#1E1614] overflow-x-clip">
+    <ShortlistProvider>
+      <div className="min-h-screen flex flex-col bg-[#FBF7F0] text-[#1E1614] overflow-x-clip">
       {!isAdminRoute && <Navbar />}
 
       <main className="flex-1">
@@ -132,10 +133,10 @@ function ActiveViewRouter() {
 
       {!isAdminRoute && <Footer />}
       {!isAdminRoute && (
-        <ShortlistProvider>
+        <>
           <ShortlistDrawer />
           <FloatingWhatsAppButton />
-        </ShortlistProvider>
+        </>
       )}
 
       {/* Refined Luxury Ivory & Antique Gold Confirmation Toast */}
@@ -174,6 +175,7 @@ function ActiveViewRouter() {
         )}
       </AnimatePresence>
     </div>
+    </ShortlistProvider>
   );
 }
 

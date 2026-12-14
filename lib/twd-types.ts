@@ -313,6 +313,7 @@ export interface Venue {
   amenities: string[];
   imageUrl: string;
   imageFocus?: string;
+  brochurePdfUrl?: string;
   mediaGallery?: MediaGalleryItem[];
 }
 

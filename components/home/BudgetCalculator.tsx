@@ -5,6 +5,7 @@ import { motion } from 'motion/react';
 import {
   Building2,
   Calculator,
+  CalendarDays,
   Check,
   FileDown,
   Flower2,
@@ -201,6 +202,9 @@ export function BudgetCalculator() {
     useState<VenueTypeId>('Heritage Palace');
   const [decorTierId, setDecorTierId] = useState<DecorTierId>('Royal');
   const [nights, setNights] = useState<number>(2);
+  const [weddingSeason, setWeddingSeason] = useState<string>(
+    'Oct – Dec (Peak Winter)'
+  );
   const [guestCount, setGuestCount] = useState<number>(300);
   const [vendorsNeeded, setVendorsNeeded] = useState<VendorNeed[]>([
     'Decor',
@@ -381,6 +385,7 @@ export function BudgetCalculator() {
     venueType: activeVenueType.label,
     decorTier: activeDecorTier.label,
     nights,
+    weddingSeason,
     vendorsNeeded: [...vendorsNeeded],
     clientName: client?.name,
     clientPhone: client?.phone,
@@ -437,13 +442,13 @@ export function BudgetCalculator() {
       const functionsLabel = selectedFunctions.join(', ');
       const vendorsLabel = vendorsNeeded.join(', ');
 
-      const noteText = `Budget Calculator Lead — Destination: ${destination} | Venue Type: ${activeVenueType.label} | Decor Tier: ${activeDecorTier.label} | Nights: ${nights} | Guests: ${guestsLabel} | Functions: ${functionsLabel} | Vendors: ${vendorsLabel} | Total Tentative Budget: ${totalFormatted} (incl. 10% contingency)`;
+      const noteText = `Wedding Blueprint PDF Lead — Destination: ${destination} | Season: ${weddingSeason} | Venue Type: ${activeVenueType.label} | Decor Tier: ${activeDecorTier.label} | Nights: ${nights} | Guests: ${guestsLabel} | Functions: ${functionsLabel} | Vendors: ${vendorsLabel} | Total Tentative Budget: ${totalFormatted} (incl. 10% contingency)`;
 
       const result = await addLeadAsync({
         coupleName: trimmedName,
         email: trimmedEmail,
         phone: trimmedPhone,
-        eventDate: `${nights} Night${nights > 1 ? 's' : ''} · ${selectedFunctions.length} Events`,
+        eventDate: `${weddingSeason} · ${nights} Night${nights > 1 ? 's' : ''} · ${selectedFunctions.length} Events`,
         location: destination,
         guestCount: guestsLabel,
         theme:
@@ -455,7 +460,7 @@ export function BudgetCalculator() {
         budgetRange: `${totalFormatted} Tentative`,
         estimatedValueLakhs: estimate.totalLakhs,
         source: 'Budget Calculator',
-        interestedIn: `Budget Calculator Lead: ${destination} (${activeVenueType.label})`,
+        interestedIn: `Wedding Blueprint PDF: ${destination} (${activeVenueType.label})`,
         budgetBreakdown: [
           ...estimate.categories.map((c) => ({
             label: c.label,
@@ -623,6 +628,37 @@ export function BudgetCalculator() {
               </div>
             </div>
 
+            {/* Target Wedding Season / Month */}
+            <div className="space-y-2">
+              <label
+                htmlFor="calc-season"
+                className="text-xs font-medium tracking-[0.08em] text-[#5C4F47] uppercase inline-flex items-center gap-1.5"
+              >
+                <CalendarDays className="w-3.5 h-3.5 text-[#C59B27]" />
+                <span>Target Wedding Season / Month</span>
+              </label>
+              <CustomSelect
+                id="calc-season"
+                aria-label="Target Wedding Season / Month"
+                value={weddingSeason}
+                onValueChange={(val) => setWeddingSeason(val)}
+                className="h-11 border-[#C59B27]/40"
+              >
+                <option value="Oct – Dec (Peak Winter)">
+                  Oct – Dec (Peak Winter)
+                </option>
+                <option value="Jan – Mar (Spring Heritage)">
+                  Jan – Mar (Spring Heritage)
+                </option>
+                <option value="Apr – Jun (Summer Hills)">
+                  Apr – Jun (Summer Hills)
+                </option>
+                <option value="Jul – Sep (Monsoon Estates)">
+                  Jul – Sep (Monsoon Estates)
+                </option>
+              </CustomSelect>
+            </div>
+
             {/* Decor Tier & Accommodation Nights */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-5 border-t border-[#C59B27]/25">
               <div className="space-y-2">
@@ -673,6 +709,37 @@ export function BudgetCalculator() {
                   ))}
                 </CustomSelect>
               </div>
+            </div>
+
+            {/* Target Wedding Season / Month */}
+            <div className="space-y-2">
+              <label
+                htmlFor="calc-season"
+                className="text-xs font-medium tracking-[0.08em] text-[#5C4F47] uppercase inline-flex items-center gap-1.5"
+              >
+                <CalendarDays className="w-3.5 h-3.5 text-[#C59B27]" />
+                <span>Target Wedding Season / Month</span>
+              </label>
+              <CustomSelect
+                id="calc-season"
+                aria-label="Target Wedding Season / Month"
+                value={weddingSeason}
+                onValueChange={(val) => setWeddingSeason(val)}
+                className="h-11 border-[#C59B27]/40"
+              >
+                <option value="Oct – Dec (Peak Winter)">
+                  Oct – Dec (Peak Winter)
+                </option>
+                <option value="Jan – Mar (Spring Heritage)">
+                  Jan – Mar (Spring Heritage)
+                </option>
+                <option value="Apr – Jun (Summer Hills)">
+                  Apr – Jun (Summer Hills)
+                </option>
+                <option value="Jul – Sep (Monsoon Estates)">
+                  Jul – Sep (Monsoon Estates)
+                </option>
+              </CustomSelect>
             </div>
 
             {/* Functions / Events Toggles */}
@@ -887,6 +954,49 @@ export function BudgetCalculator() {
               </div>
             </div>
 
+            {/* Recommended Planning Timeline */}
+            <div className="bg-[#FFFDF9] border border-[#C59B27]/40 p-6 space-y-4 rounded-2xl">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[11px] uppercase tracking-[0.14em] text-[#9E1B24] font-medium inline-flex items-center gap-1.5">
+                  <CalendarDays className="w-3.5 h-3.5 text-[#C59B27]" />
+                  <span>Recommended Planning Timeline</span>
+                </p>
+                <span className="text-[11px] text-[#5C4F47]">{weddingSeason}</span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {[
+                  {
+                    phase: '6+ Months Out',
+                    desc: `Lock ${destination} ${activeVenueType.label} dates & guest room blocks.`,
+                  },
+                  {
+                    phase: '3 Months Out',
+                    desc: `Finalize ${activeDecorTier.label} scenography, cinema & culinary menus.`,
+                  },
+                  {
+                    phase: '1 Month Out',
+                    desc: 'Confirm RSVPs, transfers, sound/lighting & artist hospitality.',
+                  },
+                  {
+                    phase: 'Wedding Week',
+                    desc: 'On-site atelier production, welcome hampers & phera execution.',
+                  },
+                ].map((milestone) => (
+                  <div
+                    key={milestone.phase}
+                    className="rounded-xl border border-[#C59B27]/30 bg-[#FBF7F0] p-3 space-y-1"
+                  >
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#9E1B24]">
+                      {milestone.phase}
+                    </p>
+                    <p className="text-xs text-[#5C4F47] leading-relaxed">
+                      {milestone.desc}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+
             {/* Lead Capture → Unlock + Branded PDF Auto-Download */}
             <div className="bg-[#F3EBE0] border border-[#C59B27]/45 p-6 sm:p-8 space-y-5 rounded-2xl">
               <div className="space-y-1.5">
@@ -1007,7 +1117,7 @@ export function BudgetCalculator() {
                     ) : (
                       <>
                         <FileDown className="w-4 h-4 text-[#F3DF99]" />
-                        <span>Unlock Exact Budget &amp; Download PDF</span>
+                        <span>Download Custom Wedding Blueprint (PDF)</span>
                       </>
                     )}
                   </MagneticButton>

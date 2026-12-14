@@ -278,6 +278,7 @@ export function venueToRow(
       maxGuests: v.maxGuests,
       themes: v.themes ?? [],
       isPublished: v.isPublished ?? true,
+      brochurePdfUrl: v.brochurePdfUrl ?? null,
     },
     image_url: v.imageUrl,
     image_focus: v.imageFocus ?? null,
@@ -327,6 +328,7 @@ export function rowToVenue(row: AnyRow): Venue {
     imageUrl:
       rawImageUrl || (hasGalleryMedia ? '' : '/images/hero-destination-palace.jpg'),
     imageFocus: asString(row.image_focus ?? row.imageFocus) || undefined,
+    brochurePdfUrl: asString(mediaObj?.brochurePdfUrl) || undefined,
     mediaGallery,
   };
 }
