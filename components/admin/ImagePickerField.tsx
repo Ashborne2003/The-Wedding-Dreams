@@ -28,6 +28,7 @@ interface ImagePickerFieldProps {
   optimizeOptions?: OptimizeImageOptions;
   helperText?: string;
   storageFolder?: string;
+  maxBytes?: number;
 }
 
 export function ImagePickerField({
@@ -39,6 +40,7 @@ export function ImagePickerField({
   optimizeOptions,
   helperText,
   storageFolder = 'images',
+  maxBytes,
 }: ImagePickerFieldProps) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -51,6 +53,12 @@ export function ImagePickerField({
     setError(null);
     setStatusMeta(null);
     setUsedFallback(false);
+    if (maxBytes && file.size > maxBytes) {
+      const maxMb = Math.round((maxBytes / (1024 * 1024)) * 10) / 10;
+      setError(`File exceeds the ${maxMb} MB limit. Please choose a smaller image.`);
+      if (fileRef.current) fileRef.current.value = '';
+      return;
+    }
     setIsProcessing(true);
     try {
       const result = await uploadImageToCloud(file, {

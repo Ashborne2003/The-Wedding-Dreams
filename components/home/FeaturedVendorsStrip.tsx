@@ -34,21 +34,22 @@ export function FeaturedVendorsStrip() {
   >('ALL');
 
   const previewVendors = useMemo(() => {
+    const published = data.vendors.filter((v) => v.isPublished !== false);
     if (selectedCategory === 'ALL') {
       // Pick top featured vendor across diverse categories for an editorial strip of 6
       const seenCategories = new Set<string>();
       const curated: Vendor[] = [];
-      for (const v of data.vendors) {
+      for (const v of published) {
         if (v.featured && !seenCategories.has(v.category)) {
           seenCategories.add(v.category);
           curated.push(v);
         }
         if (curated.length >= 6) break;
       }
-      return curated.length > 0 ? curated : data.vendors.slice(0, 6);
+      return curated.length > 0 ? curated : published.slice(0, 6);
     }
 
-    return data.vendors
+    return published
       .filter((v) => v.category === selectedCategory)
       .slice(0, 6);
   }, [data.vendors, selectedCategory]);

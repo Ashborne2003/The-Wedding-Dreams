@@ -37,6 +37,32 @@ import {
   FLORAL_VIDEOS,
 } from '@/components/ui/AmbientFloralVideo';
 import { MagneticButton } from '@/components/ui/MagneticButton';
+import {
+  INITIAL_VENUE_FORM_FIELDS,
+  VenueBrochureUploadField,
+  VenueFormFieldsState,
+  VenueOnboardingConsentBox,
+  VenueOnboardingPrimarySections,
+  mapVenueGuestRange,
+  mapVenueStartingLakhs,
+} from '@/components/partner/VenueOnboardingSections';
+import {
+  INITIAL_VENDOR_FORM_FIELDS,
+  VendorFormFieldsState,
+  VendorOnboardingConsentBox,
+  VendorOnboardingPrimarySections,
+  deriveVendorPrimaryCategories,
+  mapVendorStartingPriceINR,
+} from '@/components/partner/VendorOnboardingSections';
+import { VerificationProofUploadField } from '@/components/partner/VerificationProofUploadField';
+import {
+  DUPLICATE_PARTNER_ERROR,
+  normalizeBusinessName,
+  normalizeCity,
+  normalizeEmail,
+  normalizeMapsUrl,
+  normalizePhone10,
+} from '@/lib/partner-dedupe';
 
 interface PartnerFormState {
   businessName: string;
@@ -96,14 +122,22 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function PartnerPortalView() {
   const {
+    data,
     addPartnerApplication,
     navigateTo,
     showToast,
-    venueCategories,
-    vendorCategories,
   } = useTWDData();
   const [partnerType, setPartnerType] = useState<PartnerType>('venue');
   const [form, setForm] = useState<PartnerFormState>(INITIAL_FORM);
+  const [venueForm, setVenueForm] = useState<VenueFormFieldsState>(
+    INITIAL_VENUE_FORM_FIELDS
+  );
+  const [vendorForm, setVendorForm] = useState<VendorFormFieldsState>(
+    INITIAL_VENDOR_FORM_FIELDS
+  );
+  const [verificationProofUrl, setVerificationProofUrl] = useState('');
+  const [verificationProofName, setVerificationProofName] = useState('');
+  const [isCheckingDuplicate, setIsCheckingDuplicate] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [submittedApp, setSubmittedApp] = useState<PartnerApplication | null>(
     null
@@ -150,43 +184,326 @@ export function PartnerPortalView() {
     });
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const checkDuplicatePartner = async (candidate: {
+    businessName: string;
+    city: string;
+    phone: string;
+    email: string;
+    googleMapsLink?: string;
+  }): Promise<boolean> => {
+    const tPhone = normalizePhone10(candidate.phone);
+    const tEmail = normalizeEmail(candidate.email);
+    const tName = normalizeBusinessName(candidate.businessName);
+    const tCity = normalizeCity(candidate.city);
+    const tMaps = normalizeMapsUrl(candidate.googleMapsLink);
+
+    // 1. Local in-memory check (venues, vendors, non-rejected partnerApplications)
+    const localHit =
+      data.partnerApplications.some((app) => {
+        if (app.status === 'Rejected') return false;
+        if (tPhone && normalizePhone10(app.phone) === tPhone) return true;
+        if (tEmail && normalizeEmail(app.email) === tEmail) return true;
+        if (
+          tName &&
+          tCity &&
+          normalizeBusinessName(app.businessName) === tName &&
+          normalizeCity(app.location) === tCity
+        ) {
+          return true;
+        }
+        const appMaps = normalizeMapsUrl(
+          app.venueOnboardingDetails?.googleMapsLink
+        );
+        if (tMaps && appMaps && appMaps === tMaps) return true;
+        return false;
+      }) ||
+      (Boolean(tName && tCity) &&
+        (data.venues.some(
+          (v) =>
+            normalizeBusinessName(v.name) === tName &&
+            normalizeCity(v.location) === tCity
+        ) ||
+          data.vendors.some(
+            (v) =>
+              normalizeBusinessName(v.name) === tName &&
+              normalizeCity(v.location) === tCity
+          )));
+
+    if (localHit) return true;
+
+    // 2. Server-side Supabase check across partner_applications, venues & vendors
+    try {
+      const res = await fetch('/api/partner/check-duplicate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(candidate),
+      });
+      if (res.ok) {
+        const json = (await res.json()) as { duplicate?: boolean };
+        if (json.duplicate) return true;
+      }
+    } catch {
+      // Non-blocking fallback if offline
+    }
+    return false;
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
 
-    if (form.businessName.trim().length < 2) {
-      setFormError('Please enter your Business or Brand Name.');
-      return;
-    }
-    if (form.ownerName.trim().length < 2) {
-      setFormError('Please enter the Owner or Authorized Representative Name.');
-      return;
-    }
-    const cleanPhone = form.phone.trim();
-    if (cleanPhone.replace(/\D/g, '').length < 10) {
-      setFormError('Please provide a valid 10-digit contact phone number.');
-      return;
-    }
-    const cleanEmail = form.email.trim();
-    if (!EMAIL_PATTERN.test(cleanEmail)) {
-      setFormError('Please provide a valid official business email address.');
+    if (partnerType === 'venue') {
+      if (venueForm.propertyName.trim().length < 2) {
+        setFormError('Please enter your Venue / Property Name.');
+        return;
+      }
+
+      const resolvedVenueCategories = [
+        ...venueForm.categories,
+        ...(venueForm.otherCategoryChecked && venueForm.customCategory.trim()
+          ? [venueForm.customCategory.trim()]
+          : []),
+      ];
+      if (resolvedVenueCategories.length === 0) {
+        setFormError('Please select at least one Venue Category.');
+        return;
+      }
+
+      const resolvedCity =
+        venueForm.city === '__other__'
+          ? venueForm.customCity.trim()
+          : venueForm.city;
+      if (!resolvedCity) {
+        setFormError('Please select or specify your City / Region.');
+        return;
+      }
+
+      if (venueForm.address.trim().length < 5) {
+        setFormError('Please enter the complete Venue Address.');
+        return;
+      }
+
+      if (venueForm.contactNameAndDesignation.trim().length < 2) {
+        setFormError('Please enter the Contact Person Name & Designation.');
+        return;
+      }
+
+      const rawDigits = venueForm.phone.replace(/\D/g, '');
+      const normalized10 =
+        rawDigits.length === 12 && rawDigits.startsWith('91')
+          ? rawDigits.slice(2)
+          : rawDigits;
+      if (!/^[6-9]\d{9}$/.test(normalized10)) {
+        setFormError('Please enter a valid 10-digit mobile number.');
+        return;
+      }
+
+      const cleanEmail = venueForm.email.trim();
+      if (!EMAIL_PATTERN.test(cleanEmail)) {
+        setFormError('Please provide a valid Official Email ID.');
+        return;
+      }
+
+      const resolvedSpaces = [
+        ...venueForm.eventSpaces,
+        ...(venueForm.otherSpaceChecked && venueForm.customSpace.trim()
+          ? [venueForm.customSpace.trim()]
+          : []),
+      ];
+      if (resolvedSpaces.length === 0) {
+        setFormError('Please select at least one Event Space available at your venue.');
+        return;
+      }
+
+      const resolvedPerPlate =
+        venueForm.perPlateOption === 'Other'
+          ? venueForm.customPerPlatePrice.trim()
+          : venueForm.perPlateOption;
+      if (!resolvedPerPlate) {
+        setFormError('Please specify your Starting Per-Plate or Rental Price.');
+        return;
+      }
+
+      if (venueForm.decorAndAlcoholPolicies.length === 0) {
+        setFormError('Please select at least one Decor & Alcohol Policy option.');
+        return;
+      }
+
+      if (venueForm.parkingAndValet.length === 0) {
+        setFormError('Please select at least one Parking & Valet option.');
+        return;
+      }
+
+      if (form.logoUrl && !isSafeMediaUrl(form.logoUrl)) {
+        setFormError('Brand logo URL must be a valid https:// or uploaded image.');
+        return;
+      }
+
+      const hasCover =
+        Boolean(form.coverImageUrl.trim()) ||
+        form.mediaGallery.some((m) => m.type === 'image');
+      if (!hasCover) {
+        setFormError('Please upload or provide a Primary Cover Photograph for your venue.');
+        return;
+      }
+      if (form.coverImageUrl && !isSafeMediaUrl(form.coverImageUrl)) {
+        setFormError('Cover photo URL must be a valid https:// or uploaded image.');
+        return;
+      }
+
+      if (!form.consentAccepted) {
+        setFormError(
+          'Please read and agree to the Terms & Conditions for Venue Onboarding.'
+        );
+        return;
+      }
+      if (form.digitalSignature.trim().length < 3) {
+        setFormError(
+          'Please enter the Authorized Signatory Full Legal Name to digitally sign.'
+        );
+        return;
+      }
+
+      const { min, max } = mapVenueGuestRange(venueForm.guestCapacityOption);
+      const approxLakhs = mapVenueStartingLakhs(
+        venueForm.perPlateOption,
+        venueForm.customPerPlatePrice
+      );
+
+      setIsCheckingDuplicate(true);
+      const isDupVenue = await checkDuplicatePartner({
+        businessName: venueForm.propertyName.trim(),
+        city: resolvedCity,
+        phone: normalized10,
+        email: cleanEmail,
+        googleMapsLink: venueForm.googleMapsLink.trim(),
+      });
+      setIsCheckingDuplicate(false);
+      if (isDupVenue) {
+        setFormError(DUPLICATE_PARTNER_ERROR);
+        return;
+      }
+
+      const nowIso = new Date().toISOString();
+      const coverUrl =
+        form.coverImageUrl.trim() ||
+        form.mediaGallery.find((m) => m.type === 'image')?.url ||
+        '/images/hero-destination-palace.jpg';
+
+      const compiledSpecs = [
+        ...resolvedSpaces,
+        venueForm.roomInventory,
+        venueForm.cateringPolicy,
+        ...venueForm.parkingAndValet,
+      ];
+
+      const compiledDescription = `${venueForm.propertyName.trim()} (${resolvedVenueCategories.join(', ')}) located at ${venueForm.address.trim()}, ${resolvedCity}. Capacity: ${venueForm.guestCapacityOption} · Stay: ${venueForm.roomInventory} · Pricing: ${resolvedPerPlate}. Catering: ${venueForm.cateringPolicy}.`;
+
+      const created = addPartnerApplication({
+        partnerType: 'venue',
+        businessName: venueForm.propertyName.trim(),
+        ownerName: venueForm.contactNameAndDesignation.trim(),
+        phone: `+91 ${normalized10}`,
+        email: cleanEmail,
+        category: resolvedVenueCategories.join(', '),
+        location: resolvedCity,
+        startingPrice: approxLakhs,
+        priceUnit: resolvedPerPlate,
+        guestCapacity: venueForm.guestCapacityOption,
+        minGuests: min,
+        maxGuests: max,
+        subCategories: resolvedSpaces,
+        specifications: compiledSpecs,
+        themes: ['Royal Heritage'],
+        description: compiledDescription,
+        logoUrl: form.logoUrl.trim(),
+        coverImageUrl: coverUrl,
+        mediaGallery: form.mediaGallery,
+        verification_proof_url: verificationProofUrl || undefined,
+        verification_proof_name: verificationProofName || undefined,
+        venueOnboardingDetails: {
+          categories: resolvedVenueCategories,
+          address: venueForm.address.trim(),
+          googleMapsLink: venueForm.googleMapsLink.trim() || undefined,
+          contactDesignation: venueForm.contactNameAndDesignation.trim(),
+          socialOrWebsiteLink: venueForm.socialOrWebsiteLink.trim() || undefined,
+          eventSpaces: resolvedSpaces,
+          roomInventory: venueForm.roomInventory,
+          perPlatePriceRange: resolvedPerPlate,
+          cateringPolicy: venueForm.cateringPolicy,
+          decorAndAlcoholPolicies: venueForm.decorAndAlcoholPolicies,
+          parkingAndValet: venueForm.parkingAndValet,
+          brochurePdfUrl: venueForm.brochurePdfUrl || undefined,
+          brochureFileName: venueForm.brochureFileName || undefined,
+          tc_accepted: true,
+          signed_by: form.digitalSignature.trim(),
+          signed_at: nowIso,
+        },
+        consentAccepted: true,
+        digitalSignature: form.digitalSignature.trim(),
+        signedAt: nowIso,
+      });
+
+      setSubmittedApp(created);
+      showToast(
+        `Venue onboarding application received for "${created.businessName}". Our curation team will verify shortly.`
+      );
+      if (typeof window !== 'undefined') {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
       return;
     }
 
-    const numericPrice = Number(form.startingPrice);
-    if (!Number.isFinite(numericPrice) || numericPrice <= 0) {
-      setFormError(
-        partnerType === 'venue'
-          ? 'Please enter a valid starting price in ₹ Lakhs (e.g., 25).'
-          : 'Please enter a valid starting price in ₹ (e.g., 150000).'
-      );
+    if (vendorForm.brandName.trim().length < 2) {
+      setFormError('Please enter your Brand Name / Business Name.');
       return;
     }
 
-    if (form.description.trim().length < 24) {
-      setFormError(
-        'Please provide a detailed description of your venue or craft (at least 24 characters).'
-      );
+    const resolvedSubcategories = [
+      ...vendorForm.selectedSubcategories,
+      ...(vendorForm.otherSubcategoryChecked &&
+      vendorForm.customSubcategory.trim()
+        ? [vendorForm.customSubcategory.trim()]
+        : []),
+    ];
+    if (resolvedSubcategories.length === 0) {
+      setFormError('Please select at least one Vendor Subcategory.');
+      return;
+    }
+
+    if (vendorForm.serviceableCities.length === 0) {
+      setFormError('Please select at least one Serviceable Location / City.');
+      return;
+    }
+
+    if (vendorForm.address.trim().length < 5) {
+      setFormError('Please enter your complete Business / Studio Address.');
+      return;
+    }
+
+    if (vendorForm.contactName.trim().length < 2) {
+      setFormError('Please enter the Authorized Contact Person Full Name.');
+      return;
+    }
+
+    if (vendorForm.designation.trim().length < 2) {
+      setFormError('Please enter your Designation.');
+      return;
+    }
+
+    const rawVendorDigits = vendorForm.phone.replace(/\D/g, '');
+    const normalizedVendor10 =
+      rawVendorDigits.length === 12 && rawVendorDigits.startsWith('91')
+        ? rawVendorDigits.slice(2)
+        : rawVendorDigits;
+    if (!/^[6-9]\d{9}$/.test(normalizedVendor10)) {
+      setFormError('Please enter a valid 10-digit mobile number.');
+      return;
+    }
+
+    const cleanVendorEmail = vendorForm.email.trim();
+    if (!EMAIL_PATTERN.test(cleanVendorEmail)) {
+      setFormError('Please provide a valid Official Email ID.');
       return;
     }
 
@@ -194,44 +511,25 @@ export function PartnerPortalView() {
       setFormError('Brand logo URL must be a valid https:// or uploaded image.');
       return;
     }
+
+    const hasVendorCover =
+      Boolean(form.coverImageUrl.trim()) ||
+      form.mediaGallery.some((m) => m.type === 'image');
+    if (!hasVendorCover) {
+      setFormError('Please upload or provide a Primary Cover Photograph.');
+      return;
+    }
     if (form.coverImageUrl && !isSafeMediaUrl(form.coverImageUrl)) {
       setFormError('Cover photo URL must be a valid https:// or uploaded image.');
       return;
     }
 
-    const resolvedCategory =
-      partnerType === 'venue'
-        ? form.venueCategory === '__other__'
-          ? form.customVenueCategory.trim()
-          : form.venueCategory
-        : form.vendorCategory === '__other__'
-          ? form.customVendorCategory.trim()
-          : form.vendorCategory;
-
-    if (!resolvedCategory) {
-      setFormError(
-        `Please specify your custom ${partnerType === 'venue' ? 'venue' : 'vendor'} category.`
-      );
-      return;
-    }
-
-    const resolvedLocation =
-      form.location === '__other__'
-        ? form.customLocation.trim()
-        : form.location;
-
-    if (!resolvedLocation) {
-      setFormError('Please specify your custom city / destination.');
-      return;
-    }
-
     if (!form.consentAccepted) {
       setFormError(
-        'Please review and check the Partner Listing & Brand Display Terms box to authorize your listing.'
+        'Please read and agree to the Vendor Terms & Conditions to authorize your listing.'
       );
       return;
     }
-
     if (form.digitalSignature.trim().length < 3) {
       setFormError(
         'Please type your Full Legal Name in the Digital Signature box to execute the authorization.'
@@ -239,51 +537,70 @@ export function PartnerPortalView() {
       return;
     }
 
-    const parsedSpecs = form.specificationsText
-      .split(/[,\n]/)
-      .map((s) => s.trim())
-      .filter(Boolean);
+    const primaryCategories = deriveVendorPrimaryCategories(
+      resolvedSubcategories
+    );
+    const numericPrice = mapVendorStartingPriceINR(
+      vendorForm.priceRange,
+      vendorForm.packageNote
+    );
 
-    const minG = Math.max(20, Number(form.minGuests) || 100);
-    const maxG = Math.max(minG, Number(form.maxGuests) || 500);
+    setIsCheckingDuplicate(true);
+    const isDupVendor = await checkDuplicatePartner({
+      businessName: vendorForm.brandName.trim(),
+      city: vendorForm.serviceableCities[0] || 'Delhi NCR',
+      phone: normalizedVendor10,
+      email: cleanVendorEmail,
+    });
+    setIsCheckingDuplicate(false);
+    if (isDupVendor) {
+      setFormError(DUPLICATE_PARTNER_ERROR);
+      return;
+    }
+
     const nowIso = new Date().toISOString();
-
     const coverFallback =
       form.coverImageUrl.trim() ||
       form.mediaGallery.find((m) => m.type === 'image')?.url ||
-      (partnerType === 'venue'
-        ? '/images/hero-destination-palace.jpg'
-        : '/images/scenography-mandap.jpg');
+      '/images/scenography-mandap.jpg';
+
+    const compiledVendorDesc = `${vendorForm.brandName.trim()} (${primaryCategories.join(', ')}) based at ${vendorForm.address.trim()}. Services: ${resolvedSubcategories.join(', ')}. Cities: ${vendorForm.serviceableCities.join(', ')}. Package: ${vendorForm.priceRange}${vendorForm.packageNote.trim() ? ` (${vendorForm.packageNote.trim()})` : ''}.`;
 
     const created = addPartnerApplication({
-      partnerType,
-      businessName: form.businessName.trim(),
-      ownerName: form.ownerName.trim(),
-      phone: cleanPhone,
-      email: cleanEmail,
-      category: resolvedCategory,
-      location: resolvedLocation,
+      partnerType: 'vendor',
+      businessName: vendorForm.brandName.trim(),
+      ownerName: `${vendorForm.contactName.trim()} (${vendorForm.designation.trim()})`,
+      phone: `+91 ${normalizedVendor10}`,
+      email: cleanVendorEmail,
+      category: primaryCategories.join(', '),
+      location: vendorForm.serviceableCities[0] || 'Delhi NCR',
       startingPrice: numericPrice,
-      priceUnit:
-        partnerType === 'vendor'
-          ? form.priceUnit.trim() || 'per celebration'
-          : 'per event (₹ Lakhs)',
-      guestCapacity:
-        partnerType === 'venue'
-          ? form.guestCapacity.trim() || `${minG}–${maxG} Guests`
-          : undefined,
-      minGuests: partnerType === 'venue' ? minG : undefined,
-      maxGuests: partnerType === 'venue' ? maxG : undefined,
-      subCategories: partnerType === 'vendor' ? form.subCategories : [],
-      specifications: parsedSpecs,
-      themes:
-        partnerType === 'venue' && form.themes.length > 0
-          ? form.themes
-          : ['Royal Heritage'],
-      description: form.description.trim(),
+      priceUnit: vendorForm.packageNote.trim() || vendorForm.priceRange,
+      guestCapacity: undefined,
+      minGuests: undefined,
+      maxGuests: undefined,
+      subCategories: resolvedSubcategories,
+      specifications: vendorForm.serviceableCities,
+      themes: ['Royal Heritage'],
+      description: compiledVendorDesc,
       logoUrl: form.logoUrl.trim(),
       coverImageUrl: coverFallback,
       mediaGallery: form.mediaGallery,
+      verification_proof_url: verificationProofUrl || undefined,
+      verification_proof_name: verificationProofName || undefined,
+      vendorOnboardingDetails: {
+        primaryCategories,
+        subcategories: resolvedSubcategories,
+        serviceable_cities: vendorForm.serviceableCities,
+        address: vendorForm.address.trim(),
+        priceRange: vendorForm.priceRange,
+        package_note: vendorForm.packageNote.trim() || undefined,
+        designation: vendorForm.designation.trim(),
+        portfolioLink: vendorForm.portfolioLink.trim() || undefined,
+        tc_accepted: true,
+        signed_by: form.digitalSignature.trim(),
+        signed_at: nowIso,
+      },
       consentAccepted: true,
       digitalSignature: form.digitalSignature.trim(),
       signedAt: nowIso,
@@ -291,7 +608,7 @@ export function PartnerPortalView() {
 
     setSubmittedApp(created);
     showToast(
-      `Partner application received for "${created.businessName}". Our curation team will verify shortly.`
+      `Vendor onboarding application received for "${created.businessName}". Our curation team will verify shortly.`
     );
     if (typeof window !== 'undefined') {
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -498,539 +815,25 @@ export function PartnerPortalView() {
           onSubmit={handleSubmit}
           className="bg-[#FFFDF9] border border-[#C59B27]/45 shadow-[0_24px_60px_-30px_rgba(30,22,20,0.18)] divide-y divide-[#C59B27]/25"
         >
-          {/* SECTION 1: Business & Representative Identity */}
+          {partnerType === 'venue' ? (
+            <VenueOnboardingPrimarySections
+              venueForm={venueForm}
+              setVenueForm={setVenueForm}
+            />
+          ) : (
+            <VendorOnboardingPrimarySections
+              vendorForm={vendorForm}
+              setVendorForm={setVendorForm}
+            />
+          )}
+
+          {/* SECTION 4 / 5: Brand Logo, Cover Image, Brochure & Portfolio Gallery */}
           <div className="p-6 sm:p-8 lg:p-10 space-y-6">
             <div className="space-y-1">
               <p className="text-[11px] uppercase tracking-[0.14em] text-[#9E1B24] font-medium">
-                01 · Brand &amp; Representative Credentials
-              </p>
-              <h2 className="font-serif text-2xl sm:text-3xl text-[#1E1614]">
                 {partnerType === 'venue'
-                  ? 'Venue Property & Management Details'
-                  : 'Vendor Studio & Authorized Representative'}
-              </h2>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              <div>
-                <label
-                  htmlFor="partner-business-name"
-                  className="block text-xs font-medium text-[#1E1614] mb-1.5"
-                >
-                  Business / Brand Name *
-                </label>
-                <input
-                  id="partner-business-name"
-                  type="text"
-                  required
-                  value={form.businessName}
-                  onChange={(e) =>
-                    setForm((p) => ({ ...p, businessName: e.target.value }))
-                  }
-                  placeholder={
-                    partnerType === 'venue'
-                      ? 'e.g., Suryagarh Heritage Courtyard'
-                      : 'e.g., Zari & Marigold Couture Decor'
-                  }
-                  className="w-full h-11 px-3.5 bg-[#FBF7F0] border border-[#C59B27]/40 text-sm text-[#1E1614] placeholder:text-[#5C4F47]/60 focus:outline-none focus:border-[#9E1B24] rounded-xl"
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="partner-owner-name"
-                  className="block text-xs font-medium text-[#1E1614] mb-1.5"
-                >
-                  Owner / Authorized Representative Name *
-                </label>
-                <input
-                  id="partner-owner-name"
-                  type="text"
-                  required
-                  value={form.ownerName}
-                  onChange={(e) =>
-                    setForm((p) => ({ ...p, ownerName: e.target.value }))
-                  }
-                  placeholder="Full name of founder, GM, or authorized director"
-                  className="w-full h-11 px-3.5 bg-[#FBF7F0] border border-[#C59B27]/40 text-sm text-[#1E1614] placeholder:text-[#5C4F47]/60 focus:outline-none focus:border-[#9E1B24] rounded-xl"
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="partner-phone"
-                  className="block text-xs font-medium text-[#1E1614] mb-1.5"
-                >
-                  Phone / WhatsApp Number *
-                </label>
-                <input
-                  id="partner-phone"
-                  type="tel"
-                  required
-                  value={form.phone}
-                  onChange={(e) =>
-                    setForm((p) => ({ ...p, phone: e.target.value }))
-                  }
-                  placeholder="+91 98712 XXXXX"
-                  className="w-full h-11 px-3.5 bg-[#FBF7F0] border border-[#C59B27]/40 text-sm text-[#1E1614] placeholder:text-[#5C4F47]/60 focus:outline-none focus:border-[#9E1B24] rounded-xl"
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="partner-email"
-                  className="block text-xs font-medium text-[#1E1614] mb-1.5"
-                >
-                  Official Business Email *
-                </label>
-                <input
-                  id="partner-email"
-                  type="email"
-                  required
-                  value={form.email}
-                  onChange={(e) =>
-                    setForm((p) => ({ ...p, email: e.target.value }))
-                  }
-                  placeholder="partnerships@yourbrand.in"
-                  className="w-full h-11 px-3.5 bg-[#FBF7F0] border border-[#C59B27]/40 text-sm text-[#1E1614] placeholder:text-[#5C4F47]/60 focus:outline-none focus:border-[#9E1B24] rounded-xl"
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* SECTION 2: Classification, Pricing & Specifications */}
-          <div className="p-6 sm:p-8 lg:p-10 space-y-6">
-            <div className="space-y-1">
-              <p className="text-[11px] uppercase tracking-[0.14em] text-[#9E1B24] font-medium">
-                02 · Category, Location &amp; Commercial Specifications
-              </p>
-              <h2 className="font-serif text-2xl sm:text-3xl text-[#1E1614]">
-                {partnerType === 'venue'
-                  ? 'Venue Classification & Capacity'
-                  : 'Craft Discipline & Sub-Categories'}
-              </h2>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-              <div>
-                <label
-                  htmlFor="partner-category"
-                  className="block text-xs font-medium text-[#1E1614] mb-1.5"
-                >
-                  {partnerType === 'venue'
-                    ? 'Venue Category (8 Styles) *'
-                    : 'Vendor Category (14 Disciplines) *'}
-                </label>
-                {partnerType === 'venue' ? (
-                  <>
-                    <CustomSelect
-                      id="partner-category"
-                      value={form.venueCategory}
-                      onValueChange={(value) =>
-                        setForm((p) => ({ ...p, venueCategory: value }))
-                      }
-                      className="h-11 text-xs sm:text-sm"
-                    >
-                      {venueCategories.map((cat) => (
-                        <option key={cat} value={cat}>
-                          {cat}
-                        </option>
-                      ))}
-                      <option value="__other__">Other (Specify)</option>
-                    </CustomSelect>
-                    {form.venueCategory === '__other__' ? (
-                      <input
-                        type="text"
-                        value={form.customVenueCategory}
-                        onChange={(e) =>
-                          setForm((p) => ({
-                            ...p,
-                            customVenueCategory: e.target.value,
-                          }))
-                        }
-                        placeholder="Specify venue category (e.g., Heritage Haveli)"
-                        className="mt-2 w-full h-10 px-3 bg-[#FBF7F0] border border-[#C59B27]/45 text-xs sm:text-sm text-[#1E1614] focus:outline-none focus:border-[#9E1B24] rounded-xl"
-                      />
-                    ) : null}
-                  </>
-                ) : (
-                  <>
-                    <CustomSelect
-                      id="partner-category"
-                      value={form.vendorCategory}
-                      onValueChange={(value) =>
-                        setForm((p) => ({
-                          ...p,
-                          vendorCategory: value as VendorCategory,
-                          subCategories: [],
-                        }))
-                      }
-                      className="h-11 text-xs sm:text-sm"
-                    >
-                      {vendorCategories.map((cat) => (
-                        <option key={cat} value={cat}>
-                          {cat}
-                        </option>
-                      ))}
-                      <option value="__other__">Other (Specify)</option>
-                    </CustomSelect>
-                    {form.vendorCategory === '__other__' ? (
-                      <input
-                        type="text"
-                        value={form.customVendorCategory}
-                        onChange={(e) =>
-                          setForm((p) => ({
-                            ...p,
-                            customVendorCategory: e.target.value,
-                          }))
-                        }
-                        placeholder="Specify vendor category (e.g., Mehendi Couture)"
-                        className="mt-2 w-full h-10 px-3 bg-[#FBF7F0] border border-[#C59B27]/45 text-xs sm:text-sm text-[#1E1614] focus:outline-none focus:border-[#9E1B24] rounded-xl"
-                      />
-                    ) : null}
-                  </>
-                )}
-              </div>
-
-              <div>
-                <label
-                  htmlFor="partner-location"
-                  className="block text-xs font-medium text-[#1E1614] mb-1.5"
-                >
-                  Primary Destination (Pan-India) *
-                </label>
-                <div className="relative">
-                  <MapPin className="w-3.5 h-3.5 text-[#C59B27] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                  <CustomSelect
-                    id="partner-location"
-                    value={form.location}
-                    onValueChange={(value) =>
-                      setForm((p) => ({
-                        ...p,
-                        location: value as LocationName,
-                      }))
-                    }
-                    className="h-11 pl-8 text-xs sm:text-sm"
-                  >
-                    {LOCATIONS.map((loc) => (
-                      <option key={loc} value={loc}>
-                        {loc}
-                      </option>
-                    ))}
-                    <option value="__other__">Other (Specify)</option>
-                  </CustomSelect>
-                </div>
-                {form.location === '__other__' ? (
-                  <input
-                    type="text"
-                    value={form.customLocation}
-                    onChange={(e) =>
-                      setForm((p) => ({ ...p, customLocation: e.target.value }))
-                    }
-                    placeholder="Specify city / region (e.g., Goa, Mumbai, Shimla)"
-                    className="mt-2 w-full h-10 px-3 bg-[#FBF7F0] border border-[#C59B27]/45 text-xs sm:text-sm text-[#1E1614] focus:outline-none focus:border-[#9E1B24] rounded-xl"
-                  />
-                ) : null}
-              </div>
-
-              <div>
-                <label
-                  htmlFor="partner-price"
-                  className="block text-xs font-medium text-[#1E1614] mb-1.5"
-                >
-                  {partnerType === 'venue'
-                    ? 'Starting Price (₹ in Lakhs) *'
-                    : 'Starting Price (₹ INR) *'}
-                </label>
-                <input
-                  id="partner-price"
-                  type="number"
-                  min={1}
-                  step="any"
-                  required
-                  value={form.startingPrice}
-                  onChange={(e) =>
-                    setForm((p) => ({ ...p, startingPrice: e.target.value }))
-                  }
-                  placeholder={partnerType === 'venue' ? 'e.g., 28' : 'e.g., 250000'}
-                  className="w-full h-11 px-3.5 bg-[#FBF7F0] border border-[#C59B27]/40 text-sm text-[#1E1614] tabular-nums focus:outline-none focus:border-[#9E1B24] rounded-xl"
-                />
-              </div>
-            </div>
-
-            {/* Venue-Specific Fields */}
-            {partnerType === 'venue' ? (
-              <div className="space-y-5">
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  <div>
-                    <label
-                      htmlFor="partner-guest-cap"
-                      className="block text-xs font-medium text-[#1E1614] mb-1.5"
-                    >
-                      Guest Capacity Label *
-                    </label>
-                    <input
-                      id="partner-guest-cap"
-                      type="text"
-                      value={form.guestCapacity}
-                      onChange={(e) =>
-                        setForm((p) => ({ ...p, guestCapacity: e.target.value }))
-                      }
-                      placeholder="e.g., 250–900 Guests"
-                      className="w-full h-10 px-3 bg-[#FBF7F0] border border-[#C59B27]/40 text-xs sm:text-sm text-[#1E1614] focus:outline-none focus:border-[#9E1B24] rounded-xl"
-                    />
-                  </div>
-                  <div>
-                    <label
-                      htmlFor="partner-min-guests"
-                      className="block text-xs font-medium text-[#1E1614] mb-1.5"
-                    >
-                      Minimum Guests
-                    </label>
-                    <input
-                      id="partner-min-guests"
-                      type="number"
-                      min={20}
-                      value={form.minGuests}
-                      onChange={(e) =>
-                        setForm((p) => ({ ...p, minGuests: e.target.value }))
-                      }
-                      className="w-full h-10 px-3 bg-[#FBF7F0] border border-[#C59B27]/40 text-xs sm:text-sm text-[#1E1614] tabular-nums focus:outline-none focus:border-[#9E1B24] rounded-xl"
-                    />
-                  </div>
-                  <div>
-                    <label
-                      htmlFor="partner-max-guests"
-                      className="block text-xs font-medium text-[#1E1614] mb-1.5"
-                    >
-                      Maximum Guests
-                    </label>
-                    <input
-                      id="partner-max-guests"
-                      type="number"
-                      min={20}
-                      value={form.maxGuests}
-                      onChange={(e) =>
-                        setForm((p) => ({ ...p, maxGuests: e.target.value }))
-                      }
-                      className="w-full h-10 px-3 bg-[#FBF7F0] border border-[#C59B27]/40 text-xs sm:text-sm text-[#1E1614] tabular-nums focus:outline-none focus:border-[#9E1B24] rounded-xl"
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <span className="block text-xs font-medium text-[#1E1614]">
-                    Ideal Celebration Themes
-                  </span>
-                  <div className="flex flex-wrap gap-2">
-                    {[
-                      ...CELEBRATION_THEMES,
-                      ...form.themes.filter(
-                        (t) => !(CELEBRATION_THEMES as readonly string[]).includes(t)
-                      ),
-                    ].map((theme) => {
-                      const active = form.themes.includes(theme);
-                      return (
-                        <button
-                          key={theme}
-                          type="button"
-                          onClick={() => toggleTheme(theme)}
-                          className={`px-3 py-1.5 text-xs border transition-colors cursor-pointer inline-flex items-center gap-1.5 rounded-xl ${
-                            active
-                              ? 'bg-[#9E1B24] border-[#9E1B24] text-[#FFFDF9]'
-                              : 'bg-[#FBF7F0] border-[#C59B27]/40 text-[#1E1614] hover:border-[#9E1B24]'
-                          }`}
-                        >
-                          {active && <Check className="w-3 h-3 text-[#F3DF99]" />}
-                          <span>{theme}</span>
-                        </button>
-                      );
-                    })}
-                    <button
-                      type="button"
-                      onClick={() => setShowCustomThemeInput((v) => !v)}
-                      className="px-3 py-1.5 text-xs border border-dashed border-[#C59B27] bg-[#FBF7F0] text-[#7A1620] hover:bg-[#F3EBE0] transition-colors cursor-pointer rounded-xl"
-                    >
-                      + Other (Specify)
-                    </button>
-                  </div>
-                  {showCustomThemeInput ? (
-                    <div className="flex gap-2 pt-1 max-w-md">
-                      <input
-                        type="text"
-                        value={customThemeValue}
-                        onChange={(e) => setCustomThemeValue(e.target.value)}
-                        placeholder="Specify custom aesthetic / theme..."
-                        className="flex-1 h-9 px-3 bg-[#FBF7F0] border border-[#C59B27]/45 text-xs text-[#1E1614] focus:outline-none focus:border-[#9E1B24] rounded-xl"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const clean = customThemeValue.trim();
-                          if (!clean) return;
-                          if (!form.themes.includes(clean)) {
-                            setForm((p) => ({
-                              ...p,
-                              themes: [...p.themes, clean],
-                            }));
-                          }
-                          setCustomThemeValue('');
-                          setShowCustomThemeInput(false);
-                        }}
-                        className="px-3.5 h-9 rounded-xl bg-[#7A1620] text-[#FFFDF9] text-xs font-medium hover:bg-[#5F1018] cursor-pointer"
-                      >
-                        Add
-                      </button>
-                    </div>
-                  ) : null}
-                </div>
-              </div>
-            ) : (
-              /* Vendor-Specific Fields */
-              <div className="space-y-5">
-                <div className="max-w-sm">
-                  <label
-                    htmlFor="partner-price-unit"
-                    className="block text-xs font-medium text-[#1E1614] mb-1.5"
-                  >
-                    Pricing Basis / Unit
-                  </label>
-                  <input
-                    id="partner-price-unit"
-                    type="text"
-                    value={form.priceUnit}
-                    onChange={(e) =>
-                      setForm((p) => ({ ...p, priceUnit: e.target.value }))
-                    }
-                    placeholder="e.g., per celebration, per plate, per event"
-                    className="w-full h-10 px-3 bg-[#FBF7F0] border border-[#C59B27]/40 text-xs sm:text-sm text-[#1E1614] focus:outline-none focus:border-[#9E1B24] rounded-xl"
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <span className="block text-xs font-medium text-[#1E1614]">
-                    Select Sub-Categories ({form.vendorCategory})
-                  </span>
-                  <div className="flex flex-wrap gap-2">
-                    {[
-                      ...availableSubCategories,
-                      ...form.subCategories.filter(
-                        (s) => !availableSubCategories.includes(s)
-                      ),
-                    ].map((sub) => {
-                      const active = form.subCategories.includes(sub);
-                      return (
-                        <button
-                          key={sub}
-                          type="button"
-                          onClick={() => toggleSubCategory(sub)}
-                          className={`px-3 py-1.5 text-xs border transition-colors cursor-pointer inline-flex items-center gap-1.5 rounded-xl ${
-                            active
-                              ? 'bg-[#9E1B24] border-[#9E1B24] text-[#FFFDF9]'
-                              : 'bg-[#FBF7F0] border-[#C59B27]/40 text-[#1E1614] hover:border-[#9E1B24]'
-                          }`}
-                        >
-                          {active && <Check className="w-3 h-3 text-[#F3DF99]" />}
-                          <span>{sub}</span>
-                        </button>
-                      );
-                    })}
-                    <button
-                      type="button"
-                      onClick={() => setShowCustomSubInput((v) => !v)}
-                      className="px-3 py-1.5 text-xs border border-dashed border-[#C59B27] bg-[#FBF7F0] text-[#7A1620] hover:bg-[#F3EBE0] transition-colors cursor-pointer rounded-xl"
-                    >
-                      + Other (Specify)
-                    </button>
-                  </div>
-                  {showCustomSubInput ? (
-                    <div className="flex gap-2 pt-1 max-w-md">
-                      <input
-                        type="text"
-                        value={customSubValue}
-                        onChange={(e) => setCustomSubValue(e.target.value)}
-                        placeholder="Specify custom sub-category..."
-                        className="flex-1 h-9 px-3 bg-[#FBF7F0] border border-[#C59B27]/45 text-xs text-[#1E1614] focus:outline-none focus:border-[#9E1B24] rounded-xl"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const clean = customSubValue.trim();
-                          if (!clean) return;
-                          if (!form.subCategories.includes(clean)) {
-                            setForm((p) => ({
-                              ...p,
-                              subCategories: [...p.subCategories, clean],
-                            }));
-                          }
-                          setCustomSubValue('');
-                          setShowCustomSubInput(false);
-                        }}
-                        className="px-3.5 h-9 rounded-xl bg-[#7A1620] text-[#FFFDF9] text-xs font-medium hover:bg-[#5F1018] cursor-pointer"
-                      >
-                        Add
-                      </button>
-                    </div>
-                  ) : null}
-                </div>
-              </div>
-            )}
-
-            <div>
-              <label
-                htmlFor="partner-specs"
-                className="block text-xs font-medium text-[#1E1614] mb-1.5"
-              >
-                {partnerType === 'venue'
-                  ? 'Key Amenities & Property Specifications (comma-separated)'
-                  : 'Signature Specialties & Production Highlights (comma-separated)'}
-              </label>
-              <input
-                id="partner-specs"
-                type="text"
-                value={form.specificationsText}
-                onChange={(e) =>
-                  setForm((p) => ({ ...p, specificationsText: e.target.value }))
-                }
-                placeholder={
-                  partnerType === 'venue'
-                    ? 'e.g., 65 Heritage Suites, 4-Acre Lawn, Helipad Access, Valet for 400 Cars, Bridal Villas'
-                    : 'e.g., Custom Architectural Mandaps, Fresh Imported Florals, Pan-India Destination Rigging'
-                }
-                className="w-full h-11 px-3.5 bg-[#FBF7F0] border border-[#C59B27]/40 text-xs sm:text-sm text-[#1E1614] focus:outline-none focus:border-[#9E1B24] rounded-xl"
-              />
-            </div>
-
-            <div>
-              <label
-                htmlFor="partner-description"
-                className="block text-xs font-medium text-[#1E1614] mb-1.5"
-              >
-                Detailed Editorial Description *
-              </label>
-              <textarea
-                id="partner-description"
-                rows={4}
-                required
-                value={form.description}
-                onChange={(e) =>
-                  setForm((p) => ({ ...p, description: e.target.value }))
-                }
-                placeholder={
-                  partnerType === 'venue'
-                    ? 'Describe your architecture, lawns, suites, hospitality standards, and what makes celebrations here unforgettable...'
-                    : 'Describe your studio heritage, signature craft, production capacity, and destination wedding experience...'
-                }
-                className="w-full p-3.5 bg-[#FBF7F0] border border-[#C59B27]/40 text-sm text-[#1E1614] leading-relaxed focus:outline-none focus:border-[#9E1B24] rounded-xl"
-              />
-            </div>
-          </div>
-
-          {/* SECTION 3: Brand Logo, Cover Image & Portfolio Gallery */}
-          <div className="p-6 sm:p-8 lg:p-10 space-y-6">
-            <div className="space-y-1">
-              <p className="text-[11px] uppercase tracking-[0.14em] text-[#9E1B24] font-medium">
-                03 · Brand Identity &amp; Portfolio Media
+                  ? '05 · Brand Identity, Brochure & Portfolio Media'
+                  : '04 · Brand Media & Portfolio Uploads'}
               </p>
               <h2 className="font-serif text-2xl sm:text-3xl text-[#1E1614]">
                 Logo, Signature Cover &amp; Walkthrough Media
@@ -1050,13 +853,14 @@ export function PartnerPortalView() {
                 fallbackImage=""
                 aspectClass="aspect-[16/9]"
                 storageFolder="images/partners/logos"
+                maxBytes={2 * 1024 * 1024}
                 optimizeOptions={{
                   maxWidth: 800,
                   maxHeight: 400,
                   quality: 0.9,
                   preserveTransparency: true,
                 }}
-                helperText="Upload your official brand mark or emblem (optional, recommended for verified partner badge)."
+                helperText="Max 1 file · up to 2 MB (PNG, SVG, WebP). Optional."
               />
 
               <ImagePickerField
@@ -1072,12 +876,27 @@ export function PartnerPortalView() {
                 }
                 aspectClass="aspect-[16/9]"
                 storageFolder="images/partners/covers"
-                helperText="Hero photograph shown on your directory card once verified and published."
+                maxBytes={5 * 1024 * 1024}
+                helperText="Max 1 file · up to 5 MB (JPG, PNG, WebP). Required for directory card."
               />
             </div>
 
+            {partnerType === 'venue' && (
+              <VenueBrochureUploadField
+                brochurePdfUrl={venueForm.brochurePdfUrl}
+                brochureFileName={venueForm.brochureFileName}
+                onChange={(url, fileName) =>
+                  setVenueForm((p) => ({
+                    ...p,
+                    brochurePdfUrl: url,
+                    brochureFileName: fileName,
+                  }))
+                }
+              />
+            )}
+
             <MediaGalleryManager
-              label="Portfolio Photos & Walkthrough Videos"
+              label="Portfolio Photos & Walkthrough Videos (Max 5 Photos · Max 2 Videos)"
               items={form.mediaGallery}
               onChange={(next) => setForm((p) => ({ ...p, mediaGallery: next }))}
               fallbackPoster={
@@ -1087,130 +906,54 @@ export function PartnerPortalView() {
                   : '/images/scenography-mandap.jpg')
               }
               onNotify={showToast}
+              maxPhotos={5}
+              maxPhotoBytes={5 * 1024 * 1024}
+              maxVideos={2}
+              maxVideoBytes={100 * 1024 * 1024}
+            />
+            <p className="text-[11px] text-[#5C4F47]">
+              Upload limits: Portfolio Photos (max 5 photos, up to 5 MB each) ·
+              Walkthrough Videos (max 2 videos, up to 100 MB each in MP4, WebM,
+              or MOV).
+            </p>
+
+            <VerificationProofUploadField
+              proofUrl={verificationProofUrl}
+              proofName={verificationProofName}
+              onChange={(url, name) => {
+                setVerificationProofUrl(url);
+                setVerificationProofName(name);
+              }}
             />
           </div>
 
-          {/* SECTION 4: Brand Authorization Consent & Typed Digital Signature */}
+          {/* SECTION 5 / 6: Brand Authorization Consent & Typed Digital Signature */}
           <div className="p-6 sm:p-8 lg:p-10 space-y-6 bg-[#F3EBE0]/45">
-            <div className="flex items-start gap-3">
-              <div className="w-10 h-10 border border-[#C59B27]/60 bg-[#FFFDF9] flex items-center justify-center shrink-0">
-                <FileSignature
-                  className="w-5 h-5 text-[#9E1B24]"
-                  strokeWidth={1.6}
-                />
-              </div>
-              <div className="space-y-1">
-                <p className="text-[11px] uppercase tracking-[0.14em] text-[#9E1B24] font-medium">
-                  04 · Legal Authorization &amp; Digital Signature
-                </p>
-                <h2 className="font-serif text-2xl sm:text-3xl text-[#1E1614]">
-                  Partner Listing &amp; Brand Display Consent
-                </h2>
-              </div>
-            </div>
-
-            {/* Bordered Legal Consent Box */}
-            <div className="bg-[#FFFDF9] border border-[#C59B27]/55 p-5 sm:p-6 space-y-4 rounded-2xl">
-              <div className="flex items-center gap-2 text-[11px] uppercase tracking-[0.12em] text-[#9E1B24] font-medium">
-                <ShieldCheck className="w-4 h-4 text-[#C59B27]" />
-                <span>Brand Display &amp; Representation Authorization</span>
-              </div>
-              <p className="text-xs sm:text-sm text-[#1E1614] leading-relaxed">
-                By submitting this Partner Application, I confirm that I am an
-                authorized representative of{' '}
-                <span className="font-semibold">
-                  {form.businessName.trim() || 'the named business/property'}
-                </span>{' '}
-                and explicitly grant{' '}
-                <span className="font-semibold">The Wedding Dreams®</span>{' '}
-                permission to verify and publish our{' '}
-                {partnerType === 'venue' ? 'venue' : 'vendor'} profile,
-                showcase our brand logo, portfolio photographs, walkthrough
-                videos, specifications, and indicative pricing on the platform,
-                and feature our brand in curated client wedding proposals. I
-                warrant that all submitted media is free of third-party
-                copyright restrictions and may request profile updates or
-                removal at any time via official written notice.
-              </p>
-
-              <label className="flex items-start gap-3 pt-3 border-t border-[#C59B27]/25 cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  checked={form.consentAccepted}
-                  onChange={(e) =>
-                    setForm((p) => ({
-                      ...p,
-                      consentAccepted: e.target.checked,
-                    }))
-                  }
-                  className="mt-0.5 w-4 h-4 accent-[#9E1B24] cursor-pointer shrink-0"
-                />
-                <span className="text-xs sm:text-sm font-medium text-[#1E1614]">
-                  I agree to the Partner Listing &amp; Brand Display Terms. *
-                </span>
-              </label>
-            </div>
-
-            {/* Typed Digital Signature Input + Live Calligraphic Preview */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-              <div className="lg:col-span-6 space-y-2">
-                <label
-                  htmlFor="partner-digital-signature"
-                  className="block text-xs font-medium text-[#1E1614]"
-                >
-                  Typed Digital Signature (Full Legal Name) *
-                </label>
-                <input
-                  id="partner-digital-signature"
-                  type="text"
-                  required
-                  value={form.digitalSignature}
-                  onChange={(e) =>
-                    setForm((p) => ({
-                      ...p,
-                      digitalSignature: e.target.value,
-                    }))
-                  }
-                  placeholder="Type your Full Legal Name to sign..."
-                  className="w-full h-11 px-3.5 bg-[#FFFDF9] border border-[#C59B27]/50 text-sm text-[#1E1614] placeholder:text-[#5C4F47]/60 focus:outline-none focus:border-[#9E1B24] rounded-xl"
-                />
-                <p className="text-[11px] text-[#5C4F47] leading-relaxed">
-                  Typing your full legal name above constitutes a legally
-                  binding electronic signature authorizing The Wedding Dreams®
-                  to display your brand logo, pricing, and portfolio upon
-                  verification.
-                </p>
-              </div>
-
-              {/* Refined Calligraphic Signature Preview Box */}
-              <div className="lg:col-span-6 bg-[#FFFDF9] border border-[#C59B27]/55 p-4 flex flex-col justify-between min-h-[116px] rounded-2xl">
-                <div className="flex items-center justify-between text-[10px] uppercase tracking-[0.14em] text-[#5C4F47]">
-                  <span>Calligraphic Signature Preview</span>
-                  <span className="text-[#C59B27]">
-                    {new Date().toLocaleDateString('en-IN', {
-                      day: '2-digit',
-                      month: 'short',
-                      year: 'numeric',
-                    })}
-                  </span>
-                </div>
-                <div className="py-2 border-b border-[#C59B27]/35 min-h-[52px] flex items-end">
-                  {form.digitalSignature.trim() ? (
-                    <span className="font-signature text-4xl text-[#1E1614] leading-none break-all">
-                      {form.digitalSignature}
-                    </span>
-                  ) : (
-                    <span className="font-serif italic text-base text-[#5C4F47]/55">
-                      Your digital signature will appear here...
-                    </span>
-                  )}
-                </div>
-                <p className="text-[10px] text-[#5C4F47] pt-1.5">
-                  Authorized Signatory ·{' '}
-                  {form.businessName.trim() || 'Partner Applicant'}
-                </p>
-              </div>
-            </div>
+            {partnerType === 'venue' ? (
+              <VenueOnboardingConsentBox
+                consentAccepted={form.consentAccepted}
+                onConsentChange={(checked) =>
+                  setForm((p) => ({ ...p, consentAccepted: checked }))
+                }
+                digitalSignature={form.digitalSignature}
+                onSignatureChange={(value) =>
+                  setForm((p) => ({ ...p, digitalSignature: value }))
+                }
+                propertyName={venueForm.propertyName}
+              />
+            ) : (
+              <VendorOnboardingConsentBox
+                consentAccepted={form.consentAccepted}
+                onConsentChange={(checked) =>
+                  setForm((p) => ({ ...p, consentAccepted: checked }))
+                }
+                digitalSignature={form.digitalSignature}
+                onSignatureChange={(value) =>
+                  setForm((p) => ({ ...p, digitalSignature: value }))
+                }
+                brandName={vendorForm.brandName}
+              />
+            )}
 
             {formError && (
               <div
@@ -1230,9 +973,18 @@ export function PartnerPortalView() {
 
               <MagneticButton
                 type="submit"
-                className="group w-full sm:w-auto px-8 py-4 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] text-sm font-medium tracking-wide inline-flex items-center justify-center gap-2.5 transition-colors cursor-pointer whitespace-nowrap rounded-xl"
+                disabled={
+                  isCheckingDuplicate ||
+                  !form.consentAccepted ||
+                  form.digitalSignature.trim().length < 3
+                }
+                className="group w-full sm:w-auto px-8 py-4 bg-[#9E1B24] hover:bg-[#82151D] disabled:opacity-50 disabled:cursor-not-allowed text-[#FFFDF9] text-sm font-medium tracking-wide inline-flex items-center justify-center gap-2.5 transition-colors cursor-pointer whitespace-nowrap rounded-xl"
               >
-                <span>Submit Partner Application</span>
+                <span>
+                  {isCheckingDuplicate
+                    ? 'Verifying Submission...'
+                    : 'Submit Partner Application'}
+                </span>
                 <ArrowRight
                   className="w-4 h-4 text-[#F3DF99] transition-transform duration-300 group-hover:translate-x-1"
                   strokeWidth={1.8}

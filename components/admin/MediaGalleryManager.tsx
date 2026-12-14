@@ -41,6 +41,10 @@ interface MediaGalleryManagerProps {
   onChange: (next: MediaGalleryItem[]) => void;
   fallbackPoster?: string;
   onNotify?: (msg: string) => void;
+  maxPhotos?: number;
+  maxPhotoBytes?: number;
+  maxVideos?: number;
+  maxVideoBytes?: number;
 }
 
 export function MediaGalleryManager({
@@ -49,6 +53,10 @@ export function MediaGalleryManager({
   onChange,
   fallbackPoster = '/images/hero-destination-palace.jpg',
   onNotify,
+  maxPhotos,
+  maxPhotoBytes,
+  maxVideos,
+  maxVideoBytes,
 }: MediaGalleryManagerProps) {
   const photoInputRef = useRef<HTMLInputElement>(null);
   const videoInputRef = useRef<HTMLInputElement>(null);
@@ -72,10 +80,31 @@ export function MediaGalleryManager({
     if (!fileList || fileList.length === 0) return;
     setError(null);
     setAdvisory(null);
+
+    const files = Array.from(fileList);
+    const existingPhotos = items.filter((m) => m.type === 'image').length;
+    if (maxPhotos && existingPhotos + files.length > maxPhotos) {
+      const msg = `Maximum ${maxPhotos} portfolio photos allowed (${existingPhotos} already added).`;
+      setError(msg);
+      onNotify?.(msg);
+      if (photoInputRef.current) photoInputRef.current.value = '';
+      return;
+    }
+    if (maxPhotoBytes) {
+      const oversized = files.find((f) => f.size > maxPhotoBytes);
+      if (oversized) {
+        const maxMb = Math.round((maxPhotoBytes / (1024 * 1024)) * 10) / 10;
+        const msg = `"${oversized.name}" exceeds the ${maxMb} MB per-photo limit.`;
+        setError(msg);
+        onNotify?.(msg);
+        if (photoInputRef.current) photoInputRef.current.value = '';
+        return;
+      }
+    }
+
     setIsProcessing(true);
     setUploadPercent(null);
 
-    const files = Array.from(fileList);
     const created: MediaGalleryItem[] = [];
     let cloudCount = 0;
 
@@ -134,10 +163,31 @@ export function MediaGalleryManager({
     if (!fileList || fileList.length === 0) return;
     setError(null);
     setAdvisory(null);
+
+    const files = Array.from(fileList);
+    const existingVideos = items.filter((m) => m.type === 'video').length;
+    if (maxVideos && existingVideos + files.length > maxVideos) {
+      const msg = `Maximum ${maxVideos} walkthrough videos allowed (${existingVideos} already added).`;
+      setError(msg);
+      onNotify?.(msg);
+      if (videoInputRef.current) videoInputRef.current.value = '';
+      return;
+    }
+
+    const effectiveVideoLimit = maxVideoBytes ?? GALLERY_VIDEO_MAX_BYTES;
+    const oversizedVid = files.find((f) => f.size > effectiveVideoLimit);
+    if (oversizedVid) {
+      const maxMb = Math.round(effectiveVideoLimit / (1024 * 1024));
+      const msg = `"${oversizedVid.name}" exceeds the ${maxMb} MB per-video limit.`;
+      setError(msg);
+      onNotify?.(msg);
+      if (videoInputRef.current) videoInputRef.current.value = '';
+      return;
+    }
+
     setIsProcessing(true);
     setUploadPercent(0);
 
-    const files = Array.from(fileList);
     const created: MediaGalleryItem[] = [];
     let cloudCount = 0;
 
@@ -146,7 +196,7 @@ export function MediaGalleryManager({
         const file = files[i];
         try {
           const uploaded = await uploadVideoToCloudinary(file, {
-            maxBytes: GALLERY_VIDEO_MAX_BYTES,
+            maxBytes: effectiveVideoLimit,
             folder: 'the-wedding-dreams/gallery',
             onProgress: (pct) => setUploadPercent(pct),
             onStage: (stage) =>

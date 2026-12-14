@@ -5,6 +5,8 @@ import { motion, AnimatePresence } from 'motion/react';
 import {
   Check,
   ChevronDown,
+  Eye,
+  EyeOff,
   Film,
   Pencil,
   Plus,
@@ -85,6 +87,7 @@ export function VenuesCMSTab({ onNotify }: VenuesCMSTabProps) {
     updateVenue,
     deleteVenue,
     toggleVenueFeatured,
+    toggleVenuePublished,
   } = useTWDData();
   const isFetchingCloud = cloudStatus.connectionState === 'syncing';
   const [categoryManagerOpen, setCategoryManagerOpen] = useState(false);
@@ -102,8 +105,9 @@ export function VenuesCMSTab({ onNotify }: VenuesCMSTabProps) {
   const [editingVenueId, setEditingVenueId] = useState<string | null>(null);
   const [form, setForm] = useState<VenueFormState>(EMPTY_VENUE_FORM);
 
-  // Delete Confirmation State
+  // Delete & Unpublish Confirmation State
   const [pendingDelete, setPendingDelete] = useState<Venue | null>(null);
+  const [pendingUnpublish, setPendingUnpublish] = useState<Venue | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
 
   useEffect(() => {
@@ -116,7 +120,7 @@ export function VenuesCMSTab({ onNotify }: VenuesCMSTabProps) {
       if (locationFilter && v.location !== locationFilter) return false;
       if (categoryFilter && v.category !== categoryFilter) return false;
       if (q) {
-        const hay = `${v.name} ${v.location} ${v.category} ${v.description}`.toLowerCase();
+        const hay = `${v.id} ${v.name} ${v.location} ${v.category} ${v.description}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -265,7 +269,7 @@ export function VenuesCMSTab({ onNotify }: VenuesCMSTabProps) {
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search venue name, city, or keyword..."
+            placeholder="Search by Listing ID, venue name, city, or keyword..."
             className="w-full h-10 pl-9 pr-3 bg-[#FBF7F0] border border-[#C59B27]/30 text-xs text-[#1E1614] focus:outline-none focus:border-[#9E1B24]"
           />
         </div>
@@ -366,8 +370,16 @@ export function VenuesCMSTab({ onNotify }: VenuesCMSTabProps) {
                       )}
                     </div>
                     <div className="min-w-0">
-                      <p className="font-medium text-[#1E1614] truncate max-w-[230px]">
-                        {venue.name}
+                      <p className="font-medium text-[#1E1614] truncate max-w-[230px] flex items-center gap-1.5">
+                        <span className="truncate">{venue.name}</span>
+                        {venue.isPublished === false && (
+                          <span className="shrink-0 px-1.5 py-0.5 bg-[#9E1B24]/10 border border-[#9E1B24]/30 text-[10px] font-medium text-[#9E1B24]">
+                            Delisted
+                          </span>
+                        )}
+                      </p>
+                      <p className="text-[10px] text-[#5C4F47]/80 font-mono truncate max-w-[230px]">
+                        ID: {venue.id}
                       </p>
                       <p className="text-[11px] text-[#5C4F47] tabular-nums flex items-center gap-1.5">
                         <span>Rating {venue.rating.toFixed(1)}</span>
@@ -425,6 +437,38 @@ export function VenuesCMSTab({ onNotify }: VenuesCMSTabProps) {
                     >
                       <Pencil className="w-3 h-3" />
                       <span>Edit</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setPendingUnpublish(venue)}
+                      aria-label={
+                        venue.isPublished === false
+                          ? `Republish ${venue.name}`
+                          : `Unpublish ${venue.name}`
+                      }
+                      title={
+                        venue.isPublished === false
+                          ? 'Republish to Public Directory'
+                          : 'Hide / Unpublish (Delist)'
+                      }
+                      className={`inline-flex items-center gap-1 px-2.5 py-1.5 border cursor-pointer ${
+                        venue.isPublished === false
+                          ? 'border-[#C59B27] bg-[#F3EBE0] text-[#1E1614]'
+                          : 'border-[#C59B27]/40 bg-[#FFFDF9] text-[#5C4F47] hover:border-[#9E1B24] hover:text-[#9E1B24]'
+                      }`}
+                    >
+                      {venue.isPublished === false ? (
+                        <>
+                          <Eye className="w-3 h-3 text-[#9E1B24]" />
+                          <span>Republish</span>
+                        </>
+                      ) : (
+                        <>
+                          <EyeOff className="w-3 h-3" />
+                          <span>Unpublish</span>
+                        </>
+                      )}
                     </button>
 
                     <button
@@ -843,6 +887,38 @@ export function VenuesCMSTab({ onNotify }: VenuesCMSTabProps) {
           </motion.div>
         )}
       </AnimatePresence>
+
+      <ConfirmDialog
+        open={Boolean(pendingUnpublish)}
+        title={
+          pendingUnpublish?.isPublished === false
+            ? `Republish "${pendingUnpublish?.name || ''}"?`
+            : `Unpublish / Delist "${pendingUnpublish?.name || ''}"?`
+        }
+        description={
+          pendingUnpublish?.isPublished === false
+            ? 'This venue will immediately reappear on the public directory and homepage.'
+            : 'This venue will be hidden from the public website immediately while preserving the record in Admin.'
+        }
+        confirmLabel={
+          pendingUnpublish?.isPublished === false
+            ? 'Republish Venue'
+            : 'Unpublish Venue'
+        }
+        onCancel={() => setPendingUnpublish(null)}
+        onConfirm={() => {
+          if (pendingUnpublish) {
+            const wasDelisted = pendingUnpublish.isPublished === false;
+            toggleVenuePublished(pendingUnpublish.id);
+            onNotify(
+              wasDelisted
+                ? `Republished "${pendingUnpublish.name}" to the public directory.`
+                : `Unpublished "${pendingUnpublish.name}" from the public directory.`
+            );
+            setPendingUnpublish(null);
+          }
+        }}
+      />
 
       <ConfirmDialog
         open={Boolean(pendingDelete)}

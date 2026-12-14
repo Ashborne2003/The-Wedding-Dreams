@@ -5,6 +5,8 @@ import { motion, AnimatePresence } from 'motion/react';
 import {
   Check,
   ChevronDown,
+  Eye,
+  EyeOff,
   Film,
   Pencil,
   Plus,
@@ -83,6 +85,7 @@ export function VendorsCMSTab({ onNotify }: VendorsCMSTabProps) {
     updateVendor,
     deleteVendor,
     toggleVendorFeatured,
+    toggleVendorPublished,
   } = useTWDData();
   const isFetchingCloud = cloudStatus.connectionState === 'syncing';
   const [categoryManagerOpen, setCategoryManagerOpen] = useState(false);
@@ -100,8 +103,9 @@ export function VendorsCMSTab({ onNotify }: VendorsCMSTabProps) {
   const [editingVendorId, setEditingVendorId] = useState<string | null>(null);
   const [form, setForm] = useState<VendorFormState>(EMPTY_VENDOR_FORM);
 
-  // Delete Confirmation
+  // Delete & Unpublish Confirmation
   const [pendingDelete, setPendingDelete] = useState<Vendor | null>(null);
+  const [pendingUnpublish, setPendingUnpublish] = useState<Vendor | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
 
   useEffect(() => {
@@ -115,7 +119,7 @@ export function VendorsCMSTab({ onNotify }: VendorsCMSTabProps) {
       if (categoryFilter && v.category !== categoryFilter) return false;
       if (q) {
         const hay =
-          `${v.name} ${v.category} ${v.subCategories.join(' ')} ${v.location} ${v.description}`.toLowerCase();
+          `${v.id} ${v.name} ${v.category} ${v.subCategories.join(' ')} ${v.location} ${v.description}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -295,7 +299,7 @@ export function VendorsCMSTab({ onNotify }: VendorsCMSTabProps) {
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search vendor name, sub-category, city..."
+            placeholder="Search by Listing ID, vendor name, sub-category, city..."
             className="w-full h-10 pl-9 pr-3 bg-[#FBF7F0] border border-[#C59B27]/30 text-xs text-[#1E1614] focus:outline-none focus:border-[#9E1B24]"
           />
         </div>
@@ -392,8 +396,16 @@ export function VendorsCMSTab({ onNotify }: VendorsCMSTabProps) {
                       )}
                     </div>
                     <div className="min-w-0">
-                      <p className="font-medium text-[#1E1614] truncate max-w-[220px]">
-                        {vendor.name}
+                      <p className="font-medium text-[#1E1614] truncate max-w-[220px] flex items-center gap-1.5">
+                        <span className="truncate">{vendor.name}</span>
+                        {vendor.isPublished === false && (
+                          <span className="shrink-0 px-1.5 py-0.5 bg-[#9E1B24]/10 border border-[#9E1B24]/30 text-[10px] font-medium text-[#9E1B24]">
+                            Delisted
+                          </span>
+                        )}
+                      </p>
+                      <p className="text-[10px] text-[#5C4F47]/80 font-mono truncate max-w-[220px]">
+                        ID: {vendor.id}
                       </p>
                       <p className="text-[11px] text-[#5C4F47] tabular-nums flex items-center gap-1.5">
                         <span>
@@ -458,6 +470,38 @@ export function VendorsCMSTab({ onNotify }: VendorsCMSTabProps) {
                     >
                       <Pencil className="w-3 h-3" />
                       <span>Edit</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setPendingUnpublish(vendor)}
+                      aria-label={
+                        vendor.isPublished === false
+                          ? `Republish ${vendor.name}`
+                          : `Unpublish ${vendor.name}`
+                      }
+                      title={
+                        vendor.isPublished === false
+                          ? 'Republish to Public Directory'
+                          : 'Hide / Unpublish (Delist)'
+                      }
+                      className={`inline-flex items-center gap-1 px-2.5 py-1.5 border cursor-pointer ${
+                        vendor.isPublished === false
+                          ? 'border-[#C59B27] bg-[#F3EBE0] text-[#1E1614]'
+                          : 'border-[#C59B27]/40 bg-[#FFFDF9] text-[#5C4F47] hover:border-[#9E1B24] hover:text-[#9E1B24]'
+                      }`}
+                    >
+                      {vendor.isPublished === false ? (
+                        <>
+                          <Eye className="w-3 h-3 text-[#9E1B24]" />
+                          <span>Republish</span>
+                        </>
+                      ) : (
+                        <>
+                          <EyeOff className="w-3 h-3" />
+                          <span>Unpublish</span>
+                        </>
+                      )}
                     </button>
 
                     <button
@@ -873,6 +917,38 @@ export function VendorsCMSTab({ onNotify }: VendorsCMSTabProps) {
           </motion.div>
         )}
       </AnimatePresence>
+
+      <ConfirmDialog
+        open={Boolean(pendingUnpublish)}
+        title={
+          pendingUnpublish?.isPublished === false
+            ? `Republish "${pendingUnpublish?.name || ''}"?`
+            : `Unpublish / Delist "${pendingUnpublish?.name || ''}"?`
+        }
+        description={
+          pendingUnpublish?.isPublished === false
+            ? 'This vendor will immediately reappear on the public artisan directory.'
+            : 'This vendor will be hidden from the public website immediately while preserving the record in Admin.'
+        }
+        confirmLabel={
+          pendingUnpublish?.isPublished === false
+            ? 'Republish Vendor'
+            : 'Unpublish Vendor'
+        }
+        onCancel={() => setPendingUnpublish(null)}
+        onConfirm={() => {
+          if (pendingUnpublish) {
+            const wasDelisted = pendingUnpublish.isPublished === false;
+            toggleVendorPublished(pendingUnpublish.id);
+            onNotify(
+              wasDelisted
+                ? `Republished "${pendingUnpublish.name}" to the public directory.`
+                : `Unpublished "${pendingUnpublish.name}" from the public directory.`
+            );
+            setPendingUnpublish(null);
+          }
+        }}
+      />
 
       <ConfirmDialog
         open={Boolean(pendingDelete)}

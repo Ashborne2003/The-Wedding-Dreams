@@ -19,6 +19,8 @@ import {
   MediaGalleryItem,
   PartnerApplication,
   PartnerApplicationStatus,
+  VendorOnboardingDetails,
+  VenueOnboardingDetails,
   PartnerType,
   RealWedding,
   SiteContent,
@@ -275,6 +277,7 @@ export function venueToRow(
       minGuests: v.minGuests,
       maxGuests: v.maxGuests,
       themes: v.themes ?? [],
+      isPublished: v.isPublished ?? true,
     },
     image_url: v.imageUrl,
     image_focus: v.imageFocus ?? null,
@@ -317,6 +320,7 @@ export function rowToVenue(row: AnyRow): Venue {
     startingPrice: asNumber(row.starting_price ?? row.startingPrice, 25),
     rating: asNumber(row.rating, 4.8),
     featured: asBool(row.featured, false),
+    isPublished: mediaObj?.isPublished !== false,
     themes: asStringArray(rawThemes, ['Royal Heritage']) as CelebrationTheme[],
     description: asString(row.description),
     amenities: asStringArray(row.amenities),
@@ -350,6 +354,7 @@ export function vendorToRow(
       experienceYears: v.experienceYears,
       specialties: v.specialties ?? [],
       portfolioHighlights: v.portfolioHighlights ?? [],
+      isPublished: v.isPublished ?? true,
     },
     image_url: v.imageUrl,
     image_focus: null,
@@ -383,6 +388,7 @@ export function rowToVendor(row: AnyRow): Vendor {
       8
     ),
     featured: asBool(row.featured, false),
+    isPublished: mediaObj?.isPublished !== false,
     description: asString(row.description),
     specialties: asStringArray(mediaObj?.specialties ?? row.specialties),
     portfolioHighlights: asStringArray(
@@ -630,6 +636,10 @@ export function partnerApplicationToRow(
       maxGuests: app.maxGuests ?? null,
       subCategories: app.subCategories ?? [],
       themes: app.themes ?? [],
+      venueOnboardingDetails: app.venueOnboardingDetails ?? null,
+      vendorOnboardingDetails: app.vendorOnboardingDetails ?? null,
+      verification_proof_url: app.verification_proof_url ?? null,
+      verification_proof_name: app.verification_proof_name ?? null,
       publishedListingId: app.publishedListingId ?? null,
       reviewedAt: app.reviewedAt ?? null,
     },
@@ -664,6 +674,15 @@ export function rowToPartnerApplication(row: AnyRow): PartnerApplication {
   const minG = mediaObj?.minGuests ?? row.min_guests ?? row.minGuests;
   const maxG = mediaObj?.maxGuests ?? row.max_guests ?? row.maxGuests;
 
+  const rawVenueDetails = asRecord(mediaObj?.venueOnboardingDetails);
+  const venueOnboardingDetails = rawVenueDetails
+    ? (rawVenueDetails as unknown as VenueOnboardingDetails)
+    : undefined;
+  const rawVendorDetails = asRecord(mediaObj?.vendorOnboardingDetails);
+  const vendorOnboardingDetails = rawVendorDetails
+    ? (rawVendorDetails as unknown as VendorOnboardingDetails)
+    : undefined;
+
   return {
     id: asString(row.id),
     partnerType,
@@ -692,6 +711,12 @@ export function rowToPartnerApplication(row: AnyRow): PartnerApplication {
       mediaObj?.coverImageUrl ?? row.cover_image_url ?? row.coverImageUrl
     ),
     mediaGallery,
+    venueOnboardingDetails,
+    vendorOnboardingDetails,
+    verification_proof_url:
+      asString(mediaObj?.verification_proof_url) || undefined,
+    verification_proof_name:
+      asString(mediaObj?.verification_proof_name) || undefined,
     consentAccepted: asBool(row.consent_accepted ?? row.consentAccepted, true),
     digitalSignature: asString(row.digital_signature ?? row.digitalSignature),
     signedAt: asString(

@@ -35,8 +35,9 @@ export function FeaturedVenuesShowcase() {
   const progressBarRef = useRef<HTMLDivElement>(null);
 
   const featuredVenues = useMemo(() => {
-    const featured = data.venues.filter((v) => v.featured);
-    const pool = featured.length >= 8 ? featured : data.venues;
+    const published = data.venues.filter((v) => v.isPublished !== false);
+    const featured = published.filter((v) => v.featured);
+    const pool = featured.length >= 8 ? featured : published;
     return pool.slice(0, 10);
   }, [data.venues]);
 

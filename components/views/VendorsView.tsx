@@ -162,6 +162,7 @@ export function VendorsView() {
   const filteredVendors = useMemo(() => {
     const q = filters.searchQuery.trim().toLowerCase();
     const matched = data.vendors.filter((vendor) => {
+      if (vendor.isPublished === false) return false;
       if (filters.location && vendor.location !== filters.location) return false;
       if (filters.vendorCategory && vendor.category !== filters.vendorCategory)
         return false;

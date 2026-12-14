@@ -69,7 +69,7 @@ export function Footer() {
                 <Instagram className="w-4 h-4" strokeWidth={1.6} />
               </a>
               <a
-                href="https://www.instagram.com/theweddingdreamsbyvarunrathor?utm_source=ig_web_button_share_sheet&knvt=ZDNlZDc0MzIxNw=="
+                href="https://youtu.be/s6Rl-T_6oSg?si=zVw84mCWywPDJLnj"
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="The Wedding Dreams on YouTube"
@@ -183,8 +183,10 @@ export function Footer() {
                   strokeWidth={1.6}
                 />
                 <span>
+                  <a href="google.com/maps?rlz=1C1CHBF_enIN1068IN1070&udm&fvr=1&pvq=Cg0vZy8xMXNtMTAzOHc1IhgKEnRoZSB3ZWRkaW5nIGRyZWFtcxACGAOJAYneuDDqD5f9&lqi=ChJ0aGUgd2VkZGluZyBkcmVhbXNI5caGkMy4gIAIWiAQABABEAIYABgBGAIiEnRoZSB3ZWRkaW5nIGRyZWFtc5IBD3dlZGRpbmdfcGxhbm5lcg&vet=10CAAQoqAOahcKEwiopPHbsNGYAxUAAAAAHQAAAAAQCQ..i&cs=0&um=1&ie=UTF-8&fb=1&gl=in&sa=X&geocode=KQVfEorzGw05MYneuDDqD5f9&daddr=1/202/35,+Sadar+Bazar+Rd,+Piru+Vihar,+Sadar+Bazaar,+Delhi+Cantonment,+New+Delhi,+Delhi+110010">
                   1/202/35, Sadar Bazar Road, Near Gurudwara, Delhi Cantt, New
                   Delhi – 110010
+                  </a>
                 </span>
               </p>
               <div className="flex items-start gap-2.5 tabular-nums">

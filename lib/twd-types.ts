@@ -307,6 +307,7 @@ export interface Venue {
   startingPrice: number; // in ₹ Lakhs
   rating: number;
   featured: boolean;
+  isPublished?: boolean;
   themes: CelebrationTheme[];
   description: string;
   amenities: string[];
@@ -326,6 +327,7 @@ export interface Vendor {
   rating: number;
   experienceYears: number;
   featured: boolean;
+  isPublished?: boolean;
   description: string;
   specialties: string[];
   portfolioHighlights: string[];
@@ -502,6 +504,39 @@ export const PARTNER_APPLICATION_STATUSES = [
 export type PartnerApplicationStatus =
   (typeof PARTNER_APPLICATION_STATUSES)[number];
 
+export interface VenueOnboardingDetails {
+  categories: string[];
+  address: string;
+  googleMapsLink?: string;
+  contactDesignation: string;
+  socialOrWebsiteLink?: string;
+  eventSpaces: string[];
+  roomInventory: string;
+  perPlatePriceRange: string;
+  cateringPolicy: string;
+  decorAndAlcoholPolicies: string[];
+  parkingAndValet: string[];
+  brochurePdfUrl?: string;
+  brochureFileName?: string;
+  tc_accepted: boolean;
+  signed_by: string;
+  signed_at: string;
+}
+
+export interface VendorOnboardingDetails {
+  primaryCategories: string[];
+  subcategories: string[];
+  serviceable_cities: string[];
+  address: string;
+  priceRange: string;
+  package_note?: string;
+  designation: string;
+  portfolioLink?: string;
+  tc_accepted: boolean;
+  signed_by: string;
+  signed_at: string;
+}
+
 export interface PartnerApplication {
   id: string;
   partnerType: PartnerType;
@@ -523,6 +558,10 @@ export interface PartnerApplication {
   logoUrl: string;
   coverImageUrl: string;
   mediaGallery: MediaGalleryItem[];
+  venueOnboardingDetails?: VenueOnboardingDetails;
+  vendorOnboardingDetails?: VendorOnboardingDetails;
+  verification_proof_url?: string;
+  verification_proof_name?: string;
   consentAccepted: boolean;
   digitalSignature: string;
   signedAt: string;

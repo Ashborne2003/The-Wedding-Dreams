@@ -8,6 +8,7 @@ import {
   Clock,
   ExternalLink,
   Eye,
+  EyeOff,
   FileSignature,
   Film,
   Handshake,
@@ -32,6 +33,10 @@ import { LuxuryVideoPlayer } from '@/components/ui/LuxuryVideoPlayer';
 import { ConfirmDialog } from '@/components/admin/ConfirmDialog';
 import { AdminCardGridSkeleton } from '@/components/ui/LuxurySkeletons';
 import { Pagination } from '@/components/ui/Pagination';
+import {
+  findFuzzyDuplicateMatch,
+  isPersonalEmailDomain,
+} from '@/lib/partner-dedupe';
 
 const ADMIN_ITEMS_PER_PAGE = 10;
 
@@ -48,6 +53,10 @@ export function PartnerApplicationsTab({
     approvePartnerApplication,
     rejectPartnerApplication,
     deletePartnerApplication,
+    toggleVenuePublished,
+    toggleVendorPublished,
+    deleteVenue,
+    deleteVendor,
     navigateTo,
   } = useTWDData();
   const isFetchingCloud = cloudStatus.connectionState === 'syncing';
@@ -64,6 +73,17 @@ export function PartnerApplicationsTab({
   const [pendingDelete, setPendingDelete] = useState<PartnerApplication | null>(
     null
   );
+  const [pendingDelistLive, setPendingDelistLive] =
+    useState<PartnerApplication | null>(null);
+  const [pendingDeleteLive, setPendingDeleteLive] =
+    useState<PartnerApplication | null>(null);
+  const [safetyChecks, setSafetyChecks] = useState<[boolean, boolean, boolean]>([
+    false,
+    false,
+    false,
+  ]);
+  const allSafetyChecksPassed =
+    safetyChecks[0] && safetyChecks[1] && safetyChecks[2];
 
   const selectedApp = useMemo(
     () =>
@@ -101,7 +121,7 @@ export function PartnerApplicationsTab({
       if (statusFilter !== 'All' && app.status !== statusFilter) return false;
       if (typeFilter !== 'all' && app.partnerType !== typeFilter) return false;
       if (!q) return true;
-      return `${app.businessName} ${app.ownerName} ${app.category} ${app.location} ${app.email} ${app.phone}`
+      return `${app.id} ${app.publishedListingId ?? ''} ${app.businessName} ${app.ownerName} ${app.category} ${app.location} ${app.email} ${app.phone}`
         .toLowerCase()
         .includes(q);
     });
@@ -115,6 +135,7 @@ export function PartnerApplicationsTab({
   const openInspector = (app: PartnerApplication) => {
     setSelectedId(app.id);
     setAdminNoteDraft(app.adminNote || '');
+    setSafetyChecks([false, false, false]);
   };
 
   const handleApprove = (app: PartnerApplication) => {
@@ -134,6 +155,16 @@ export function PartnerApplicationsTab({
     rejectPartnerApplication(app.id, adminNoteDraft);
     onNotify(`Marked "${app.businessName}" application as Rejected.`);
   };
+
+  const fuzzyDuplicateMatch = useMemo(() => {
+    if (!selectedApp || selectedApp.status === 'Approved') return null;
+    return findFuzzyDuplicateMatch(
+      selectedApp,
+      data.venues,
+      data.vendors,
+      data.partnerApplications
+    );
+  }, [selectedApp, data.venues, data.vendors, data.partnerApplications]);
 
   return (
     <div className="space-y-6">
@@ -226,7 +257,7 @@ export function PartnerApplicationsTab({
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search brand, owner, city..."
+              placeholder="Search by Listing ID, brand, owner, city..."
               className="w-full h-9 pl-8 pr-3 bg-[#FBF7F0] border border-[#C59B27]/35 text-xs text-[#1E1614] focus:outline-none focus:border-[#9E1B24]"
             />
           </div>
@@ -366,27 +397,49 @@ export function PartnerApplicationsTab({
                     {app.status !== 'Approved' && (
                       <button
                         type="button"
-                        onClick={() => handleApprove(app)}
+                        onClick={() => openInspector(app)}
                         className="px-3.5 py-2 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer rounded-lg"
                       >
-                        <CheckCircle2 className="w-3.5 h-3.5 text-[#F3DF99]" />
-                        <span>Approve &amp; Publish</span>
+                        <ShieldCheck className="w-3.5 h-3.5 text-[#F3DF99]" />
+                        <span>Verify &amp; Approve</span>
                       </button>
                     )}
 
                     {app.status === 'Approved' && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          navigateTo(
-                            app.partnerType === 'venue' ? 'venues' : 'vendors'
-                          )
-                        }
-                        className="px-3 py-2 border border-[#C59B27]/50 bg-[#FFFDF9] hover:border-[#9E1B24] text-xs font-medium text-[#1E1614] inline-flex items-center gap-1.5 transition-colors cursor-pointer rounded-lg"
-                      >
-                        <ExternalLink className="w-3.5 h-3.5 text-[#9E1B24]" />
-                        <span>View Live Listing</span>
-                      </button>
+                      <>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            navigateTo(
+                              app.partnerType === 'venue' ? 'venues' : 'vendors'
+                            )
+                          }
+                          className="px-3 py-2 border border-[#C59B27]/50 bg-[#FFFDF9] hover:border-[#9E1B24] text-xs font-medium text-[#1E1614] inline-flex items-center gap-1.5 transition-colors cursor-pointer rounded-lg"
+                        >
+                          <ExternalLink className="w-3.5 h-3.5 text-[#9E1B24]" />
+                          <span>View Live Listing</span>
+                        </button>
+                        {app.publishedListingId && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => setPendingDelistLive(app)}
+                              className="px-3 py-2 border border-[#C59B27]/50 bg-[#FFFDF9] hover:border-[#9E1B24] text-xs font-medium text-[#5C4F47] hover:text-[#9E1B24] inline-flex items-center gap-1.5 transition-colors cursor-pointer rounded-lg"
+                            >
+                              <EyeOff className="w-3.5 h-3.5" />
+                              <span>Unpublish / Toggle</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setPendingDeleteLive(app)}
+                              className="px-3 py-2 border border-[#9E1B24]/35 bg-[#FFFDF9] hover:bg-[#9E1B24] text-xs font-medium text-[#9E1B24] hover:text-[#FFFDF9] inline-flex items-center gap-1.5 transition-colors cursor-pointer rounded-lg"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                              <span>Delete Live</span>
+                            </button>
+                          </>
+                        )}
+                      </>
                     )}
 
                     {app.status === 'Pending Review' && (
@@ -474,6 +527,23 @@ export function PartnerApplicationsTab({
                 </div>
 
                 <div className="p-6 sm:p-8 space-y-8">
+                  {/* Fuzzy Duplicate / Impersonation Alert Banner */}
+                  {fuzzyDuplicateMatch && (
+                    <div
+                      role="alert"
+                      className="bg-[#9E1B24]/10 border-2 border-[#9E1B24] p-4 rounded-xl text-xs text-[#7A1620] space-y-1"
+                    >
+                      <p className="font-semibold leading-relaxed">
+                        ⚠️ POSSIBLE DUPLICATE / IMPERSONATION ALERT: Similar to
+                        existing listing &lsquo;
+                        {fuzzyDuplicateMatch.matchedName}&rsquo; (ID:{' '}
+                        {fuzzyDuplicateMatch.matchedId}, Phone:{' '}
+                        {fuzzyDuplicateMatch.matchedPhone}). Verify ownership
+                        carefully before approving.
+                      </p>
+                    </div>
+                  )}
+
                   {/* Brand Logo & Cover Hero */}
                   <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-stretch">
                     <div className="sm:col-span-8 relative aspect-[16/10] bg-[#F3EBE0] border border-[#C59B27]/35 overflow-hidden">
@@ -521,9 +591,19 @@ export function PartnerApplicationsTab({
                         <Phone className="w-3.5 h-3.5 text-[#C59B27]" />
                         <span>{selectedApp.phone}</span>
                       </p>
-                      <p className="text-[#5C4F47] flex items-center gap-1.5 break-all">
+                      <p className="text-[#5C4F47] flex flex-wrap items-center gap-1.5 break-all">
                         <Mail className="w-3.5 h-3.5 text-[#C59B27] shrink-0" />
                         <span>{selectedApp.email}</span>
+                        {isPersonalEmailDomain(selectedApp.email) ? (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-amber-50 border border-amber-300 text-amber-800 text-[10px] font-medium">
+                            ⚠️ Personal Email Used — Cross-verify via official
+                            website/Google Maps
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-300 text-emerald-800 text-[10px] font-medium">
+                            ✓ Custom Business Domain
+                          </span>
+                        )}
                       </p>
                     </div>
 
@@ -584,9 +664,253 @@ export function PartnerApplicationsTab({
                         ))}
                       </div>
                     )}
-                  </div>
 
-                  {/* Portfolio Photos & Playable Videos */}
+                    {selectedApp.venueOnboardingDetails && (
+                      <div className="mt-4 bg-[#FBF7F0] border border-[#C59B27]/45 p-5 space-y-4 rounded-xl text-xs">
+                        <div className="flex items-center justify-between flex-wrap gap-2 border-b border-[#C59B27]/25 pb-2.5">
+                          <h5 className="font-serif text-lg text-[#1E1614]">
+                            Structured Venue Onboarding Dossier
+                          </h5>
+                          {selectedApp.venueOnboardingDetails.brochurePdfUrl && (
+                            <a
+                              href={
+                                selectedApp.venueOnboardingDetails.brochurePdfUrl
+                              }
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] text-[11px] font-medium rounded-lg"
+                            >
+                              <ExternalLink className="w-3 h-3" />
+                              <span>
+                                Download Brochure (
+                                {selectedApp.venueOnboardingDetails
+                                  .brochureFileName || 'PDF'}
+                                )
+                              </span>
+                            </a>
+                          )}
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                          <div>
+                            <p className="text-[10px] uppercase tracking-[0.12em] text-[#5C4F47]">
+                              Categories
+                            </p>
+                            <p className="font-medium text-[#1E1614] mt-0.5">
+                              {selectedApp.venueOnboardingDetails.categories.join(
+                                ', '
+                              )}
+                            </p>
+                          </div>
+                          <div>
+                            <p className="text-[10px] uppercase tracking-[0.12em] text-[#5C4F47]">
+                              Room Inventory
+                            </p>
+                            <p className="font-medium text-[#1E1614] mt-0.5">
+                              {selectedApp.venueOnboardingDetails.roomInventory}
+                            </p>
+                          </div>
+                          <div>
+                            <p className="text-[10px] uppercase tracking-[0.12em] text-[#5C4F47]">
+                              Per-Plate / Rental Range
+                            </p>
+                            <p className="font-medium text-[#9E1B24] mt-0.5">
+                              {
+                                selectedApp.venueOnboardingDetails
+                                  .perPlatePriceRange
+                              }
+                            </p>
+                          </div>
+                          <div>
+                            <p className="text-[10px] uppercase tracking-[0.12em] text-[#5C4F47]">
+                              Catering Policy
+                            </p>
+                            <p className="font-medium text-[#1E1614] mt-0.5">
+                              {
+                                selectedApp.venueOnboardingDetails
+                                  .cateringPolicy
+                              }
+                            </p>
+                          </div>
+                          <div className="sm:col-span-2">
+                            <p className="text-[10px] uppercase tracking-[0.12em] text-[#5C4F47]">
+                              Complete Address &amp; Map
+                            </p>
+                            <p className="text-[#1E1614] mt-0.5">
+                              {selectedApp.venueOnboardingDetails.address}
+                            </p>
+                            {selectedApp.venueOnboardingDetails
+                              .googleMapsLink && (
+                              <a
+                                href={
+                                  selectedApp.venueOnboardingDetails
+                                    .googleMapsLink
+                                }
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 text-[#9E1B24] hover:underline mt-1"
+                              >
+                                <MapPin className="w-3 h-3" />
+                                <span>Open Google Maps Location</span>
+                              </a>
+                            )}
+                            {selectedApp.venueOnboardingDetails
+                              .socialOrWebsiteLink && (
+                              <a
+                                href={
+                                  selectedApp.venueOnboardingDetails
+                                    .socialOrWebsiteLink
+                                }
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 text-[#9E1B24] hover:underline mt-1 ml-4"
+                              >
+                                <ExternalLink className="w-3 h-3" />
+                                <span>Instagram / Website</span>
+                              </a>
+                            )}
+                          </div>
+                          <div>
+                            <p className="text-[10px] uppercase tracking-[0.12em] text-[#5C4F47]">
+                              Event Spaces
+                            </p>
+                            <p className="text-[#1E1614] mt-0.5">
+                              {selectedApp.venueOnboardingDetails.eventSpaces.join(
+                                ', '
+                              )}
+                            </p>
+                          </div>
+                          <div>
+                            <p className="text-[10px] uppercase tracking-[0.12em] text-[#5C4F47]">
+                              Parking &amp; Valet
+                            </p>
+                            <p className="text-[#1E1614] mt-0.5">
+                              {selectedApp.venueOnboardingDetails.parkingAndValet.join(
+                                ', '
+                              )}
+                            </p>
+                          </div>
+                          <div className="sm:col-span-2">
+                            <p className="text-[10px] uppercase tracking-[0.12em] text-[#5C4F47]">
+                              Decor &amp; Alcohol Policies
+                            </p>
+                            <p className="text-[#1E1614] mt-0.5">
+                              {selectedApp.venueOnboardingDetails.decorAndAlcoholPolicies.join(
+                                ' · '
+                              )}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                    {selectedApp.vendorOnboardingDetails && (
+                      <div className="mt-4 bg-[#FBF7F0] border border-[#C59B27]/45 p-5 space-y-4 rounded-xl text-xs">
+                        <div className="flex items-center justify-between flex-wrap gap-2 border-b border-[#C59B27]/25 pb-2.5">
+                          <h5 className="font-serif text-lg text-[#1E1614]">
+                            Structured Vendor Onboarding Dossier
+                          </h5>
+                          {selectedApp.vendorOnboardingDetails
+                            .portfolioLink && (
+                            <a
+                              href={
+                                selectedApp.vendorOnboardingDetails
+                                  .portfolioLink
+                              }
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] text-[11px] font-medium rounded-lg"
+                            >
+                              <ExternalLink className="w-3 h-3" />
+                              <span>View Portfolio / Instagram</span>
+                            </a>
+                          )}
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                          <div>
+                            <p className="text-[10px] uppercase tracking-[0.12em] text-[#5C4F47]">
+                              Primary Categories
+                            </p>
+                            <p className="font-medium text-[#1E1614] mt-0.5">
+                              {selectedApp.vendorOnboardingDetails.primaryCategories.join(
+                                ', '
+                              )}
+                            </p>
+                          </div>
+                          <div>
+                            <p className="text-[10px] uppercase tracking-[0.12em] text-[#5C4F47]">
+                              Designation
+                            </p>
+                            <p className="font-medium text-[#1E1614] mt-0.5">
+                              {selectedApp.vendorOnboardingDetails.designation}
+                            </p>
+                          </div>
+                          <div>
+                            <p className="text-[10px] uppercase tracking-[0.12em] text-[#5C4F47]">
+                              Package Price Range
+                            </p>
+                            <p className="font-medium text-[#9E1B24] mt-0.5">
+                              {selectedApp.vendorOnboardingDetails.priceRange}
+                              {selectedApp.vendorOnboardingDetails.package_note
+                                ? ` · ${selectedApp.vendorOnboardingDetails.package_note}`
+                                : ''}
+                            </p>
+                          </div>
+                          <div>
+                            <p className="text-[10px] uppercase tracking-[0.12em] text-[#5C4F47]">
+                              Serviceable Cities
+                            </p>
+                            <p className="text-[#1E1614] mt-0.5">
+                              {selectedApp.vendorOnboardingDetails.serviceable_cities.join(
+                                ', '
+                              )}
+                            </p>
+                          </div>
+                          <div className="sm:col-span-2">
+                            <p className="text-[10px] uppercase tracking-[0.12em] text-[#5C4F47]">
+                              Studio Address
+                            </p>
+                            <p className="text-[#1E1614] mt-0.5">
+                              {selectedApp.vendorOnboardingDetails.address}
+                            </p>
+                          </div>
+                          <div className="sm:col-span-2">
+                            <p className="text-[10px] uppercase tracking-[0.12em] text-[#5C4F47]">
+                              Selected Subcategories
+                            </p>
+                            <p className="text-[#1E1614] mt-0.5">
+                              {selectedApp.vendorOnboardingDetails.subcategories.join(
+                                ' · '
+                              )}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                    {selectedApp.verification_proof_url && (
+                      <div className="mt-4 bg-[#FFFDF9] border border-[#C59B27]/55 p-4 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                        <div className="space-y-0.5">
+                          <p className="text-[10px] uppercase tracking-[0.12em] text-[#9E1B24] font-semibold flex items-center gap-1.5">
+                            <ShieldCheck className="w-3.5 h-3.5 text-[#C59B27]" />
+                            <span>Private Business Ownership / Identity Proof</span>
+                          </p>
+                          <p className="text-[#5C4F47]">
+                            {selectedApp.verification_proof_name ||
+                              'Confidential Verification Document'}
+                          </p>
+                        </div>
+                        <a
+                          href={selectedApp.verification_proof_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] text-[11px] font-medium rounded-lg shrink-0"
+                        >
+                          <ExternalLink className="w-3 h-3" />
+                          <span>View / Download Ownership Proof</span>
+                        </a>
+                      </div>
+                    )}
+                  </div>
                   <div className="space-y-3">
                     <h4 className="font-serif text-xl text-[#1E1614] flex items-center gap-2">
                       <span>Portfolio Photos &amp; Videos</span>
@@ -660,7 +984,17 @@ export function PartnerApplicationsTab({
                         <CheckCircle2 className="w-3.5 h-3.5 text-[#9E1B24]" />
                         <span>
                           {selectedApp.consentAccepted
-                            ? 'Consent Accepted'
+                            ? `T&C Signed by ${
+                                selectedApp.venueOnboardingDetails?.signed_by ||
+                                selectedApp.digitalSignature
+                              } on ${new Date(
+                                selectedApp.venueOnboardingDetails?.signed_at ||
+                                  selectedApp.signedAt
+                              ).toLocaleDateString('en-IN', {
+                                day: '2-digit',
+                                month: 'short',
+                                year: 'numeric',
+                              })}`
                             : 'Consent Missing'}
                         </span>
                       </span>
@@ -716,6 +1050,47 @@ export function PartnerApplicationsTab({
                       className="w-full p-3 bg-[#FBF7F0] border border-[#C59B27]/40 text-xs text-[#1E1614] focus:outline-none focus:border-[#9E1B24]"
                     />
                   </div>
+
+                  {/* Mandatory 3-Point Anti-Fraud Safety Lock */}
+                  {selectedApp.status !== 'Approved' && (
+                    <div className="bg-[#FFFDF9] border border-[#9E1B24]/35 p-4 sm:p-5 rounded-xl space-y-3">
+                      <p className="text-[11px] uppercase tracking-[0.12em] text-[#9E1B24] font-semibold flex items-center gap-1.5">
+                        <ShieldCheck className="w-4 h-4 text-[#C59B27]" />
+                        <span>
+                          Mandatory 3-Point Verification Safety Lock
+                        </span>
+                      </p>
+                      <div className="space-y-2 text-xs text-[#1E1614]">
+                        {[
+                          'Official Contact Cross-Checked (Verified via Google Maps / Official Website / Instagram, not just the submitted number)',
+                          'No Duplicate Listing Found (Confirmed this venue/vendor is not already live)',
+                          'Ownership / Proof & Signed T&C Verified',
+                        ].map((label, idx) => (
+                          <label
+                            key={label}
+                            className="flex items-start gap-2.5 cursor-pointer select-none"
+                          >
+                            <input
+                              type="checkbox"
+                              checked={safetyChecks[idx]}
+                              onChange={(e) => {
+                                const checked = e.target.checked;
+                                setSafetyChecks((prev) => {
+                                  const next: [boolean, boolean, boolean] = [
+                                    ...prev,
+                                  ] as [boolean, boolean, boolean];
+                                  next[idx] = checked;
+                                  return next;
+                                });
+                              }}
+                              className="mt-0.5 w-4 h-4 accent-[#9E1B24] shrink-0 cursor-pointer"
+                            />
+                            <span className="leading-relaxed">{label}</span>
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -764,8 +1139,14 @@ export function PartnerApplicationsTab({
                   ) : (
                     <button
                       type="button"
+                      disabled={!allSafetyChecksPassed}
                       onClick={() => handleApprove(selectedApp)}
-                      className="px-6 py-2.5 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] text-xs font-medium inline-flex items-center gap-2 transition-colors cursor-pointer"
+                      title={
+                        allSafetyChecksPassed
+                          ? 'Approve & Publish live'
+                          : 'Complete all 3 verification checkboxes above to enable'
+                      }
+                      className="px-6 py-2.5 bg-[#9E1B24] hover:bg-[#82151D] disabled:opacity-45 disabled:cursor-not-allowed text-[#FFFDF9] text-xs font-medium inline-flex items-center gap-2 transition-colors cursor-pointer"
                     >
                       <CheckCircle2 className="w-4 h-4 text-[#F3DF99]" />
                       <span>Verify &amp; Approve (Publish Live)</span>
@@ -777,6 +1158,51 @@ export function PartnerApplicationsTab({
           </motion.div>
         )}
       </AnimatePresence>
+
+      <ConfirmDialog
+        open={Boolean(pendingDelistLive)}
+        title={`Toggle Public Visibility for "${pendingDelistLive?.businessName || ''}"?`}
+        description="This toggles whether the approved listing is published on the public website (Clause 6 partner delist authority) without deleting its record."
+        confirmLabel="Toggle Visibility"
+        onCancel={() => setPendingDelistLive(null)}
+        onConfirm={() => {
+          if (pendingDelistLive?.publishedListingId) {
+            if (pendingDelistLive.partnerType === 'venue') {
+              toggleVenuePublished(pendingDelistLive.publishedListingId);
+            } else {
+              toggleVendorPublished(pendingDelistLive.publishedListingId);
+            }
+            onNotify(
+              `Updated public visibility for "${pendingDelistLive.businessName}".`
+            );
+            setPendingDelistLive(null);
+          }
+        }}
+      />
+
+      <ConfirmDialog
+        open={Boolean(pendingDeleteLive)}
+        title={`Permanently Delete Live Listing "${pendingDeleteLive?.businessName || ''}"?`}
+        description="This permanently removes the published listing from the live Venues/Vendors table and deletes this application."
+        confirmLabel="Delete Permanently"
+        onCancel={() => setPendingDeleteLive(null)}
+        onConfirm={() => {
+          if (pendingDeleteLive) {
+            if (pendingDeleteLive.publishedListingId) {
+              if (pendingDeleteLive.partnerType === 'venue') {
+                deleteVenue(pendingDeleteLive.publishedListingId);
+              } else {
+                deleteVendor(pendingDeleteLive.publishedListingId);
+              }
+            }
+            deletePartnerApplication(pendingDeleteLive.id);
+            onNotify(
+              `Permanently deleted "${pendingDeleteLive.businessName}" from live listings.`
+            );
+            setPendingDeleteLive(null);
+          }
+        }}
+      />
 
       <ConfirmDialog
         open={Boolean(pendingDelete)}

@@ -162,6 +162,7 @@ export function VenuesView() {
   const filteredVenues = useMemo(() => {
     const q = filters.searchQuery.trim().toLowerCase();
     const matched = data.venues.filter((venue) => {
+      if (venue.isPublished === false) return false;
       if (filters.location && venue.location !== filters.location) return false;
       if (filters.venueCategory && venue.category !== filters.venueCategory)
         return false;

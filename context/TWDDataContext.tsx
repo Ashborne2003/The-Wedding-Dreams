@@ -524,11 +524,13 @@ interface TWDContextValue {
   updateVenue: (id: string, patch: Partial<Omit<Venue, 'id'>>) => void;
   deleteVenue: (id: string) => void;
   toggleVenueFeatured: (id: string) => void;
+  toggleVenuePublished: (id: string) => void;
   // Vendors CMS (Unlimited)
   addVendor: (vendor: Omit<Vendor, 'id'>) => void;
   updateVendor: (id: string, patch: Partial<Omit<Vendor, 'id'>>) => void;
   deleteVendor: (id: string) => void;
   toggleVendorFeatured: (id: string) => void;
+  toggleVendorPublished: (id: string) => void;
   // Real Weddings CMS (Max 10)
   addRealWedding: (story: Omit<RealWedding, 'id'>) => boolean;
   updateRealWedding: (
@@ -1208,6 +1210,24 @@ export function TWDDataProvider({
     [persistData, reportCloudWrite]
   );
 
+  const toggleVenuePublished = useCallback(
+    (id: string) => {
+      const next = persistData((prev) => ({
+        ...prev,
+        venues: prev.venues.map((v) =>
+          v.id === id ? { ...v, isPublished: v.isPublished === false } : v
+        ),
+      }));
+      const updated = next.venues.find((v) => v.id === id);
+      if (updated) {
+        void upsertVenueInSupabase(updated).then((r) =>
+          reportCloudWrite(r, 'Toggle venue published status')
+        );
+      }
+    },
+    [persistData, reportCloudWrite]
+  );
+
   // VENDORS CRUD
   const addVendor = useCallback(
     (vendor: Omit<Vendor, 'id'>) => {
@@ -1291,6 +1311,24 @@ export function TWDDataProvider({
       if (updated) {
         void upsertVendorInSupabase(updated).then((r) =>
           reportCloudWrite(r, 'Toggle featured vendor')
+        );
+      }
+    },
+    [persistData, reportCloudWrite]
+  );
+
+  const toggleVendorPublished = useCallback(
+    (id: string) => {
+      const next = persistData((prev) => ({
+        ...prev,
+        vendors: prev.vendors.map((v) =>
+          v.id === id ? { ...v, isPublished: v.isPublished === false } : v
+        ),
+      }));
+      const updated = next.vendors.find((v) => v.id === id);
+      if (updated) {
+        void upsertVendorInSupabase(updated).then((r) =>
+          reportCloudWrite(r, 'Toggle vendor published status')
         );
       }
     },
@@ -2629,10 +2667,12 @@ function triggerLeadEmailAlert(payload: {
         updateVenue,
         deleteVenue,
         toggleVenueFeatured,
+        toggleVenuePublished,
         addVendor,
         updateVendor,
         deleteVendor,
         toggleVendorFeatured,
+        toggleVendorPublished,
         addRealWedding,
         updateRealWedding,
         deleteRealWedding,

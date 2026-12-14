@@ -59,8 +59,8 @@ export function SignatureExperiencesSection() {
           </div>
 
           <p className="text-sm text-[#5C4F47] max-w-md leading-relaxed">
-            Five pillars of bespoke celebration design—choreographed from sacred
-            morning rituals to candlelit gala receptions.
+            Six pillars of bespoke celebration design—from destination palaces
+            and architectural decor to hospitality and production.
           </p>
         </FadeContent>
 

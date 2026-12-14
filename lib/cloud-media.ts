@@ -387,35 +387,39 @@ const ALLOWED_RESUME_MIME_TYPES = new Set([
  * IndexedDB fallback when offline or unconfigured.
  */
 export async function uploadResumeToCloud(
-  file: File
+  file: File,
+  options?: { maxBytes?: number; folder?: string }
 ): Promise<CloudResumeUploadResult> {
+  const maxBytes = options?.maxBytes ?? MAX_RESUME_UPLOAD_BYTES;
+  const folder = options?.folder ?? 'resumes';
   const lowerName = file.name.trim().toLowerCase();
   const hasAllowedExt = ALLOWED_RESUME_EXTENSIONS.some((ext) =>
     lowerName.endsWith(ext)
   );
   if (!hasAllowedExt) {
     throw new Error(
-      'Please upload your resume as a PDF (.pdf), Word (.doc), or Word (.docx) document.'
+      'Please upload your document as a PDF (.pdf), Word (.doc), or Word (.docx) file.'
     );
   }
   if (file.type && !ALLOWED_RESUME_MIME_TYPES.has(file.type)) {
     throw new Error(
-      'Unsupported file format. Please upload a valid PDF, DOC, or DOCX resume.'
+      'Unsupported file format. Please upload a valid PDF, DOC, or DOCX document.'
     );
   }
   if (file.size <= 0) {
-    throw new Error('Selected resume file appears to be empty.');
+    throw new Error('Selected file appears to be empty.');
   }
-  if (file.size > MAX_RESUME_UPLOAD_BYTES) {
+  if (file.size > maxBytes) {
+    const maxMb = Math.round(maxBytes / (1024 * 1024));
     throw new Error(
-      `Resume exceeds the 5 MB limit (${formatFileSize(
+      `File exceeds the ${maxMb} MB limit (${formatFileSize(
         file.size
-      )} selected). Please compress your file under 5 MB.`
+      )} selected). Please compress your file under ${maxMb} MB.`
     );
   }
 
   const safeName = sanitizeFileName(file.name, 'pdf');
-  const storagePath = `resumes/${Date.now()}-${safeName}`;
+  const storagePath = `${folder}/${Date.now()}-${safeName}`;
   let fallbackReason: string | null = null;
 
   if (isSupabaseConfigured && supabase) {
