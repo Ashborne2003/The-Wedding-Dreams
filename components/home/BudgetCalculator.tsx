@@ -17,6 +17,8 @@ import {
   Users,
 } from 'lucide-react';
 import { useTWDData } from '@/context/TWDDataContext';
+import { TurnstileWidget } from '@/components/ui/TurnstileWidget';
+import { runSubmissionGuard } from '@/lib/submission-guard';
 import { LOCATIONS, LocationName } from '@/lib/twd-types';
 import { CustomSelect } from '@/components/ui/CustomSelect';
 import { MagneticButton } from '@/components/ui/MagneticButton';
@@ -213,6 +215,7 @@ export function BudgetCalculator() {
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
   const [isUnlocked, setIsUnlocked] = useState(false);
   const [unlockedMeta, setUnlockedMeta] = useState<{
@@ -422,6 +425,12 @@ export function BudgetCalculator() {
 
     setIsSubmitting(true);
     try {
+      const guard = await runSubmissionGuard('budget-calculator', turnstileToken);
+      if (!guard.ok) {
+        setFormError(guard.error || 'Submission blocked. Please try again.');
+        setIsSubmitting(false);
+        return;
+      }
       const totalFormatted = formatLakhsOrCrores(estimate.totalLakhs);
       const guestsLabel =
         guestCount >= 1000 ? '1,000+ Guests' : `${guestCount} Guests`;
@@ -941,6 +950,7 @@ export function BudgetCalculator() {
                   noValidate
                   className="space-y-3.5"
                 >
+                  <TurnstileWidget onToken={setTurnstileToken} />
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <input
                       type="text"

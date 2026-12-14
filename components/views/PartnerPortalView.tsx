@@ -37,6 +37,8 @@ import {
   FLORAL_VIDEOS,
 } from '@/components/ui/AmbientFloralVideo';
 import { MagneticButton } from '@/components/ui/MagneticButton';
+import { TurnstileWidget } from '@/components/ui/TurnstileWidget';
+import { runSubmissionGuard } from '@/lib/submission-guard';
 import {
   INITIAL_VENUE_FORM_FIELDS,
   VenueBrochureUploadField,
@@ -138,6 +140,7 @@ export function PartnerPortalView() {
   const [verificationProofUrl, setVerificationProofUrl] = useState('');
   const [verificationProofName, setVerificationProofName] = useState('');
   const [isCheckingDuplicate, setIsCheckingDuplicate] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
   const [submittedApp, setSubmittedApp] = useState<PartnerApplication | null>(
     null
@@ -371,6 +374,12 @@ export function PartnerPortalView() {
       );
 
       setIsCheckingDuplicate(true);
+      const guard = await runSubmissionGuard('partner-onboarding', turnstileToken);
+      if (!guard.ok) {
+        setIsCheckingDuplicate(false);
+        setFormError(guard.error || 'Submission blocked. Please try again.');
+        return;
+      }
       const isDupVenue = await checkDuplicatePartner({
         businessName: venueForm.propertyName.trim(),
         city: resolvedCity,
@@ -546,6 +555,12 @@ export function PartnerPortalView() {
     );
 
     setIsCheckingDuplicate(true);
+    const guard = await runSubmissionGuard('partner-onboarding', turnstileToken);
+    if (!guard.ok) {
+      setIsCheckingDuplicate(false);
+      setFormError(guard.error || 'Submission blocked. Please try again.');
+      return;
+    }
     const isDupVendor = await checkDuplicatePartner({
       businessName: vendorForm.brandName.trim(),
       city: vendorForm.serviceableCities[0] || 'Delhi NCR',
@@ -966,6 +981,7 @@ export function PartnerPortalView() {
             )}
 
             <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <TurnstileWidget onToken={setTurnstileToken} />
               <p className="text-xs text-[#5C4F47]">
                 All partner submissions are logged securely for concierge
                 verification before public listing.

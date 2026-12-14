@@ -112,7 +112,7 @@ export function MediaGalleryManager({
       for (let i = 0; i < files.length; i += 1) {
         const file = files[i];
         setStatusMessage(
-          `Uploading photo ${i + 1} of ${files.length}: "${file.name}"...`
+          `Optimizing image ${i + 1} of ${files.length}: "${file.name}"...`
         );
         const uploaded = await uploadImageToCloud(file, {
           folder: 'images/gallery',

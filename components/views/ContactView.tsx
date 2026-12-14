@@ -13,6 +13,8 @@ import {
 } from 'lucide-react';
 import { WhatsAppIcon } from '@/components/ui/WhatsAppIcon';
 import { useTWDData } from '@/context/TWDDataContext';
+import { TurnstileWidget } from '@/components/ui/TurnstileWidget';
+import { runSubmissionGuard } from '@/lib/submission-guard';
 import {
   CELEBRATION_THEMES,
   GUEST_COUNT_OPTIONS,
@@ -57,6 +59,8 @@ export function ContactView() {
 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submittedLeadId, setSubmittedLeadId] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState('');
 
   const validate = () => {
     const nextErrors: Record<string, string> = {};
@@ -77,9 +81,20 @@ export function ContactView() {
     return Object.keys(nextErrors).length === 0;
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!validate()) return;
+    if (isSubmitting || !validate()) return;
+
+    setIsSubmitting(true);
+    const guard = await runSubmissionGuard('contact-form', turnstileToken);
+    if (!guard.ok) {
+      setIsSubmitting(false);
+      setErrors((prev) => ({
+        ...prev,
+        rateLimit: guard.error || 'Submission blocked. Please try again.',
+      }));
+      return;
+    }
 
     const saved = addLead({
       coupleName: coupleName.trim(),
@@ -97,6 +112,7 @@ export function ContactView() {
         'Requesting a private consultation for upcoming wedding celebrations.',
     });
 
+    setIsSubmitting(false);
     setSubmittedLeadId(saved.id);
     showToast(
       `Thank you, ${coupleName.trim()}. Your wedding inquiry for ${location} is now live in our CRM.`
@@ -496,15 +512,28 @@ export function ContactView() {
                   />
                 </div>
 
+                {errors.rateLimit && (
+                  <div
+                    role="alert"
+                    className="p-3.5 bg-[#FFFDF9] border border-[#9E1B24]/55 text-xs text-[#9E1B24] font-medium rounded-xl"
+                  >
+                    {errors.rateLimit}
+                  </div>
+                )}
+
                 <div className="pt-2 flex flex-wrap items-center justify-between gap-4">
+                  <TurnstileWidget onToken={setTurnstileToken} />
                   <span className="text-xs text-[#5C4F47]">
                     100% confidential private studio inquiry.
                   </span>
                   <MagneticButton
                     type="submit"
-                    className="group inline-flex items-center gap-2.5 px-7 py-3.5 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] text-sm font-medium tracking-wide transition-colors cursor-pointer rounded-xl"
+                    disabled={isSubmitting}
+                    className="group inline-flex items-center gap-2.5 px-7 py-3.5 bg-[#9E1B24] hover:bg-[#82151D] disabled:opacity-60 text-[#FFFDF9] text-sm font-medium tracking-wide transition-colors cursor-pointer rounded-xl"
                   >
-                    <span>Submit Private Inquiry</span>
+                    <span>
+                      {isSubmitting ? 'Submitting...' : 'Submit Private Inquiry'}
+                    </span>
                     <ArrowRight className="w-4 h-4 text-[#F3DF99] transition-transform group-hover:translate-x-1" />
                   </MagneticButton>
                 </div>

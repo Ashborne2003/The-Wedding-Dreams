@@ -33,6 +33,7 @@ import { LuxuryVideoPlayer } from '@/components/ui/LuxuryVideoPlayer';
 import { ConfirmDialog } from '@/components/admin/ConfirmDialog';
 import { AdminCardGridSkeleton } from '@/components/ui/LuxurySkeletons';
 import { Pagination } from '@/components/ui/Pagination';
+import { supabase } from '@/lib/supabaseClient';
 import {
   findFuzzyDuplicateMatch,
   isPersonalEmailDomain,
@@ -131,6 +132,30 @@ export function PartnerApplicationsTab({
     const start = (currentPage - 1) * ADMIN_ITEMS_PER_PAGE;
     return filteredApps.slice(start, start + ADMIN_ITEMS_PER_PAGE);
   }, [filteredApps, currentPage]);
+
+  const handleOpenVerificationProof = async (proofUrl: string) => {
+    try {
+      const sessionRes = supabase ? await supabase.auth.getSession() : null;
+      const accessToken = sessionRes?.data?.session?.access_token;
+      if (accessToken) {
+        const res = await fetch('/api/admin/signed-proof-url', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ urlOrPath: proofUrl, accessToken }),
+        });
+        if (res.ok) {
+          const json = (await res.json()) as { signedUrl?: string };
+          if (json.signedUrl) {
+            window.open(json.signedUrl, '_blank', 'noopener,noreferrer');
+            return;
+          }
+        }
+      }
+    } catch {
+      // Fallback to direct URL if signing unavailable
+    }
+    window.open(proofUrl, '_blank', 'noopener,noreferrer');
+  };
 
   const openInspector = (app: PartnerApplication) => {
     setSelectedId(app.id);
@@ -899,15 +924,18 @@ export function PartnerApplicationsTab({
                               'Confidential Verification Document'}
                           </p>
                         </div>
-                        <a
-                          href={selectedApp.verification_proof_url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] text-[11px] font-medium rounded-lg shrink-0"
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void handleOpenVerificationProof(
+                              selectedApp.verification_proof_url!
+                            )
+                          }
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] text-[11px] font-medium rounded-lg shrink-0 cursor-pointer"
                         >
                           <ExternalLink className="w-3 h-3" />
                           <span>View / Download Ownership Proof</span>
-                        </a>
+                        </button>
                       </div>
                     )}
                   </div>

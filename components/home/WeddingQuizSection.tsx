@@ -23,6 +23,8 @@ import {
   Utensils,
 } from 'lucide-react';
 import { useTWDData } from '@/context/TWDDataContext';
+import { TurnstileWidget } from '@/components/ui/TurnstileWidget';
+import { runSubmissionGuard } from '@/lib/submission-guard';
 import { generateUuid } from '@/lib/supabase-sync';
 import { exportQuizBlueprintPDF } from '@/lib/pdf-proposal';
 import { CelebrationTheme, Vendor, Venue } from '@/lib/twd-types';
@@ -234,6 +236,7 @@ export function WeddingQuizSection() {
   const [clientPhone, setClientPhone] = useState('');
   const [clientEmail, setClientEmail] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState('');
   const [leadError, setLeadError] = useState<string | null>(null);
   const [leadSubmitted, setLeadSubmitted] = useState(false);
   const [unlockedClient, setUnlockedClient] = useState<{
@@ -417,6 +420,12 @@ export function WeddingQuizSection() {
 
     setIsSubmitting(true);
     try {
+      const guard = await runSubmissionGuard('wedding-quiz', turnstileToken);
+      if (!guard.ok) {
+        setLeadError(guard.error || 'Submission blocked. Please try again.');
+        setIsSubmitting(false);
+        return;
+      }
       const quizSummaryNote = `Wedding Quiz Lead (${selectedVibe.personaTitle}) — 1. Vibe: ${selectedVibe.label} | 2. Guests: ${selectedGuests.label} | 3. Events/Days: ${selectedEvents.label} | 4. Top Priority: ${selectedPriority.label} | 5. Budget: ${selectedBudget.label}`;
 
       const result = await addLeadAsync({
@@ -887,6 +896,7 @@ export function WeddingQuizSection() {
                         noValidate
                         className="space-y-3"
                       >
+                        <TurnstileWidget onToken={setTurnstileToken} />
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                           <input
                             type="text"

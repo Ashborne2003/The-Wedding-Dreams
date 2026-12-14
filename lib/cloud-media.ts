@@ -12,6 +12,7 @@ import {
   optimizeUploadedImage,
   OptimizeImageOptions,
 } from '@/lib/image-upload';
+import { compressImageToWebP } from '@/lib/compressImage';
 import {
   formatBytesHuman,
   inspectVideoFile,
@@ -114,7 +115,12 @@ export async function uploadImageToCloud(
   }
 
   const folder = (options?.folder || 'images').replace(/^\/+|\/+$/g, '');
-  const safeName = sanitizeFileName(file.name, 'jpg');
+  const processedFile = await compressImageToWebP(file, {
+    maxWidth: options?.optimizeOptions?.maxWidth ?? 1920,
+    targetBytes: 350 * 1024,
+    preserveTransparency: options?.optimizeOptions?.preserveTransparency,
+  });
+  const safeName = sanitizeFileName(processedFile.name, 'webp');
   const storagePath = `${folder}/${Date.now()}-${safeName}`;
 
   let fallbackReason: string | null = null;
@@ -123,10 +129,10 @@ export async function uploadImageToCloud(
     try {
       const { error: uploadError } = await supabase.storage
         .from(SUPABASE_STORAGE_BUCKET)
-        .upload(storagePath, file, {
+        .upload(storagePath, processedFile, {
           cacheControl: '3600',
           upsert: false,
-          contentType: file.type || 'image/jpeg',
+          contentType: processedFile.type || 'image/webp',
         });
 
       if (uploadError) {
@@ -140,10 +146,10 @@ export async function uploadImageToCloud(
           return {
             url: publicUrlData.publicUrl,
             storage: 'supabase',
-            sizeBytes: file.size,
+            sizeBytes: processedFile.size,
             path: storagePath,
-            statusMessage: `Uploaded "${file.name}" (${formatFileSize(
-              file.size
+            statusMessage: `Optimized & uploaded "${processedFile.name}" (${formatFileSize(
+              processedFile.size
             )}) to Supabase Storage (${SUPABASE_STORAGE_BUCKET}).`,
             usedFallback: false,
           };
@@ -161,7 +167,7 @@ export async function uploadImageToCloud(
   // Graceful Fallback: HTML5 Canvas optimization (or IndexedDB if canvas fails)
   try {
     const { dataUrl, outputBytes } = await optimizeUploadedImage(
-      file,
+      processedFile,
       options?.optimizeOptions
     );
     return {

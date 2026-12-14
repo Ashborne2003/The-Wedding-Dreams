@@ -180,7 +180,7 @@ export function ImagePickerField({
           ) : (
             <Upload className="w-3.5 h-3.5" />
           )}
-          <span>{isProcessing ? 'Uploading...' : 'Upload Photo'}</span>
+          <span>{isProcessing ? 'Optimizing image...' : 'Upload Photo'}</span>
         </button>
 
         {!value && fallbackImage && (
