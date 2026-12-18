@@ -86,11 +86,36 @@
   animation-play-state: paused;
 }
 
+@keyframes twdIvoryShimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.twd-ivory-shimmer {
+  background: linear-gradient(
+    90deg,
+    #f3ebe0 0%,
+    #fbf7f0 35%,
+    rgba(197, 155, 39, 0.16) 50%,
+    #fbf7f0 65%,
+    #f3ebe0 100%
+  );
+  background-size: 200% 100%;
+  animation: twdIvoryShimmer 1.85s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-ken-burns {
     animation: none;
   }
   .twd-marquee-track {
+    animation: none;
+  }
+  .twd-ivory-shimmer {
     animation: none;
   }
   html {

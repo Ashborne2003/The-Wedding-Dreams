@@ -82,7 +82,7 @@ export function ArchitecturalScenography() {
               <div className="w-full text-left block">
                 {/* Visual Frame with Video-First Smart Media Slider */}
                 <div
-                  className={`relative w-full ${item.aspectClass} overflow-hidden bg-[#E9DFD1]`}
+                  className={`relative w-full aspect-[4/5] sm:aspect-video ${item.aspectClass.replace('aspect-[4/3]', '').trim()} overflow-hidden bg-[#E9DFD1]`}
                 >
                   <SmartMediaSlider
                     coverImage={item.imageUrl}

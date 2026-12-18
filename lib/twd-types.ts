@@ -288,6 +288,7 @@ export interface MediaGalleryItem {
   id: string;
   type: 'image' | 'video';
   url: string;
+  mobileUrl?: string;
   posterUrl?: string;
   caption?: string;
   fileName?: string;
@@ -415,6 +416,7 @@ export interface CRMLead {
   message: string;
   status: LeadStatus;
   createdAt: string;
+  assignedTo?: string;
   nextFollowUpDate?: string;
   notes?: LeadNote[];
   budgetBreakdown?: LeadBudgetAllocationItem[];
@@ -446,6 +448,7 @@ export interface HeroSlideItem {
   subtitle: string;
   locationNote: string;
   videoUrl: string;
+  mobileVideoUrl?: string;
   posterUrl: string;
   defaultTheme: string;
   videoSizeBytes?: number;

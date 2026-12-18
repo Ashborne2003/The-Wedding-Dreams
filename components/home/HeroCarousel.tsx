@@ -20,8 +20,9 @@ import {
   VENUE_CATEGORIES,
 } from '@/lib/twd-types';
 import { isIdbMediaUrl } from '@/lib/mediaDB';
-import { optimizeCloudinaryVideoUrl, optimizeLocalHeroPoster } from '@/lib/utils';
+import { optimizeLocalHeroPoster } from '@/lib/utils';
 import { useMediaUrl } from '@/hooks/useMediaUrl';
+import { useResponsiveVideoSrc } from '@/hooks/useResponsiveVideoSrc';
 import { LuxuryImage } from '@/components/ui/LuxuryImage';
 import { MagneticButton } from '@/components/ui/MagneticButton';
 import { CustomSelect } from '@/components/ui/CustomSelect';
@@ -29,6 +30,7 @@ import { FadeContent } from '@/components/FadeContent';
 
 type HeroSlideWithSnakeCase = HeroSlideItem & {
   video_url?: string;
+  mobile_video_url?: string;
   poster_url?: string;
 };
 
@@ -36,6 +38,12 @@ function getHeroSlideVideoUrl(slide: HeroSlideItem | undefined): string {
   if (!slide) return '';
   const extended = slide as HeroSlideWithSnakeCase;
   return (extended.videoUrl || extended.video_url || '').trim();
+}
+
+function getHeroSlideMobileVideoUrl(slide: HeroSlideItem | undefined): string {
+  if (!slide) return '';
+  const extended = slide as HeroSlideWithSnakeCase;
+  return (extended.mobileVideoUrl || extended.mobile_video_url || '').trim();
 }
 
 function getHeroSlidePosterUrl(slide: HeroSlideItem | undefined): string {
@@ -107,31 +115,35 @@ const HERO_SLIDE_COPY: readonly HeroSlideCopyItem[] = [
  * - Advances smoothly on `onEnded` (for videos < 30s) or the moment `currentTime >= 30` via `onTimeUpdate`.
  */
 function ActiveHeroVideoLayer({
-  videoUrl,
+  desktopSrc,
+  mobileSrc,
   posterUrl,
   slideId,
   slideEpoch,
   isMuted,
   onAdvanceNext,
 }: {
-  videoUrl: string;
+  desktopSrc: string;
+  mobileSrc?: string;
   posterUrl: string;
   slideId: string;
   slideEpoch: number;
   isMuted: boolean;
   onAdvanceNext: () => void;
 }) {
-  const { resolvedUrl } = useMediaUrl(videoUrl);
+  const { effectiveSrc: effectiveVideoUrl } = useResponsiveVideoSrc({
+    desktopSrc,
+    mobileSrc,
+    quality: 'best',
+  });
   const { resolvedUrl: resolvedPoster } = useMediaUrl(posterUrl);
   const videoRef = useRef<HTMLVideoElement>(null);
   const hasAdvancedRef = useRef(false);
   const isMutedRef = useRef(isMuted);
 
-  const rawEffectiveVideoUrl = isIdbMediaUrl(videoUrl)
-    ? resolvedUrl
-    : resolvedUrl || videoUrl;
-  const effectiveVideoUrl = optimizeCloudinaryVideoUrl(rawEffectiveVideoUrl);
-  const effectivePosterUrl = optimizeLocalHeroPoster(resolvedPoster || '');
+  const effectivePosterUrl = optimizeLocalHeroPoster(
+    resolvedPoster || posterUrl || '/images/hero-destination-palace.jpg'
+  );
 
   const triggerAdvanceOnce = useCallback(() => {
     if (hasAdvancedRef.current) return;
@@ -216,7 +228,7 @@ function ActiveHeroVideoLayer({
         onEnded={() => {
           triggerAdvanceOnce();
         }}
-        className="w-full h-full object-cover brightness-[1.06]"
+        className="w-full h-full object-cover object-center brightness-[1.06]"
       >
         <track kind="captions" />
       </video>
@@ -292,8 +304,9 @@ export function HeroCarousel() {
   const currentSlide = slides[safeActiveIndex] || slides[0];
   const currentSlideCopy = HERO_SLIDE_COPY[safeActiveIndex] || HERO_SLIDE_COPY[0];
   const currentSlideVideoUrl = getHeroSlideVideoUrl(currentSlide);
+  const currentSlideMobileVideoUrl = getHeroSlideMobileVideoUrl(currentSlide);
   const currentSlidePosterUrl = getHeroSlidePosterUrl(currentSlide);
-  const activeSlideHasVideo = Boolean(currentSlideVideoUrl);
+  const activeSlideHasVideo = Boolean(currentSlideVideoUrl || currentSlideMobileVideoUrl);
 
   const handleAdvanceNext = useCallback(() => {
     setActiveSlide((prev) => (prev + 1) % slideCount);
@@ -355,10 +368,10 @@ export function HeroCarousel() {
     <section
       ref={heroSectionRef}
       aria-label="The Wedding Dreams Hero Showcase"
-      className="relative min-h-screen w-full flex flex-col justify-between bg-[#F3EBE0] overflow-hidden"
+      className="relative md:min-h-screen w-full flex flex-col justify-between bg-[#FBF7F0] md:bg-[#F3EBE0] overflow-hidden"
     >
-      {/* Full-Bleed Multi-Slide Video-First Hero Layer (only active slide video mounts) */}
-      <div className="absolute inset-0 z-0">
+      {/* Full-Bleed Multi-Slide Video-First Hero Layer (balanced 68vh mobile / full-screen desktop) */}
+      <div className="absolute top-0 inset-x-0 h-[68vh] min-h-[480px] sm:h-[75vh] md:inset-0 md:h-full z-0">
         <AnimatePresence mode="wait">
           <motion.div
             key={`${currentSlide.id}-${slideCount === 1 ? slideEpoch : 'active'}`}
@@ -368,13 +381,14 @@ export function HeroCarousel() {
             transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
             className="absolute inset-0"
           >
-            {currentSlideVideoUrl ? (
+            {activeSlideHasVideo ? (
               /* Strict Video-First: Always render <video> directly with native poster attribute (no loop, 30s max cap) */
               <ActiveHeroVideoLayer
-                key={`${currentSlide.id}-${slideEpoch}-${currentSlideVideoUrl}`}
+                key={`${currentSlide.id}-${slideEpoch}-${currentSlideVideoUrl}-${currentSlideMobileVideoUrl}`}
                 slideId={currentSlide.id}
                 slideEpoch={slideEpoch}
-                videoUrl={currentSlideVideoUrl}
+                desktopSrc={currentSlideVideoUrl}
+                mobileSrc={currentSlideMobileVideoUrl || undefined}
                 posterUrl={currentSlidePosterUrl}
                 isMuted={isMuted}
                 onAdvanceNext={handleAdvanceNext}
@@ -401,7 +415,7 @@ export function HeroCarousel() {
       </div>
 
       {/* Main Editorial Center/Left Overlay */}
-      <div className="relative z-10 flex-1 flex flex-col justify-center max-w-[1440px] w-full mx-auto px-5 sm:px-8 lg:px-12 pt-28 sm:pt-32 pb-8 sm:pb-10">
+      <div className="relative z-10 min-h-[68vh] sm:min-h-[75vh] md:min-h-0 flex-1 flex flex-col justify-end md:justify-center max-w-[1440px] w-full mx-auto px-5 sm:px-8 lg:px-12 pt-24 sm:pt-28 md:pt-32 pb-6 sm:pb-8 md:pb-10">
         <div
           ref={heroContentRef}
           className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end"
@@ -522,7 +536,7 @@ export function HeroCarousel() {
       {/* Bottom Floating Sunlit Warm Ivory Shortlist / Explorer Bar */}
       <div
         data-hero-reveal
-        className="relative z-10 w-full max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 pb-8 lg:pb-10"
+        className="relative z-10 w-full max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 pt-4 md:pt-0 pb-8 lg:pb-10"
       >
         <form
           onSubmit={handleExplore}

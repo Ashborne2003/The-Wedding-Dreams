@@ -54,10 +54,55 @@ import {
   INITIAL_STORE_DATA,
 } from '@/lib/twd-seed';
 import { withTimeout } from '@/lib/utils';
+import { logAdminAction } from '@/lib/auditLog';
+
+function compactDiffValue(val: unknown): string {
+  if (val === undefined || val === null || val === '') return '—';
+  if (typeof val === 'boolean') return val ? 'Yes' : 'No';
+  if (typeof val === 'number') return String(val);
+  if (typeof val === 'string') {
+    const trimmed = val.trim();
+    return trimmed.length > 60 ? `${trimmed.slice(0, 57)}...` : trimmed;
+  }
+  if (Array.isArray(val)) return `${val.length} item${val.length === 1 ? '' : 's'}`;
+  return 'Updated';
+}
+
+function buildPatchDiff(
+  prevObj: Record<string, unknown> | undefined,
+  patchObj: Record<string, unknown>
+): {
+  before: Record<string, string>;
+  after: Record<string, string>;
+  summary: string;
+} {
+  const before: Record<string, string> = {};
+  const after: Record<string, string> = {};
+  const parts: string[] = [];
+
+  for (const [key, nextVal] of Object.entries(patchObj)) {
+    const prevVal = prevObj?.[key];
+    if (JSON.stringify(prevVal) === JSON.stringify(nextVal)) continue;
+    const prevLabel = compactDiffValue(prevVal);
+    const nextLabel = compactDiffValue(nextVal);
+    before[key] = prevLabel;
+    after[key] = nextLabel;
+    parts.push(`${key}: ${prevLabel} → ${nextLabel}`);
+  }
+
+  const summary =
+    parts.length > 0
+      ? parts.slice(0, 2).join(' · ') +
+        (parts.length > 2 ? ` (+${parts.length - 2} more)` : '')
+      : `Edited fields: ${Object.keys(patchObj).join(', ')}`;
+
+  return { before, after, summary };
+}
 import {
   CLOUDINARY_UPLOAD_PRESET,
   isCloudinaryConfigured,
   isSupabaseConfigured,
+  supabase,
   SUPABASE_STORAGE_BUCKET,
 } from '@/lib/supabaseClient';
 import {
@@ -605,7 +650,13 @@ interface TWDContextValue {
   updateLeadDetails: (
     id: string,
     patch: Partial<
-      Pick<CRMLead, 'nextFollowUpDate' | 'estimatedValueLakhs' | 'budgetRange'>
+      Pick<
+        CRMLead,
+        | 'assignedTo'
+        | 'nextFollowUpDate'
+        | 'estimatedValueLakhs'
+        | 'budgetRange'
+      >
     >
   ) => void;
   addLeadNote: (leadId: string, text: string) => void;
@@ -1147,6 +1198,7 @@ export function TWDDataProvider({
         venues: [newVenue, ...prev.venues],
       }));
       void insertVenueInSupabase(newVenue).then((r) => {
+        const finalId = r.ok && r.id && r.id !== tempId ? r.id : tempId;
         if (r.ok && r.id && r.id !== tempId) {
           const dbId = r.id;
           persistData((prev) => ({
@@ -1157,6 +1209,16 @@ export function TWDDataProvider({
           }));
         }
         reportCloudWrite(r, 'Add venue');
+        logAdminAction({
+          action: 'CREATE_LISTING',
+          entityType: 'Venue',
+          entityId: finalId,
+          entityName: newVenue.name,
+          before: 'None',
+          after: `${newVenue.location} · ₹${newVenue.startingPrice}L`,
+          summary: `Created Venue: ${newVenue.name} (${newVenue.location})`,
+          details: { location: newVenue.location, category: newVenue.category },
+        });
       });
     },
     [persistData, reportCloudWrite]
@@ -1164,15 +1226,35 @@ export function TWDDataProvider({
 
   const updateVenue = useCallback(
     (id: string, patch: Partial<Omit<Venue, 'id'>>) => {
-      const next = persistData((prev) => ({
-        ...prev,
-        venues: prev.venues.map((v) => (v.id === id ? { ...v, ...patch } : v)),
-      }));
+      let prevVenue: Venue | undefined;
+      const next = persistData((prev) => {
+        prevVenue = prev.venues.find((v) => v.id === id);
+        return {
+          ...prev,
+          venues: prev.venues.map((v) =>
+            v.id === id ? { ...v, ...patch } : v
+          ),
+        };
+      });
       const updated = next.venues.find((v) => v.id === id);
       if (updated) {
         void upsertVenueInSupabase(updated).then((r) =>
           reportCloudWrite(r, 'Update venue')
         );
+        const diff = buildPatchDiff(
+          prevVenue as unknown as Record<string, unknown> | undefined,
+          patch as unknown as Record<string, unknown>
+        );
+        logAdminAction({
+          action: 'UPDATE_LISTING',
+          entityType: 'Venue',
+          entityId: updated.id,
+          entityName: updated.name,
+          before: diff.before,
+          after: diff.after,
+          summary: diff.summary,
+          details: { updatedFields: Object.keys(patch) },
+        });
       }
     },
     [persistData, reportCloudWrite]
@@ -1180,14 +1262,30 @@ export function TWDDataProvider({
 
   const deleteVenue = useCallback(
     (id: string) => {
-      persistData((prev) => ({
-        ...prev,
-        venues: prev.venues.filter((v) => v.id !== id),
-        shortlistedVenueIds: prev.shortlistedVenueIds.filter((s) => s !== id),
-      }));
+      let deletedVenue: Venue | undefined;
+      persistData((prev) => {
+        deletedVenue = prev.venues.find((v) => v.id === id);
+        return {
+          ...prev,
+          venues: prev.venues.filter((v) => v.id !== id),
+          shortlistedVenueIds: prev.shortlistedVenueIds.filter((s) => s !== id),
+        };
+      });
       void deleteVenueInSupabase(id).then((r) =>
         reportCloudWrite(r, 'Delete venue')
       );
+      const deletedName = deletedVenue?.name || id;
+      logAdminAction({
+        action: 'DELETE_LISTING',
+        entityType: 'Venue',
+        entityId: id,
+        entityName: deletedName,
+        before: deletedVenue
+          ? `${deletedVenue.name} (${deletedVenue.location})`
+          : id,
+        after: 'Deleted',
+        summary: `Deleted Venue: ${deletedName}`,
+      });
     },
     [persistData, reportCloudWrite]
   );
@@ -1212,17 +1310,35 @@ export function TWDDataProvider({
 
   const toggleVenuePublished = useCallback(
     (id: string) => {
-      const next = persistData((prev) => ({
-        ...prev,
-        venues: prev.venues.map((v) =>
-          v.id === id ? { ...v, isPublished: v.isPublished === false } : v
-        ),
-      }));
+      let prevPublished = true;
+      const next = persistData((prev) => {
+        const match = prev.venues.find((v) => v.id === id);
+        if (match) prevPublished = match.isPublished !== false;
+        return {
+          ...prev,
+          venues: prev.venues.map((v) =>
+            v.id === id ? { ...v, isPublished: v.isPublished === false } : v
+          ),
+        };
+      });
       const updated = next.venues.find((v) => v.id === id);
       if (updated) {
+        const nextPublished = updated.isPublished !== false;
+        const fromLabel = prevPublished ? 'Published' : 'Unpublished';
+        const toLabel = nextPublished ? 'Published' : 'Unpublished';
         void upsertVenueInSupabase(updated).then((r) =>
           reportCloudWrite(r, 'Toggle venue published status')
         );
+        logAdminAction({
+          action: nextPublished ? 'UPDATE_LISTING' : 'UNPUBLISH_LISTING',
+          entityType: 'Venue',
+          entityId: updated.id,
+          entityName: updated.name,
+          before: fromLabel,
+          after: toLabel,
+          summary: `Visibility: ${fromLabel} → ${toLabel}`,
+          details: { isPublished: nextPublished },
+        });
       }
     },
     [persistData, reportCloudWrite]
@@ -1241,6 +1357,7 @@ export function TWDDataProvider({
         vendors: [newVendor, ...prev.vendors],
       }));
       void insertVendorInSupabase(newVendor).then((r) => {
+        const finalId = r.ok && r.id && r.id !== tempId ? r.id : tempId;
         if (r.ok && r.id && r.id !== tempId) {
           const dbId = r.id;
           persistData((prev) => ({
@@ -1251,6 +1368,19 @@ export function TWDDataProvider({
           }));
         }
         reportCloudWrite(r, 'Add vendor');
+        logAdminAction({
+          action: 'CREATE_LISTING',
+          entityType: 'Vendor',
+          entityId: finalId,
+          entityName: newVendor.name,
+          before: 'None',
+          after: `${newVendor.category} · ${newVendor.location}`,
+          summary: `Created Vendor: ${newVendor.name} (${newVendor.category})`,
+          details: {
+            location: newVendor.location,
+            category: newVendor.category,
+          },
+        });
       });
     },
     [persistData, reportCloudWrite]
@@ -1258,17 +1388,35 @@ export function TWDDataProvider({
 
   const updateVendor = useCallback(
     (id: string, patch: Partial<Omit<Vendor, 'id'>>) => {
-      const next = persistData((prev) => ({
-        ...prev,
-        vendors: prev.vendors.map((v) =>
-          v.id === id ? { ...v, ...patch } : v
-        ),
-      }));
+      let prevVendor: Vendor | undefined;
+      const next = persistData((prev) => {
+        prevVendor = prev.vendors.find((v) => v.id === id);
+        return {
+          ...prev,
+          vendors: prev.vendors.map((v) =>
+            v.id === id ? { ...v, ...patch } : v
+          ),
+        };
+      });
       const updated = next.vendors.find((v) => v.id === id);
       if (updated) {
         void upsertVendorInSupabase(updated).then((r) =>
           reportCloudWrite(r, 'Update vendor')
         );
+        const diff = buildPatchDiff(
+          prevVendor as unknown as Record<string, unknown> | undefined,
+          patch as unknown as Record<string, unknown>
+        );
+        logAdminAction({
+          action: 'UPDATE_LISTING',
+          entityType: 'Vendor',
+          entityId: updated.id,
+          entityName: updated.name,
+          before: diff.before,
+          after: diff.after,
+          summary: diff.summary,
+          details: { updatedFields: Object.keys(patch) },
+        });
       }
     },
     [persistData, reportCloudWrite]
@@ -1276,11 +1424,15 @@ export function TWDDataProvider({
 
   const deleteVendor = useCallback(
     (id: string) => {
-      persistData((prev) => ({
-        ...prev,
-        vendors: prev.vendors.filter((v) => v.id !== id),
-        shortlistedVendorIds: prev.shortlistedVendorIds.filter((s) => s !== id),
-      }));
+      let deletedVendor: Vendor | undefined;
+      persistData((prev) => {
+        deletedVendor = prev.vendors.find((v) => v.id === id);
+        return {
+          ...prev,
+          vendors: prev.vendors.filter((v) => v.id !== id),
+          shortlistedVendorIds: prev.shortlistedVendorIds.filter((s) => s !== id),
+        };
+      });
       void deleteVendorInSupabase(id)
         .then((r) => reportCloudWrite(r, 'Delete vendor'))
         .catch((err) =>
@@ -1295,6 +1447,18 @@ export function TWDDataProvider({
             'Delete vendor'
           )
         );
+      const deletedName = deletedVendor?.name || id;
+      logAdminAction({
+        action: 'DELETE_LISTING',
+        entityType: 'Vendor',
+        entityId: id,
+        entityName: deletedName,
+        before: deletedVendor
+          ? `${deletedVendor.name} (${deletedVendor.category})`
+          : id,
+        after: 'Deleted',
+        summary: `Deleted Vendor: ${deletedName}`,
+      });
     },
     [persistData, reportCloudWrite]
   );
@@ -1319,17 +1483,35 @@ export function TWDDataProvider({
 
   const toggleVendorPublished = useCallback(
     (id: string) => {
-      const next = persistData((prev) => ({
-        ...prev,
-        vendors: prev.vendors.map((v) =>
-          v.id === id ? { ...v, isPublished: v.isPublished === false } : v
-        ),
-      }));
+      let prevPublished = true;
+      const next = persistData((prev) => {
+        const match = prev.vendors.find((v) => v.id === id);
+        if (match) prevPublished = match.isPublished !== false;
+        return {
+          ...prev,
+          vendors: prev.vendors.map((v) =>
+            v.id === id ? { ...v, isPublished: v.isPublished === false } : v
+          ),
+        };
+      });
       const updated = next.vendors.find((v) => v.id === id);
       if (updated) {
+        const nextPublished = updated.isPublished !== false;
+        const fromLabel = prevPublished ? 'Published' : 'Unpublished';
+        const toLabel = nextPublished ? 'Published' : 'Unpublished';
         void upsertVendorInSupabase(updated).then((r) =>
           reportCloudWrite(r, 'Toggle vendor published status')
         );
+        logAdminAction({
+          action: nextPublished ? 'UPDATE_LISTING' : 'UNPUBLISH_LISTING',
+          entityType: 'Vendor',
+          entityId: updated.id,
+          entityName: updated.name,
+          before: fromLabel,
+          after: toLabel,
+          summary: `Visibility: ${fromLabel} → ${toLabel}`,
+          details: { isPublished: nextPublished },
+        });
       }
     },
     [persistData, reportCloudWrite]
@@ -1882,6 +2064,38 @@ function triggerLeadEmailAlert(payload: {
   }
 }
 
+function triggerGoogleSheetLeadCreateSync(lead: CRMLead): void {
+  if (typeof window === 'undefined') return;
+  try {
+    void fetch('/api/sync-lead', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ leadId: lead.id, lead }),
+    }).catch(() => {});
+  } catch {
+    // Non-blocking: never delay or fail lead creation
+  }
+}
+
+function triggerGoogleSheetAdminUpdateSync(lead: CRMLead): void {
+  if (typeof window === 'undefined') return;
+  try {
+    void (async () => {
+      const sessionRes = supabase
+        ? await supabase.auth.getSession().catch(() => null)
+        : null;
+      const accessToken = sessionRes?.data?.session?.access_token ?? '';
+      await fetch('/api/admin/sync-sheets', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ accessToken, mode: 'single', lead }),
+      }).catch(() => {});
+    })();
+  } catch {
+    // Non-blocking: never fail admin lead update
+  }
+}
+
   // PARTNER APPLICATIONS ONBOARDING & ONE-CLICK PUBLISH
   const addPartnerApplication = useCallback(
     (input: NewPartnerApplicationInput): PartnerApplication => {
@@ -2066,6 +2280,20 @@ function triggerLeadEmailAlert(payload: {
         reportCloudWrite(r, 'Approve partner application')
       );
 
+      logAdminAction({
+        action: 'APPROVE_PARTNER',
+        entityType: 'Partner',
+        entityId: id,
+        entityName: target.businessName,
+        before: target.status,
+        after: 'Approved',
+        summary: `Partner: ${target.status} → Approved (Published ${target.partnerType})`,
+        details: {
+          partnerType: target.partnerType,
+          publishedListingId: listingId,
+        },
+      });
+
       return {
         ok: true,
         listingId,
@@ -2078,24 +2306,42 @@ function triggerLeadEmailAlert(payload: {
 
   const rejectPartnerApplication = useCallback(
     (id: string, adminNote?: string) => {
-      const next = persistData((prev) => ({
-        ...prev,
-        partnerApplications: prev.partnerApplications.map((app) =>
-          app.id === id
-            ? {
-                ...app,
-                status: 'Rejected',
-                reviewedAt: new Date().toISOString(),
-                adminNote: adminNote?.trim() || app.adminNote,
-              }
-            : app
-        ),
-      }));
+      let prevStatus = 'Pending Review';
+      const next = persistData((prev) => {
+        const match = prev.partnerApplications.find((a) => a.id === id);
+        if (match?.status) prevStatus = match.status;
+        return {
+          ...prev,
+          partnerApplications: prev.partnerApplications.map((app) =>
+            app.id === id
+              ? {
+                  ...app,
+                  status: 'Rejected',
+                  reviewedAt: new Date().toISOString(),
+                  adminNote: adminNote?.trim() || app.adminNote,
+                }
+              : app
+          ),
+        };
+      });
       const updated = next.partnerApplications.find((a) => a.id === id);
       if (updated) {
         void updatePartnerApplicationInSupabase(updated).then((r) =>
           reportCloudWrite(r, 'Reject partner application')
         );
+        logAdminAction({
+          action: 'REJECT_PARTNER',
+          entityType: 'Partner',
+          entityId: id,
+          entityName: updated.businessName,
+          before: prevStatus,
+          after: 'Rejected',
+          summary: `Partner: ${prevStatus} → Rejected`,
+          details: {
+            partnerType: updated.partnerType,
+            adminNote: adminNote?.trim() || '',
+          },
+        });
       }
     },
     [persistData, reportCloudWrite]
@@ -2304,6 +2550,8 @@ function triggerLeadEmailAlert(payload: {
           }));
         }
         if (r.ok) {
+          const syncedLead: CRMLead =
+            r.id && r.id !== tempId ? { ...created, id: r.id } : created;
           triggerLeadEmailAlert({
             name: created.coupleName,
             phone: created.phone,
@@ -2314,6 +2562,7 @@ function triggerLeadEmailAlert(payload: {
             eventDate: created.eventDate,
             summary: `${created.interestedIn}\n${created.message}`,
           });
+          triggerGoogleSheetLeadCreateSync(syncedLead);
         }
         reportCloudWrite(r, 'Save inquiry');
       });
@@ -2358,6 +2607,7 @@ function triggerLeadEmailAlert(payload: {
         eventDate: savedLead.eventDate,
         summary: `${savedLead.interestedIn}\n${savedLead.message}`,
       });
+      triggerGoogleSheetLeadCreateSync(savedLead);
       reportCloudWrite(result, 'Save inquiry');
       return { ok: true, lead: savedLead };
     },
@@ -2366,15 +2616,31 @@ function triggerLeadEmailAlert(payload: {
 
   const updateLeadStatus = useCallback(
     (id: string, status: LeadStatus) => {
-      const next = persistData((prev) => ({
-        ...prev,
-        leads: prev.leads.map((l) => (l.id === id ? { ...l, status } : l)),
-      }));
+      let prevStatus = 'New Lead';
+      const next = persistData((prev) => {
+        const match = prev.leads.find((l) => l.id === id);
+        if (match?.status) prevStatus = match.status;
+        return {
+          ...prev,
+          leads: prev.leads.map((l) => (l.id === id ? { ...l, status } : l)),
+        };
+      });
       const updated = next.leads.find((l) => l.id === id);
       if (updated) {
         void updateLeadInSupabase(updated).then((r) =>
           reportCloudWrite(r, 'Update lead status')
         );
+        triggerGoogleSheetAdminUpdateSync(updated);
+        logAdminAction({
+          action: 'UPDATE_LEAD_STATUS',
+          entityType: 'Lead',
+          entityId: id,
+          entityName: updated.coupleName,
+          before: prevStatus,
+          after: status,
+          summary: `Status: ${prevStatus} → ${status}`,
+          details: { status },
+        });
       }
     },
     [persistData, reportCloudWrite]
@@ -2384,18 +2650,43 @@ function triggerLeadEmailAlert(payload: {
     (
       id: string,
       patch: Partial<
-        Pick<CRMLead, 'nextFollowUpDate' | 'estimatedValueLakhs' | 'budgetRange'>
+        Pick<
+          CRMLead,
+          | 'assignedTo'
+          | 'nextFollowUpDate'
+          | 'estimatedValueLakhs'
+          | 'budgetRange'
+        >
       >
     ) => {
-      const next = persistData((prev) => ({
-        ...prev,
-        leads: prev.leads.map((l) => (l.id === id ? { ...l, ...patch } : l)),
-      }));
+      let prevLead: CRMLead | undefined;
+      const next = persistData((prev) => {
+        prevLead = prev.leads.find((l) => l.id === id);
+        return {
+          ...prev,
+          leads: prev.leads.map((l) => (l.id === id ? { ...l, ...patch } : l)),
+        };
+      });
       const updated = next.leads.find((l) => l.id === id);
       if (updated) {
         void updateLeadInSupabase(updated).then((r) =>
           reportCloudWrite(r, 'Update lead details')
         );
+        triggerGoogleSheetAdminUpdateSync(updated);
+        const diff = buildPatchDiff(
+          prevLead as unknown as Record<string, unknown> | undefined,
+          patch as unknown as Record<string, unknown>
+        );
+        logAdminAction({
+          action: 'UPDATE_LEAD_NOTE',
+          entityType: 'Lead',
+          entityId: id,
+          entityName: updated.coupleName,
+          before: diff.before,
+          after: diff.after,
+          summary: diff.summary,
+          details: { patchedFields: Object.keys(patch) },
+        });
       }
     },
     [persistData, reportCloudWrite]
@@ -2405,29 +2696,47 @@ function triggerLeadEmailAlert(payload: {
     (leadId: string, text: string) => {
       const trimmed = text.trim();
       if (!trimmed) return;
-      const next = persistData((prev) => ({
-        ...prev,
-        leads: prev.leads.map((l) =>
-          l.id === leadId
-            ? {
-                ...l,
-                notes: [
-                  {
-                    id: `note-${Date.now()}`,
-                    text: trimmed,
-                    createdAt: new Date().toISOString(),
-                  },
-                  ...(l.notes || []),
-                ],
-              }
-            : l
-        ),
-      }));
+      let prevLatestNote = '';
+      const next = persistData((prev) => {
+        const match = prev.leads.find((l) => l.id === leadId);
+        prevLatestNote = match?.notes?.[0]?.text ?? '';
+        return {
+          ...prev,
+          leads: prev.leads.map((l) =>
+            l.id === leadId
+              ? {
+                  ...l,
+                  notes: [
+                    {
+                      id: `note-${Date.now()}`,
+                      text: trimmed,
+                      createdAt: new Date().toISOString(),
+                    },
+                    ...(l.notes || []),
+                  ],
+                }
+              : l
+          ),
+        };
+      });
       const updated = next.leads.find((l) => l.id === leadId);
       if (updated) {
         void updateLeadInSupabase(updated).then((r) =>
           reportCloudWrite(r, 'Add lead note')
         );
+        triggerGoogleSheetAdminUpdateSync(updated);
+        const snippet =
+          trimmed.length > 75 ? `${trimmed.slice(0, 72)}...` : trimmed;
+        logAdminAction({
+          action: 'UPDATE_LEAD_NOTE',
+          entityType: 'Lead',
+          entityId: leadId,
+          entityName: updated.coupleName,
+          before: prevLatestNote || 'None',
+          after: snippet,
+          summary: `Note added: "${snippet}"`,
+          details: { note: trimmed },
+        });
       }
     },
     [persistData, reportCloudWrite]
@@ -2435,22 +2744,43 @@ function triggerLeadEmailAlert(payload: {
 
   const deleteLeadNote = useCallback(
     (leadId: string, noteId: string) => {
-      const next = persistData((prev) => ({
-        ...prev,
-        leads: prev.leads.map((l) =>
-          l.id === leadId
-            ? {
-                ...l,
-                notes: (l.notes || []).filter((n) => n.id !== noteId),
-              }
-            : l
-        ),
-      }));
+      let deletedNoteText = '';
+      const next = persistData((prev) => {
+        const match = prev.leads.find((l) => l.id === leadId);
+        deletedNoteText =
+          match?.notes?.find((n) => n.id === noteId)?.text ?? '';
+        return {
+          ...prev,
+          leads: prev.leads.map((l) =>
+            l.id === leadId
+              ? {
+                  ...l,
+                  notes: (l.notes || []).filter((n) => n.id !== noteId),
+                }
+              : l
+          ),
+        };
+      });
       const updated = next.leads.find((l) => l.id === leadId);
       if (updated) {
         void updateLeadInSupabase(updated).then((r) =>
           reportCloudWrite(r, 'Delete lead note')
         );
+        triggerGoogleSheetAdminUpdateSync(updated);
+        const snippet =
+          deletedNoteText.length > 65
+            ? `${deletedNoteText.slice(0, 62)}...`
+            : deletedNoteText || 'Note';
+        logAdminAction({
+          action: 'UPDATE_LEAD_NOTE',
+          entityType: 'Lead',
+          entityId: leadId,
+          entityName: updated.coupleName,
+          before: snippet,
+          after: 'Removed',
+          summary: `Removed note: "${snippet}"`,
+          details: { deletedNoteId: noteId },
+        });
       }
     },
     [persistData, reportCloudWrite]

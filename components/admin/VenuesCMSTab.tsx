@@ -41,6 +41,7 @@ import {
 
 interface VenuesCMSTabProps {
   onNotify: (msg: string) => void;
+  canDelete?: boolean;
 }
 
 interface VenueFormState {
@@ -78,7 +79,10 @@ const EMPTY_VENUE_FORM: VenueFormState = {
   mediaGallery: [],
 };
 
-export function VenuesCMSTab({ onNotify }: VenuesCMSTabProps) {
+export function VenuesCMSTab({
+  onNotify,
+  canDelete = true,
+}: VenuesCMSTabProps) {
   const {
     data,
     cloudStatus,
@@ -471,14 +475,16 @@ export function VenuesCMSTab({ onNotify }: VenuesCMSTabProps) {
                       )}
                     </button>
 
-                    <button
-                      type="button"
-                      onClick={() => setPendingDelete(venue)}
-                      aria-label={`Delete ${venue.name}`}
-                      className="inline-flex items-center justify-center p-1.5 border border-[#9E1B24]/35 text-[#9E1B24] hover:bg-[#9E1B24] hover:text-[#FFFDF9] cursor-pointer"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
+                    {canDelete && (
+                      <button
+                        type="button"
+                        onClick={() => setPendingDelete(venue)}
+                        aria-label={`Delete ${venue.name}`}
+                        className="inline-flex items-center justify-center p-1.5 border border-[#9E1B24]/35 text-[#9E1B24] hover:bg-[#9E1B24] hover:text-[#FFFDF9] cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
                   </div>
                 </td>
               </tr>

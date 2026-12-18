@@ -3,13 +3,16 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
+  AlertTriangle,
   Calendar,
   ChevronLeft,
   ChevronRight,
   ClipboardList,
   Download,
+  FileSpreadsheet,
   IndianRupee,
   Kanban,
+  Loader2,
   Mail,
   MapPin,
   MessageCircle,
@@ -19,10 +22,12 @@ import {
   Sparkles,
   Table2,
   Trash2,
+  UserCheck,
   Users,
   X,
 } from 'lucide-react';
 import { useTWDData } from '@/context/TWDDataContext';
+import { supabase } from '@/lib/supabaseClient';
 import {
   CRMLead,
   LEAD_SOURCES,
@@ -34,6 +39,8 @@ import {
   estimateLeadLakhs,
   exportLeadsToCSV,
   formatLakhsOrCrores,
+  getLeadFollowUpUrgency,
+  getTodayISTDateString,
 } from '@/lib/crm-utils';
 import {
   WHATSAPP_CRM_TEMPLATES,
@@ -44,6 +51,7 @@ import { ConfirmDialog } from '@/components/admin/ConfirmDialog';
 import { Pagination } from '@/components/ui/Pagination';
 
 const ADMIN_ITEMS_PER_PAGE = 10;
+const DEFAULT_ASSIGNEES = ['Unassigned', 'Varun', 'Sales Team', 'Operations'];
 import {
   AdminKanbanSkeleton,
   AdminTableSkeleton,
@@ -53,6 +61,11 @@ interface CRMPipelineTabProps {
   selectedLeadId: string | null;
   onSelectLead: (id: string | null) => void;
   onNotify: (msg: string) => void;
+  canExportCsv?: boolean;
+  canDelete?: boolean;
+  onlyAssignedLeads?: boolean;
+  currentAdminName?: string;
+  teamMemberNames?: string[];
 }
 
 const STAGE_STYLES: Record<LeadStatus, string> = {
@@ -91,6 +104,11 @@ export function CRMPipelineTab({
   selectedLeadId,
   onSelectLead,
   onNotify,
+  canExportCsv = true,
+  canDelete = true,
+  onlyAssignedLeads = false,
+  currentAdminName = '',
+  teamMemberNames = [],
 }: CRMPipelineTabProps) {
   const {
     data,
@@ -107,6 +125,9 @@ export function CRMPipelineTab({
   const [searchQuery, setSearchQuery] = useState('');
   const [stageFilter, setStageFilter] = useState<string>('');
   const [sourceFilter, setSourceFilter] = useState<string>('');
+  const [assigneeFilter, setAssigneeFilter] = useState<string>('');
+  const [overdueOnly, setOverdueOnly] = useState<boolean>(false);
+  const [customAssigneeDraft, setCustomAssigneeDraft] = useState<string>('');
   const [newNoteText, setNewNoteText] = useState('');
   const [pendingDeleteLead, setPendingDeleteLead] = useState<CRMLead | null>(
     null
@@ -119,25 +140,70 @@ export function CRMPipelineTab({
   const [waMessageDraft, setWaMessageDraft] = useState<string>('');
   const [logNoteOnSend, setLogNoteOnSend] = useState<boolean>(true);
   const [currentPage, setCurrentPage] = useState(1);
+  const [isSyncingSheets, setIsSyncingSheets] = useState(false);
+
+  const todayIST = useMemo(() => getTodayISTDateString(), []);
+
+  const visibleBaseLeads = useMemo(() => {
+    if (!onlyAssignedLeads) return data.leads;
+    const myName = currentAdminName.trim().toLowerCase();
+    return data.leads.filter((lead) => {
+      const owner = (lead.assignedTo?.trim() || 'Unassigned').toLowerCase();
+      if (owner === 'unassigned') return true;
+      if (myName && owner === myName) return true;
+      return false;
+    });
+  }, [currentAdminName, data.leads, onlyAssignedLeads]);
+
+  const assigneeOptions = useMemo(() => {
+    const seen = new Set<string>(DEFAULT_ASSIGNEES);
+    for (const member of teamMemberNames) {
+      const cleaned = member.trim();
+      if (cleaned) seen.add(cleaned);
+    }
+    for (const lead of visibleBaseLeads) {
+      const owner = lead.assignedTo?.trim();
+      if (owner) seen.add(owner);
+    }
+    return Array.from(seen);
+  }, [teamMemberNames, visibleBaseLeads]);
+
+  const overdueCount = useMemo(
+    () =>
+      visibleBaseLeads.filter(
+        (l) => getLeadFollowUpUrgency(l, todayIST) === 'overdue'
+      ).length,
+    [visibleBaseLeads, todayIST]
+  );
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchQuery, stageFilter, sourceFilter]);
+  }, [searchQuery, stageFilter, sourceFilter, assigneeFilter, overdueOnly]);
 
   const filteredLeads = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return data.leads.filter((lead) => {
+    return visibleBaseLeads.filter((lead) => {
       if (stageFilter && lead.status !== stageFilter) return false;
       if (sourceFilter && lead.source !== sourceFilter) return false;
+      const owner = lead.assignedTo?.trim() || 'Unassigned';
+      if (assigneeFilter && owner !== assigneeFilter) return false;
+      if (overdueOnly && getLeadFollowUpUrgency(lead, todayIST) !== 'overdue') {
+        return false;
+      }
       if (q) {
+        const notesText = (lead.notes || []).map((n) => n.text).join(' ');
         const hay = [
+          String(lead.id || ''),
           lead.coupleName,
           lead.email,
           lead.phone,
+          lead.source,
+          owner,
           lead.location,
           lead.interestedIn,
           lead.theme,
           lead.message,
+          notesText,
         ]
           .join(' ')
           .toLowerCase();
@@ -145,7 +211,15 @@ export function CRMPipelineTab({
       }
       return true;
     });
-  }, [data.leads, searchQuery, stageFilter, sourceFilter]);
+  }, [
+    visibleBaseLeads,
+    searchQuery,
+    stageFilter,
+    sourceFilter,
+    assigneeFilter,
+    overdueOnly,
+    todayIST,
+  ]);
 
   const paginatedLeads = useMemo(() => {
     const start = (currentPage - 1) * ADMIN_ITEMS_PER_PAGE;
@@ -168,6 +242,56 @@ export function CRMPipelineTab({
   const handleExportCSV = () => {
     exportLeadsToCSV(filteredLeads);
     onNotify(`Exported ${filteredLeads.length} CRM leads to CSV.`);
+  };
+
+  const handleSyncToGoogleSheet = async () => {
+    if (isSyncingSheets || data.leads.length === 0) return;
+    setIsSyncingSheets(true);
+    try {
+      const sessionRes = supabase
+        ? await supabase.auth.getSession().catch(() => null)
+        : null;
+      const accessToken = sessionRes?.data?.session?.access_token ?? '';
+
+      const res = await fetch('/api/admin/sync-sheets', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          accessToken,
+          mode: 'bulk',
+          leads: data.leads,
+        }),
+      });
+
+      const payload = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        skipped?: boolean;
+        syncedCount?: number;
+        error?: string;
+      };
+
+      if (!res.ok || !payload.ok) {
+        onNotify(
+          payload.error || 'Unable to sync leads to Google Sheets right now.'
+        );
+        return;
+      }
+
+      if (payload.skipped) {
+        onNotify(
+          'Google Sheets webhook URL is not configured in environment settings.'
+        );
+        return;
+      }
+
+      onNotify(
+        `Synced ${payload.syncedCount ?? data.leads.length} leads to Google Sheets!`
+      );
+    } catch {
+      onNotify('Unable to sync leads to Google Sheets right now.');
+    } finally {
+      setIsSyncingSheets(false);
+    }
   };
 
   const handleStageChange = (lead: CRMLead, nextStatus: LeadStatus) => {
@@ -218,7 +342,9 @@ export function CRMPipelineTab({
   const normalizedWaTarget = normalizeWhatsAppPhone(waPhoneDraft);
   const isWaTargetValid = normalizedWaTarget.length >= 10;
 
-  const hasFilters = Boolean(searchQuery || stageFilter || sourceFilter);
+  const hasFilters = Boolean(
+    searchQuery || stageFilter || sourceFilter || assigneeFilter || overdueOnly
+  );
 
   return (
     <div className="space-y-6">
@@ -232,8 +358,8 @@ export function CRMPipelineTab({
             CRM Lead Pipeline
           </h2>
           <p className="text-xs text-[#5C4F47] mt-1 tabular-nums">
-            Showing {filteredLeads.length} of {data.leads.length} inquiries ·
-            Active Value:{' '}
+            Showing {filteredLeads.length} of {visibleBaseLeads.length}{' '}
+            inquiries · Active Value:{' '}
             <span className="font-medium text-[#9E1B24]">
               {formatLakhsOrCrores(activePipelineLakhs)}
             </span>
@@ -269,63 +395,119 @@ export function CRMPipelineTab({
             </button>
           </div>
 
-          <button
-            type="button"
-            onClick={handleExportCSV}
-            className="px-4 py-2 bg-[#FFFDF9] border border-[#C59B27]/55 hover:border-[#9E1B24] hover:text-[#9E1B24] text-xs font-medium text-[#1E1614] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
-          >
-            <Download className="w-3.5 h-3.5 text-[#C59B27]" />
-            <span>Export CSV</span>
-          </button>
+          {canExportCsv && (
+            <>
+              <button
+                type="button"
+                onClick={handleExportCSV}
+                className="px-4 py-2 bg-[#FFFDF9] border border-[#C59B27]/55 hover:border-[#9E1B24] hover:text-[#9E1B24] text-xs font-medium text-[#1E1614] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5 text-[#C59B27]" />
+                <span>Export CSV</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleSyncToGoogleSheet}
+                disabled={isSyncingSheets || data.leads.length === 0}
+                className="px-4 py-2 bg-[#7A1620] hover:bg-[#5F1018] disabled:opacity-55 border border-[#C59B27]/65 text-xs font-medium text-[#FBF7F0] inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:cursor-not-allowed"
+              >
+                {isSyncingSheets ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-[#F3DF99]" />
+                ) : (
+                  <FileSpreadsheet className="w-3.5 h-3.5 text-[#F3DF99]" />
+                )}
+                <span>
+                  {isSyncingSheets ? 'Syncing...' : 'Sync to Google Sheet'}
+                </span>
+              </button>
+            </>
+          )}
         </div>
       </div>
 
       {/* Filters Bar */}
-      <div className="bg-[#FFFDF9] border border-[#C59B27]/35 p-4 grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
-        <div className="md:col-span-5 relative">
-          <Search className="w-4 h-4 text-[#C59B27] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search couple, phone, email, city, or venue..."
-            className="w-full h-10 pl-9 pr-3 bg-[#FBF7F0] border border-[#C59B27]/35 text-xs text-[#1E1614] placeholder:text-[#5C4F47]/65 focus:outline-none focus:border-[#9E1B24]"
-          />
+      <div className="bg-[#FFFDF9] border border-[#C59B27]/35 p-4 space-y-3">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+          <div className="md:col-span-4 relative">
+            <Search className="w-4 h-4 text-[#C59B27] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search by Lead ID, name, phone, or email..."
+              className="w-full h-10 pl-9 pr-3 bg-[#FBF7F0] border border-[#C59B27]/35 text-xs text-[#1E1614] placeholder:text-[#5C4F47]/65 focus:outline-none focus:border-[#9E1B24]"
+            />
+          </div>
+
+          <div className="md:col-span-3">
+            <select
+              value={stageFilter}
+              onChange={(e) => setStageFilter(e.target.value)}
+              aria-label="Filter by pipeline stage"
+              className="w-full h-10 px-3 bg-[#FBF7F0] border border-[#C59B27]/35 text-xs text-[#1E1614] focus:outline-none focus:border-[#9E1B24]"
+            >
+              <option value="">All 6 Pipeline Stages</option>
+              {LEAD_STAGES.map((stage) => (
+                <option key={stage} value={stage}>
+                  {stage}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="md:col-span-2">
+            <select
+              value={sourceFilter}
+              onChange={(e) => setSourceFilter(e.target.value)}
+              aria-label="Filter by lead source"
+              className="w-full h-10 px-3 bg-[#FBF7F0] border border-[#C59B27]/35 text-xs text-[#1E1614] focus:outline-none focus:border-[#9E1B24]"
+            >
+              <option value="">All Sources</option>
+              {LEAD_SOURCES.map((src: LeadSource) => (
+                <option key={src} value={src}>
+                  {src}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="md:col-span-3">
+            <select
+              value={assigneeFilter}
+              onChange={(e) => setAssigneeFilter(e.target.value)}
+              aria-label="Filter by assigned team member"
+              className="w-full h-10 px-3 bg-[#FBF7F0] border border-[#C59B27]/35 text-xs text-[#1E1614] focus:outline-none focus:border-[#9E1B24]"
+            >
+              <option value="">Assigned To: Everyone</option>
+              {assigneeOptions.map((member) => (
+                <option key={member} value={member}>
+                  {member}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
 
-        <div className="md:col-span-3">
-          <select
-            value={stageFilter}
-            onChange={(e) => setStageFilter(e.target.value)}
-            aria-label="Filter by pipeline stage"
-            className="w-full h-10 px-3 bg-[#FBF7F0] border border-[#C59B27]/35 text-xs text-[#1E1614] focus:outline-none focus:border-[#9E1B24]"
-          >
-            <option value="">All 6 Pipeline Stages</option>
-            {LEAD_STAGES.map((stage) => (
-              <option key={stage} value={stage}>
-                {stage}
-              </option>
-            ))}
-          </select>
-        </div>
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#C59B27]/20">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setOverdueOnly((prev) => !prev)}
+              aria-pressed={overdueOnly}
+              className={`px-3 py-1.5 rounded-full border text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                overdueOnly
+                  ? 'bg-rose-700 border-rose-700 text-white'
+                  : overdueCount > 0
+                    ? 'bg-rose-50 border-rose-300 text-rose-800 hover:bg-rose-100'
+                    : 'bg-[#FBF7F0] border-[#C59B27]/40 text-[#5C4F47] hover:border-[#9E1B24]'
+              }`}
+            >
+              <AlertTriangle className="w-3.5 h-3.5" />
+              <span>Overdue Follow-ups ({overdueCount})</span>
+            </button>
+          </div>
 
-        <div className="md:col-span-3">
-          <select
-            value={sourceFilter}
-            onChange={(e) => setSourceFilter(e.target.value)}
-            aria-label="Filter by lead source"
-            className="w-full h-10 px-3 bg-[#FBF7F0] border border-[#C59B27]/35 text-xs text-[#1E1614] focus:outline-none focus:border-[#9E1B24]"
-          >
-            <option value="">All Lead Sources</option>
-            {LEAD_SOURCES.map((src: LeadSource) => (
-              <option key={src} value={src}>
-                {src}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className="md:col-span-1 flex justify-end">
           {hasFilters && (
             <button
               type="button"
@@ -333,10 +515,12 @@ export function CRMPipelineTab({
                 setSearchQuery('');
                 setStageFilter('');
                 setSourceFilter('');
+                setAssigneeFilter('');
+                setOverdueOnly(false);
               }}
               className="text-xs text-[#9E1B24] hover:text-[#1E1614] underline cursor-pointer"
             >
-              Clear
+              Clear all filters
             </button>
           )}
         </div>
@@ -349,6 +533,7 @@ export function CRMPipelineTab({
             columns={[
               { label: 'Couple & Contact' },
               { label: 'Source & Interest' },
+              { label: 'Assigned To' },
               { label: 'Destination & Date' },
               { label: 'Est. Value' },
               { label: 'Next Follow-Up' },
@@ -356,17 +541,18 @@ export function CRMPipelineTab({
               { label: 'Details', align: 'right' },
             ]}
             rows={6}
-            minWidthClass="min-w-[900px]"
+            minWidthClass="min-w-[1040px]"
             headerRowClassName="bg-[#F3EBE0]/80 border-b border-[#C59B27]/30 text-[11px] uppercase tracking-[0.1em] text-[#5C4F47]"
             label="Loading CRM lead pipeline table"
           />
         ) : (
           <div className="bg-[#FFFDF9] border border-[#C59B27]/35 overflow-x-auto">
-            <table className="w-full min-w-[900px] text-left border-collapse">
+            <table className="w-full min-w-[1040px] text-left border-collapse">
               <thead>
                 <tr className="bg-[#F3EBE0]/80 border-b border-[#C59B27]/30 text-[11px] uppercase tracking-[0.1em] text-[#5C4F47]">
                   <th className="py-3.5 px-4 font-medium">Couple &amp; Contact</th>
                   <th className="py-3.5 px-4 font-medium">Source &amp; Interest</th>
+                  <th className="py-3.5 px-4 font-medium">Assigned To</th>
                   <th className="py-3.5 px-4 font-medium">Destination &amp; Date</th>
                   <th className="py-3.5 px-4 font-medium">Est. Value</th>
                   <th className="py-3.5 px-4 font-medium">Next Follow-Up</th>
@@ -378,103 +564,154 @@ export function CRMPipelineTab({
               {filteredLeads.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={7}
+                    colSpan={8}
                     className="py-12 text-center text-[#5C4F47]"
                   >
                     No leads match your current filters.
                   </td>
                 </tr>
               ) : (
-                paginatedLeads.map((lead) => (
-                  <tr
-                    key={lead.id}
-                    className="hover:bg-[#FBF7F0]/90 transition-colors"
-                  >
-                    <td className="py-3.5 px-4">
-                      <button
-                        type="button"
-                        onClick={() => onSelectLead(lead.id)}
-                        className="text-left group cursor-pointer"
-                      >
-                        <p className="font-medium text-sm text-[#1E1614] group-hover:text-[#9E1B24] transition-colors">
-                          {lead.coupleName}
-                        </p>
-                        <p className="text-[11px] text-[#5C4F47] tabular-nums">
-                          {lead.phone} · {lead.email}
-                        </p>
-                      </button>
-                    </td>
-                    <td className="py-3.5 px-4 max-w-[240px]">
-                      <span className="inline-block px-2 py-0.5 border border-[#C59B27]/40 bg-[#F3EBE0]/75 text-[10px] font-medium text-[#1E1614] mb-1">
-                        {lead.source}
-                      </span>
-                      <p className="text-xs text-[#5C4F47] truncate">
-                        {lead.interestedIn}
-                      </p>
-                    </td>
-                    <td className="py-3.5 px-4">
-                      <p className="text-[#1E1614] font-medium">
-                        {lead.location}
-                      </p>
-                      <p className="text-[11px] text-[#5C4F47] tabular-nums">
-                        {lead.eventDate} · {lead.guestCount}
-                      </p>
-                    </td>
-                    <td className="py-3.5 px-4 tabular-nums">
-                      <p className="font-medium text-[#9E1B24]">
-                        {formatLakhsOrCrores(estimateLeadLakhs(lead))}
-                      </p>
-                      <p className="text-[10px] text-[#5C4F47]">
-                        {lead.budgetRange}
-                      </p>
-                    </td>
-                    <td className="py-3.5 px-4 tabular-nums text-[#5C4F47]">
-                      {lead.nextFollowUpDate
-                        ? formatDateShort(lead.nextFollowUpDate)
-                        : 'Not scheduled'}
-                    </td>
-                    <td className="py-3.5 px-4">
-                      <select
-                        value={lead.status}
-                        aria-label={`Change stage for ${lead.coupleName}`}
-                        onChange={(e) =>
-                          handleStageChange(lead, e.target.value as LeadStatus)
-                        }
-                        className={`h-8 px-2.5 text-[11px] border focus:outline-none cursor-pointer ${STAGE_STYLES[lead.status]}`}
-                      >
-                        {LEAD_STAGES.map((stage) => (
-                          <option
-                            key={stage}
-                            value={stage}
-                            className="bg-[#FFFDF9] text-[#1E1614]"
-                          >
-                            {stage}
-                          </option>
-                        ))}
-                      </select>
-                    </td>
-                    <td className="py-3.5 px-4 text-right">
-                      <div className="inline-flex items-center justify-end gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => openWhatsAppModal(lead)}
-                          title={`Send WhatsApp to ${lead.coupleName}`}
-                          className="px-2.5 py-1.5 border border-[#C59B27]/50 bg-[#FFFDF9] hover:border-[#9E1B24] hover:text-[#9E1B24] text-[11px] font-medium text-[#1E1614] inline-flex items-center gap-1 transition-colors cursor-pointer"
-                        >
-                          <MessageCircle className="w-3 h-3 text-[#C59B27]" />
-                          <span>Send WhatsApp</span>
-                        </button>
+                paginatedLeads.map((lead) => {
+                  const urgency = getLeadFollowUpUrgency(lead, todayIST);
+                  const owner = lead.assignedTo?.trim() || 'Unassigned';
+                  return (
+                    <tr
+                      key={lead.id}
+                      className={`transition-colors ${
+                        urgency === 'overdue'
+                          ? 'bg-rose-50/75 hover:bg-rose-50'
+                          : 'hover:bg-[#FBF7F0]/90'
+                      }`}
+                    >
+                      <td className="py-3.5 px-4">
                         <button
                           type="button"
                           onClick={() => onSelectLead(lead.id)}
-                          className="px-3 py-1.5 border border-[#C59B27]/45 bg-[#FBF7F0] hover:border-[#9E1B24] hover:text-[#9E1B24] text-[11px] font-medium text-[#1E1614] transition-colors cursor-pointer"
+                          className="text-left group cursor-pointer"
                         >
-                          Inspect
+                          <p className="font-medium text-sm text-[#1E1614] group-hover:text-[#9E1B24] transition-colors">
+                            {lead.coupleName}
+                          </p>
+                          <p className="text-[11px] text-[#5C4F47] tabular-nums">
+                            {lead.phone} · {lead.email}
+                          </p>
                         </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
+                      </td>
+                      <td className="py-3.5 px-4 max-w-[210px]">
+                        <span className="inline-block px-2 py-0.5 border border-[#C59B27]/40 bg-[#F3EBE0]/75 text-[10px] font-medium text-[#1E1614] mb-1">
+                          {lead.source}
+                        </span>
+                        <p className="text-xs text-[#5C4F47] truncate">
+                          {lead.interestedIn}
+                        </p>
+                      </td>
+                      <td className="py-3.5 px-4">
+                        <select
+                          value={owner}
+                          aria-label={`Assign lead ${lead.coupleName}`}
+                          onChange={(e) => {
+                            const nextOwner = e.target.value;
+                            updateLeadDetails(lead.id, { assignedTo: nextOwner });
+                            onNotify(`Assigned ${lead.coupleName} → ${nextOwner}.`);
+                          }}
+                          className="h-8 px-2 bg-[#FBF7F0] border border-[#C59B27]/40 text-[11px] text-[#1E1614] focus:outline-none focus:border-[#9E1B24] cursor-pointer max-w-[135px]"
+                        >
+                          {assigneeOptions.map((member) => (
+                            <option key={member} value={member}>
+                              {member}
+                            </option>
+                          ))}
+                        </select>
+                      </td>
+                      <td className="py-3.5 px-4">
+                        <p className="text-[#1E1614] font-medium">
+                          {lead.location}
+                        </p>
+                        <p className="text-[11px] text-[#5C4F47] tabular-nums">
+                          {lead.eventDate} · {lead.guestCount}
+                        </p>
+                      </td>
+                      <td className="py-3.5 px-4 tabular-nums">
+                        <p className="font-medium text-[#9E1B24]">
+                          {formatLakhsOrCrores(estimateLeadLakhs(lead))}
+                        </p>
+                        <p className="text-[10px] text-[#5C4F47]">
+                          {lead.budgetRange}
+                        </p>
+                      </td>
+                      <td className="py-3.5 px-4 tabular-nums">
+                        <div className="space-y-1">
+                          <input
+                            type="date"
+                            value={lead.nextFollowUpDate || ''}
+                            aria-label={`Next follow-up date for ${lead.coupleName}`}
+                            onChange={(e) => {
+                              updateLeadDetails(lead.id, {
+                                nextFollowUpDate: e.target.value || undefined,
+                              });
+                              onNotify(
+                                e.target.value
+                                  ? `Follow-up set to ${formatDateShort(e.target.value)}.`
+                                  : 'Cleared follow-up reminder date.'
+                              );
+                            }}
+                            className="h-8 px-2 bg-[#FFFDF9] border border-[#C59B27]/40 text-[11px] text-[#1E1614] focus:outline-none focus:border-[#9E1B24]"
+                          />
+                          {urgency === 'overdue' && (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-100 border border-rose-300 text-[10px] font-semibold text-rose-800">
+                              Overdue
+                            </span>
+                          )}
+                          {urgency === 'due-today' && (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-[10px] font-semibold text-amber-800">
+                              Due Today
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                      <td className="py-3.5 px-4">
+                        <select
+                          value={lead.status}
+                          aria-label={`Change stage for ${lead.coupleName}`}
+                          onChange={(e) =>
+                            handleStageChange(lead, e.target.value as LeadStatus)
+                          }
+                          className={`h-8 px-2.5 text-[11px] border focus:outline-none cursor-pointer ${STAGE_STYLES[lead.status]}`}
+                        >
+                          {LEAD_STAGES.map((stage) => (
+                            <option
+                              key={stage}
+                              value={stage}
+                              className="bg-[#FFFDF9] text-[#1E1614]"
+                            >
+                              {stage}
+                            </option>
+                          ))}
+                        </select>
+                      </td>
+                      <td className="py-3.5 px-4 text-right">
+                        <div className="inline-flex items-center justify-end gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => openWhatsAppModal(lead)}
+                            title={`Send WhatsApp to ${lead.coupleName}`}
+                            className="px-2.5 py-1.5 border border-[#C59B27]/50 bg-[#FFFDF9] hover:border-[#9E1B24] hover:text-[#9E1B24] text-[11px] font-medium text-[#1E1614] inline-flex items-center gap-1 transition-colors cursor-pointer"
+                          >
+                            <MessageCircle className="w-3 h-3 text-[#C59B27]" />
+                            <span>Send WhatsApp</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onSelectLead(lead.id)}
+                            className="px-3 py-1.5 border border-[#C59B27]/45 bg-[#FBF7F0] hover:border-[#9E1B24] hover:text-[#9E1B24] text-[11px] font-medium text-[#1E1614] transition-colors cursor-pointer"
+                          >
+                            Inspect
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>
@@ -538,10 +775,17 @@ export function CRMPipelineTab({
                         No leads in {stage}
                       </div>
                     ) : (
-                      stageLeads.map((lead) => (
+                      stageLeads.map((lead) => {
+                        const urgency = getLeadFollowUpUrgency(lead, todayIST);
+                        const owner = lead.assignedTo?.trim() || 'Unassigned';
+                        return (
                         <div
                           key={lead.id}
-                          className="bg-[#FFFDF9] border border-[#C59B27]/35 hover:border-[#9E1B24]/60 p-3.5 space-y-2.5 transition-colors"
+                          className={`p-3.5 space-y-2.5 border transition-colors ${
+                            urgency === 'overdue'
+                              ? 'bg-rose-50/75 border-rose-300 hover:border-[#9E1B24]'
+                              : 'bg-[#FFFDF9] border-[#C59B27]/35 hover:border-[#9E1B24]/60'
+                          }`}
                         >
                           <button
                             type="button"
@@ -561,6 +805,20 @@ export function CRMPipelineTab({
                               <span className="px-1.5 py-0.5 bg-[#F3EBE0] border border-[#C59B27]/30 text-[10px] text-[#1E1614]">
                                 {lead.source}
                               </span>
+                              <span className="px-1.5 py-0.5 bg-[#FBF7F0] border border-[#C59B27]/35 text-[10px] text-[#5C4F47] inline-flex items-center gap-1">
+                                <UserCheck className="w-2.5 h-2.5 text-[#C59B27]" />
+                                {owner}
+                              </span>
+                              {urgency === 'overdue' && (
+                                <span className="px-1.5 py-0.5 rounded-full bg-rose-100 border border-rose-300 text-[10px] font-semibold text-rose-800">
+                                  Overdue
+                                </span>
+                              )}
+                              {urgency === 'due-today' && (
+                                <span className="px-1.5 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-[10px] font-semibold text-amber-800">
+                                  Due Today
+                                </span>
+                              )}
                                 {lead.budgetBreakdown &&
                                   lead.budgetBreakdown.length > 0 && (
                                     <span className="px-1.5 py-0.5 bg-[#9E1B24]/10 text-[10px] text-[#9E1B24]">
@@ -583,7 +841,15 @@ export function CRMPipelineTab({
                             </p>
 
                             {lead.nextFollowUpDate && (
-                              <p className="text-[10px] text-[#9E1B24] inline-flex items-center gap-1 pt-0.5 tabular-nums">
+                              <p
+                                className={`text-[10px] inline-flex items-center gap-1 pt-0.5 tabular-nums ${
+                                  urgency === 'overdue'
+                                    ? 'text-rose-700 font-semibold'
+                                    : urgency === 'due-today'
+                                      ? 'text-amber-700 font-semibold'
+                                      : 'text-[#9E1B24]'
+                                }`}
+                              >
                                 <Calendar className="w-3 h-3" />
                                 <span>
                                   Follow-up:{' '}
@@ -654,7 +920,8 @@ export function CRMPipelineTab({
                             </div>
                           </div>
                         </div>
-                      ))
+                        );
+                      })
                     )}
                   </div>
                 </div>
@@ -721,66 +988,137 @@ export function CRMPipelineTab({
                   </div>
                 </div>
 
-                {/* Quick Pipeline Stage & Follow-Up Controls */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 bg-[#F3EBE0]/70 border border-[#C59B27]/35 p-4">
-                  <div>
-                    <label className="block text-[11px] font-medium text-[#5C4F47] mb-1">
-                      Pipeline Stage
-                    </label>
-                    <select
-                      value={selectedLead.status}
-                      onChange={(e) =>
-                        handleStageChange(
-                          selectedLead,
-                          e.target.value as LeadStatus
-                        )
-                      }
-                      className="w-full h-9 px-2.5 bg-[#FFFDF9] border border-[#C59B27]/50 text-xs font-medium text-[#1E1614] focus:outline-none focus:border-[#9E1B24] cursor-pointer"
-                    >
-                      {LEAD_STAGES.map((stage) => (
-                        <option key={stage} value={stage}>
-                          {stage}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-[11px] font-medium text-[#5C4F47] mb-1">
-                      Next Follow-Up Date
-                    </label>
-                    <input
-                      type="date"
-                      value={selectedLead.nextFollowUpDate || ''}
-                      onChange={(e) => {
-                        updateLeadDetails(selectedLead.id, {
-                          nextFollowUpDate: e.target.value || undefined,
-                        });
-                        onNotify('Updated next follow-up reminder date.');
-                      }}
-                      className="w-full h-9 px-2.5 bg-[#FFFDF9] border border-[#C59B27]/50 text-xs text-[#1E1614] tabular-nums focus:outline-none focus:border-[#9E1B24]"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-[11px] font-medium text-[#5C4F47] mb-1">
-                      Est. Deal Value (₹ Lakhs)
-                    </label>
-                    <input
-                      type="number"
-                      min={1}
-                      step={1}
-                      value={estimateLeadLakhs(selectedLead)}
-                      onChange={(e) => {
-                        const val = parseFloat(e.target.value);
-                        if (Number.isFinite(val) && val > 0) {
-                          updateLeadDetails(selectedLead.id, {
-                            estimatedValueLakhs: val,
-                          });
+                {/* Quick Pipeline Stage, Ownership & Follow-Up Controls */}
+                <div className="space-y-4 bg-[#F3EBE0]/70 border border-[#C59B27]/35 p-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                    <div>
+                      <label className="block text-[11px] font-medium text-[#5C4F47] mb-1">
+                        Pipeline Stage
+                      </label>
+                      <select
+                        value={selectedLead.status}
+                        onChange={(e) =>
+                          handleStageChange(
+                            selectedLead,
+                            e.target.value as LeadStatus
+                          )
                         }
-                      }}
-                      className="w-full h-9 px-2.5 bg-[#FFFDF9] border border-[#C59B27]/50 text-xs text-[#9E1B24] font-medium tabular-nums focus:outline-none focus:border-[#9E1B24]"
+                        className="w-full h-9 px-2.5 bg-[#FFFDF9] border border-[#C59B27]/50 text-xs font-medium text-[#1E1614] focus:outline-none focus:border-[#9E1B24] cursor-pointer"
+                      >
+                        {LEAD_STAGES.map((stage) => (
+                          <option key={stage} value={stage}>
+                            {stage}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-medium text-[#5C4F47] mb-1">
+                        Assigned To
+                      </label>
+                      <select
+                        value={selectedLead.assignedTo?.trim() || 'Unassigned'}
+                        onChange={(e) => {
+                          const nextOwner = e.target.value;
+                          updateLeadDetails(selectedLead.id, {
+                            assignedTo: nextOwner,
+                          });
+                          onNotify(
+                            `Assigned ${selectedLead.coupleName} → ${nextOwner}.`
+                          );
+                        }}
+                        className="w-full h-9 px-2.5 bg-[#FFFDF9] border border-[#C59B27]/50 text-xs font-medium text-[#1E1614] focus:outline-none focus:border-[#9E1B24] cursor-pointer"
+                      >
+                        {assigneeOptions.map((member) => (
+                          <option key={member} value={member}>
+                            {member}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div>
+                      <div className="flex items-center justify-between gap-1 mb-1">
+                        <label className="block text-[11px] font-medium text-[#5C4F47]">
+                          Next Follow-Up Date
+                        </label>
+                        {getLeadFollowUpUrgency(selectedLead, todayIST) ===
+                          'overdue' && (
+                          <span className="px-1.5 py-0.5 rounded-full bg-rose-100 border border-rose-300 text-[9px] font-semibold text-rose-800">
+                            Overdue
+                          </span>
+                        )}
+                        {getLeadFollowUpUrgency(selectedLead, todayIST) ===
+                          'due-today' && (
+                          <span className="px-1.5 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-[9px] font-semibold text-amber-800">
+                            Due Today
+                          </span>
+                        )}
+                      </div>
+                      <input
+                        type="date"
+                        value={selectedLead.nextFollowUpDate || ''}
+                        onChange={(e) => {
+                          updateLeadDetails(selectedLead.id, {
+                            nextFollowUpDate: e.target.value || undefined,
+                          });
+                          onNotify('Updated next follow-up reminder date.');
+                        }}
+                        className="w-full h-9 px-2.5 bg-[#FFFDF9] border border-[#C59B27]/50 text-xs text-[#1E1614] tabular-nums focus:outline-none focus:border-[#9E1B24]"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-medium text-[#5C4F47] mb-1">
+                        Est. Deal Value (₹ Lakhs)
+                      </label>
+                      <input
+                        type="number"
+                        min={1}
+                        step={1}
+                        value={estimateLeadLakhs(selectedLead)}
+                        onChange={(e) => {
+                          const val = parseFloat(e.target.value);
+                          if (Number.isFinite(val) && val > 0) {
+                            updateLeadDetails(selectedLead.id, {
+                              estimatedValueLakhs: val,
+                            });
+                          }
+                        }}
+                        className="w-full h-9 px-2.5 bg-[#FFFDF9] border border-[#C59B27]/50 text-xs text-[#9E1B24] font-medium tabular-nums focus:outline-none focus:border-[#9E1B24]"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Custom Team Member Assignment */}
+                  <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#C59B27]/25">
+                    <span className="text-[11px] text-[#5C4F47] font-medium">
+                      Custom Assignee:
+                    </span>
+                    <input
+                      type="text"
+                      value={customAssigneeDraft}
+                      onChange={(e) => setCustomAssigneeDraft(e.target.value)}
+                      placeholder="Type team member name..."
+                      className="flex-1 min-w-[160px] h-8 px-2.5 bg-[#FFFDF9] border border-[#C59B27]/45 text-xs text-[#1E1614] focus:outline-none focus:border-[#9E1B24]"
                     />
+                    <button
+                      type="button"
+                      disabled={!customAssigneeDraft.trim()}
+                      onClick={() => {
+                        const custom = customAssigneeDraft.trim();
+                        if (!custom) return;
+                        updateLeadDetails(selectedLead.id, {
+                          assignedTo: custom,
+                        });
+                        setCustomAssigneeDraft('');
+                        onNotify(`Assigned ${selectedLead.coupleName} → ${custom}.`);
+                      }}
+                      className="h-8 px-3 bg-[#7A1620] hover:bg-[#5F1018] disabled:opacity-45 text-[#FBF7F0] text-[11px] font-medium cursor-pointer disabled:cursor-not-allowed transition-colors"
+                    >
+                      Save Assignee
+                    </button>
                   </div>
                 </div>
 
@@ -1056,14 +1394,20 @@ export function CRMPipelineTab({
 
               {/* Drawer Footer: Delete Lead */}
               <div className="pt-5 border-t border-[#C59B27]/30 flex items-center justify-between gap-3">
-                <button
-                  type="button"
-                  onClick={() => setPendingDeleteLead(selectedLead)}
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 border border-[#9E1B24]/45 text-xs font-medium text-[#9E1B24] hover:bg-[#9E1B24] hover:text-[#FFFDF9] transition-colors cursor-pointer"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  <span>Delete Lead</span>
-                </button>
+                {canDelete ? (
+                  <button
+                    type="button"
+                    onClick={() => setPendingDeleteLead(selectedLead)}
+                    className="inline-flex items-center gap-1.5 px-4 py-2.5 border border-[#9E1B24]/45 text-xs font-medium text-[#9E1B24] hover:bg-[#9E1B24] hover:text-[#FFFDF9] transition-colors cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>Delete Lead</span>
+                  </button>
+                ) : (
+                  <span className="text-[11px] text-[#5C4F47]">
+                    Delete locked by Admin policy
+                  </span>
+                )}
                 <button
                   type="button"
                   onClick={() => onSelectLead(null)}

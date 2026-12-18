@@ -1,9 +1,11 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import { useResponsiveVideoSrc } from '@/hooks/useResponsiveVideoSrc';
 
 export interface ScrollExpandProps {
   src: string;
+  mobileSrc?: string;
   mediaType?: 'image' | 'video';
   poster?: string;
   alt?: string;
@@ -33,6 +35,7 @@ function isVideoSrc(url: string): boolean {
 
 export function ScrollExpand({
   src,
+  mobileSrc,
   mediaType,
   poster,
   alt = 'The Wedding Dreams Atelier Showcase',
@@ -67,6 +70,15 @@ export function ScrollExpand({
   const effectiveStartWidth = isMobileViewport
     ? Math.max(startWidth, 76)
     : startWidth;
+  const effectiveMediaZoom = isMobileViewport
+    ? Math.min(mediaZoom, 1.06)
+    : mediaZoom;
+  const isVideo = mediaType === 'video' || (!mediaType && isVideoSrc(src));
+  const { effectiveSrc: responsiveVideoSrc } = useResponsiveVideoSrc({
+    desktopSrc: isVideo ? src : '',
+    mobileSrc: isVideo ? mobileSrc : undefined,
+    quality: 'good',
+  });
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -110,7 +122,7 @@ export function ScrollExpand({
 
       frame.style.clipPath = `inset(${insetY.toFixed(2)}% ${insetX.toFixed(2)}% ${insetY.toFixed(2)}% ${insetX.toFixed(2)}% round ${radius.toFixed(1)}px)`;
 
-      const zoom = mediaZoom - (mediaZoom - 1) * p;
+      const zoom = effectiveMediaZoom - (effectiveMediaZoom - 1) * p;
       media.style.transform = `scale(${zoom.toFixed(4)})`;
 
       if (titleEl) {
@@ -184,7 +196,7 @@ export function ScrollExpand({
     startHeight,
     startRadius,
     endRadius,
-    mediaZoom,
+    effectiveMediaZoom,
     scrollDistance,
     holdDistance,
     smoothing,
@@ -202,7 +214,7 @@ export function ScrollExpand({
       style={{ height: `${totalHeightVh}vh`, minHeight: `${viewportHeight}px` }}
       className={`relative w-full ${className}`}
     >
-      <div className="sticky top-0 h-[100dvh] w-full flex items-center justify-center overflow-x-clip">
+      <div className="sticky top-0 h-[72vh] sm:h-[80vh] md:h-[100dvh] w-full flex items-center justify-center overflow-x-clip">
         <div
           ref={frameRef}
           style={{
@@ -212,20 +224,20 @@ export function ScrollExpand({
         >
           <div
             ref={mediaRef}
-            style={{ transform: `scale(${mediaZoom})` }}
+            style={{ transform: `scale(${effectiveMediaZoom})` }}
             className="absolute inset-0 w-full h-full will-change-transform"
           >
-            {mediaType === 'video' || (!mediaType && isVideoSrc(src)) ? (
+            {isVideo ? (
               <video
-                src={src}
-                poster={poster}
+                src={responsiveVideoSrc || src}
+                poster={poster || '/images/hero-destination-palace.jpg'}
                 autoPlay
                 muted
                 loop
                 playsInline
                 preload="metadata"
                 aria-hidden="true"
-                className="w-full h-full object-cover"
+                className="w-full h-full object-cover object-center"
               >
                 <track kind="captions" />
               </video>
@@ -235,7 +247,7 @@ export function ScrollExpand({
                 src={optimizedImgSrc}
                 alt={alt}
                 loading="lazy"
-                className="w-full h-full object-cover"
+                className="w-full h-full object-cover object-center"
               />
             )}
           </div>

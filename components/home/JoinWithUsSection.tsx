@@ -3,7 +3,8 @@
 import React, { useMemo, useRef, useState } from 'react';
 import Image from 'next/image';
 import { motion, useInView, useReducedMotion } from 'motion/react';
-import { optimizeLocalHeroPoster } from '@/lib/utils';
+import { optimizeCloudinaryVideoUrl, optimizeLocalHeroPoster } from '@/lib/utils';
+import { useIsMobileViewport } from '@/hooks/useResponsiveVideoSrc';
 import {
   ArrowRight,
   Briefcase,
@@ -44,6 +45,11 @@ export function JoinWithUsSection() {
   const sectionRef = useRef<HTMLElement | null>(null);
   const inView = useInView(sectionRef, { once: true, amount: 0.2 });
   const [videoFailed, setVideoFailed] = useState(false);
+  const isMobile = useIsMobileViewport(768);
+  const effectiveVideoUrl = optimizeCloudinaryVideoUrl(
+    CAREERS_AMBIENT_VIDEO_URL,
+    { isMobile, quality: 'good' }
+  );
 
   const visible = Boolean(prefersReducedMotion) || inView;
 
@@ -64,18 +70,18 @@ export function JoinWithUsSection() {
     >
       {/* Looping Muted Luxury Behind-the-Scenes Background Video with Graceful Poster Fallback */}
       <div className="absolute inset-0 z-0">
-        {CAREERS_AMBIENT_VIDEO_URL && !videoFailed && !prefersReducedMotion ? (
+        {effectiveVideoUrl && !videoFailed && !prefersReducedMotion ? (
           <video
-            src={CAREERS_AMBIENT_VIDEO_URL}
+            src={effectiveVideoUrl}
             poster={optimizeLocalHeroPoster(CAREERS_FALLBACK_POSTER)}
             autoPlay
             muted
             loop
             playsInline
-            preload="none"
+            preload="metadata"
             onError={() => setVideoFailed(true)}
             aria-hidden="true"
-            className="w-full h-full object-cover object-center scale-[1.03]"
+            className="w-full h-full object-cover object-center md:scale-[1.02]"
           />
         ) : (
           <Image

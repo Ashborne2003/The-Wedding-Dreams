@@ -524,6 +524,9 @@ export function leadToRow(
   ) {
     extraData.estimatedValueLakhs = lead.estimatedValueLakhs;
   }
+  if (lead.assignedTo) {
+    extraData.assignedTo = lead.assignedTo;
+  }
   if (lead.nextFollowUpDate) {
     extraData.nextFollowUpDate = lead.nextFollowUpDate;
   }
@@ -564,7 +567,10 @@ export function rowToLead(row: AnyRow): CRMLead {
     extraData.estimatedValueLakhs ??
     row.estimated_value_lakhs ??
     row.estimatedValueLakhs;
+  const assignedToRaw =
+    row.assigned_to ?? extraData.assignedTo ?? row.assignedTo;
   const followUpRaw =
+    row.next_follow_up ??
     extraData.nextFollowUpDate ??
     row.next_follow_up_date ??
     row.nextFollowUpDate;
@@ -598,7 +604,8 @@ export function rowToLead(row: AnyRow): CRMLead {
       row.created_at ?? row.createdAt,
       new Date().toISOString()
     ),
-    nextFollowUpDate: asString(followUpRaw) || undefined,
+    assignedTo: asString(assignedToRaw, 'Unassigned') || 'Unassigned',
+    nextFollowUpDate: asString(followUpRaw).slice(0, 10) || undefined,
     notes: parseLeadNotes(row.notes),
     budgetBreakdown: Array.isArray(budgetBreakdownRaw)
       ? (budgetBreakdownRaw as LeadBudgetAllocationItem[])
@@ -1406,9 +1413,31 @@ export async function updateLeadInSupabase(
   lead: CRMLead
 ): Promise<CloudWriteResult> {
   if (!isSupabaseConfigured || !supabase) return { ok: true };
+  const baseRow = leadToRow(lead, { includeId: true });
+  const extendedRow: AnyRow = {
+    ...baseRow,
+    assigned_to: lead.assignedTo?.trim() || 'Unassigned',
+    next_follow_up: lead.nextFollowUpDate?.trim() || null,
+  };
+
   const { error } = await supabase
     .from('crm_leads')
-    .upsert(leadToRow(lead, { includeId: true }), { onConflict: 'id' });
+    .upsert(extendedRow, { onConflict: 'id' });
+
+  if (
+    error &&
+    (error.code === '42703' ||
+      error.code === 'PGRST204' ||
+      /assigned_to|next_follow_up/i.test(error.message || ''))
+  ) {
+    const fallback = await supabase
+      .from('crm_leads')
+      .upsert(baseRow, { onConflict: 'id' });
+    return fallback.error
+      ? { ok: false, error: fallback.error.message }
+      : { ok: true };
+  }
+
   return error ? { ok: false, error: error.message } : { ok: true };
 }
 

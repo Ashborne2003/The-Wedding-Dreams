@@ -40,6 +40,7 @@ import {
 
 interface VendorsCMSTabProps {
   onNotify: (msg: string) => void;
+  canDelete?: boolean;
 }
 
 interface VendorFormState {
@@ -76,7 +77,10 @@ const EMPTY_VENDOR_FORM: VendorFormState = {
   mediaGallery: [],
 };
 
-export function VendorsCMSTab({ onNotify }: VendorsCMSTabProps) {
+export function VendorsCMSTab({
+  onNotify,
+  canDelete = true,
+}: VendorsCMSTabProps) {
   const {
     data,
     cloudStatus,
@@ -504,14 +508,16 @@ export function VendorsCMSTab({ onNotify }: VendorsCMSTabProps) {
                       )}
                     </button>
 
-                    <button
-                      type="button"
-                      onClick={() => setPendingDelete(vendor)}
-                      aria-label={`Delete ${vendor.name}`}
-                      className="inline-flex items-center justify-center p-1.5 border border-[#9E1B24]/35 text-[#9E1B24] hover:bg-[#9E1B24] hover:text-[#FFFDF9] cursor-pointer"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
+                    {canDelete && (
+                      <button
+                        type="button"
+                        onClick={() => setPendingDelete(vendor)}
+                        aria-label={`Delete ${vendor.name}`}
+                        className="inline-flex items-center justify-center p-1.5 border border-[#9E1B24]/35 text-[#9E1B24] hover:bg-[#9E1B24] hover:text-[#FFFDF9] cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
                   </div>
                 </td>
               </tr>

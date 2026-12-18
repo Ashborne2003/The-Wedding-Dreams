@@ -10,6 +10,7 @@ import {
   Flower2,
   Heart,
   MapPin,
+  Phone,
   RotateCcw,
   Scale,
   Search,
@@ -45,6 +46,7 @@ import {
 } from '@/lib/directory-filters';
 import { SmartMediaSlider } from '@/components/ui/SmartMediaSlider';
 import { MediaDetailStage } from '@/components/ui/MediaDetailStage';
+import { CardSkeletonGrid } from '@/components/ui/CardSkeleton';
 import {
   DirectoryCardSkeletonGrid,
   SkeletonBar,
@@ -657,7 +659,7 @@ export function VenuesView() {
         className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 py-16 lg:py-20 scroll-mt-24"
       >
         {isFetchingDirectory ? (
-          <DirectoryCardSkeletonGrid count={6} variant="venue" />
+          <CardSkeletonGrid count={6} variant="venue" />
         ) : filteredVenues.length === 0 ? (
           <div className="border border-[#C59B27]/35 bg-[#FFFDF9] p-12 text-center max-w-xl mx-auto space-y-4 rounded-2xl">
             <h2 className="font-serif text-3xl text-[#1E1614]">
@@ -929,7 +931,7 @@ export function VenuesView() {
                     aspectClass="aspect-[4/3] md:h-full md:min-h-[540px]"
                   />
                 </div>
-                <div className="md:col-span-7 p-6 sm:p-9 space-y-5">
+                <div className="md:col-span-7 p-6 sm:p-9 pb-24 md:pb-9 space-y-5">
                   <div className="space-y-2 pr-20">
                     <p className="text-xs text-[#9E1B24] font-medium tracking-[0.1em]">
                       {activeVenue.category} · {activeVenue.location}
@@ -1107,6 +1109,58 @@ export function VenuesView() {
                 </div>
               </div>
             </motion.div>
+
+            {/* Mobile Sticky Bottom Action Bar */}
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="md:hidden fixed bottom-0 inset-x-0 z-[60] bg-[#FBF7F0]/95 backdrop-blur-md border-t border-[#C59B27]/30 px-4 py-3 grid grid-cols-3 gap-2"
+            >
+              <a
+                href="tel:+919871211995"
+                className="h-10 rounded-xl border border-[#C59B27]/55 bg-[#FFFDF9] text-[#1E1614] text-xs font-medium inline-flex items-center justify-center gap-1.5"
+              >
+                <Phone className="w-3.5 h-3.5 text-[#7A1620]" />
+                <span>Call</span>
+              </a>
+              <a
+                href={buildWhatsAppUrl(
+                  data.brand.whatsappNumber?.trim() ||
+                    DEFAULT_CONCIERGE_WHATSAPP,
+                  buildPublicEnquiryMessage({
+                    itemName: activeVenue.name,
+                    itemDetail: activeVenue.location || activeVenue.category,
+                  })
+                )}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="h-10 rounded-xl bg-[#7A1620] text-[#FBF7F0] text-xs font-medium inline-flex items-center justify-center gap-1.5"
+              >
+                <WhatsAppIcon className="w-3.5 h-3.5 text-[#F3DF99]" />
+                <span>WhatsApp</span>
+              </a>
+              <button
+                type="button"
+                onClick={() => toggleVenueShortlist(activeVenue.id)}
+                className={`h-10 rounded-xl border text-xs font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+                  data.shortlistedVenueIds.includes(activeVenue.id)
+                    ? 'bg-[#7A1620]/10 border-[#7A1620] text-[#7A1620]'
+                    : 'bg-[#FFFDF9] border-[#C59B27]/55 text-[#1E1614]'
+                }`}
+              >
+                <Heart
+                  className={`w-3.5 h-3.5 ${
+                    data.shortlistedVenueIds.includes(activeVenue.id)
+                      ? 'fill-[#7A1620] text-[#7A1620]'
+                      : 'text-[#C59B27]'
+                  }`}
+                />
+                <span>
+                  {data.shortlistedVenueIds.includes(activeVenue.id)
+                    ? 'Saved'
+                    : 'Shortlist'}
+                </span>
+              </button>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>

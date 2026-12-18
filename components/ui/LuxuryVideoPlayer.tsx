@@ -12,11 +12,13 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { useMediaUrl } from '@/hooks/useMediaUrl';
+import { useResponsiveVideoSrc } from '@/hooks/useResponsiveVideoSrc';
 import { formatDurationSec } from '@/lib/mediaDB';
-import { optimizeCloudinaryVideoUrl } from '@/lib/utils';
 
 interface LuxuryVideoPlayerProps {
-  src: string;
+  src?: string;
+  desktopSrc?: string;
+  mobileSrc?: string;
   posterUrl?: string;
   title?: string;
   autoPlayOnMount?: boolean;
@@ -27,7 +29,9 @@ interface LuxuryVideoPlayerProps {
 }
 
 export function LuxuryVideoPlayer({
-  src,
+  src = '',
+  desktopSrc,
+  mobileSrc,
   posterUrl,
   title = 'Wedding Film',
   autoPlayOnMount = true,
@@ -36,13 +40,15 @@ export function LuxuryVideoPlayer({
   objectFit = 'cover',
   className = '',
 }: LuxuryVideoPlayerProps) {
-  const { resolvedUrl, isLoading } = useMediaUrl(src);
+  const {
+    effectiveSrc,
+    isLoading,
+  } = useResponsiveVideoSrc({
+    desktopSrc: desktopSrc || src,
+    mobileSrc,
+    quality: 'good',
+  });
   const { resolvedUrl: resolvedPoster } = useMediaUrl(posterUrl);
-
-  const rawEffectiveSrc = src.startsWith('idb://')
-    ? resolvedUrl
-    : resolvedUrl || src;
-  const effectiveSrc = optimizeCloudinaryVideoUrl(rawEffectiveSrc);
   const initialMuted = defaultMuted ?? autoPlayOnMount;
 
   const containerRef = useRef<HTMLDivElement>(null);
@@ -154,12 +160,12 @@ export function LuxuryVideoPlayer({
           ref={videoRef}
           key={effectiveSrc}
           src={effectiveSrc}
-          poster={resolvedPoster || undefined}
+          poster={resolvedPoster || '/images/hero-destination-palace.jpg'}
           autoPlay={autoPlayOnMount}
           muted={isMuted}
           loop={loop}
           playsInline
-          preload="auto"
+          preload="metadata"
           onClick={(e) => void togglePlay(e)}
           onLoadedMetadata={(e) => {
             const v = e.currentTarget;
@@ -192,7 +198,9 @@ export function LuxuryVideoPlayer({
           onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
           onError={() => setVideoError(true)}
           className={`relative z-10 w-full h-full cursor-pointer ${
-            objectFit === 'contain' ? 'object-contain' : 'object-cover'
+            objectFit === 'contain'
+              ? 'object-contain object-center'
+              : 'object-cover object-center'
           }`}
         />
       ) : (

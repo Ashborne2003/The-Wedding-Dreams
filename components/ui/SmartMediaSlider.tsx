@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight, Film } from 'lucide-react';
 import { MediaGalleryItem } from '@/lib/twd-types';
 import { buildPrioritizedMediaSlides } from '@/lib/media-priority';
 import { useMediaUrl } from '@/hooks/useMediaUrl';
+import { useResponsiveVideoSrc } from '@/hooks/useResponsiveVideoSrc';
 import { LuxuryImage } from '@/components/ui/LuxuryImage';
 
 interface SmartMediaSliderProps {
@@ -31,19 +32,23 @@ interface SmartMediaSliderProps {
  */
 function AutoPlaySlideVideo({
   src,
+  mobileSrc,
   posterUrl,
   deferOffscreen,
 }: {
   src: string;
+  mobileSrc?: string;
   posterUrl?: string;
   deferOffscreen: boolean;
 }) {
-  const { resolvedUrl } = useMediaUrl(src);
+  const { effectiveSrc } = useResponsiveVideoSrc({
+    desktopSrc: src,
+    mobileSrc,
+    quality: 'good',
+  });
   const { resolvedUrl: resolvedPoster } = useMediaUrl(posterUrl);
   const videoRef = useRef<HTMLVideoElement>(null);
   const [isVisible, setIsVisible] = useState(!deferOffscreen);
-
-  const effectiveSrc = src.startsWith('idb://') ? resolvedUrl : resolvedUrl || src;
 
   useEffect(() => {
     if (!deferOffscreen || typeof IntersectionObserver === 'undefined') return;
@@ -95,12 +100,12 @@ function AutoPlaySlideVideo({
       ref={videoRef}
       key={effectiveSrc}
       src={effectiveSrc}
-      poster={resolvedPoster || undefined}
+      poster={resolvedPoster || '/images/hero-destination-palace.jpg'}
       autoPlay={!deferOffscreen || isVisible}
       muted
       loop
       playsInline
-      preload={deferOffscreen ? 'none' : 'auto'}
+      preload="metadata"
       onLoadedData={(e) => {
         const el = e.currentTarget;
         el.muted = true;
@@ -113,7 +118,7 @@ function AutoPlaySlideVideo({
           el.play().catch(() => {});
         }
       }}
-      className="w-full h-full object-cover"
+      className="w-full h-full object-cover object-center"
     />
   );
 }
@@ -245,6 +250,7 @@ export function SmartMediaSlider({
             <AutoPlaySlideVideo
               key={`${activeSlide.id}-${activeSlide.url}`}
               src={activeSlide.url}
+              mobileSrc={activeSlide.mobileUrl}
               posterUrl={activeSlide.posterUrl}
               deferOffscreen={deferOffscreenVideos}
             />

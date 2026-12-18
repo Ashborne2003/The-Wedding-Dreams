@@ -43,10 +43,12 @@ const ADMIN_ITEMS_PER_PAGE = 10;
 
 interface PartnerApplicationsTabProps {
   onNotify: (msg: string) => void;
+  canDelete?: boolean;
 }
 
 export function PartnerApplicationsTab({
   onNotify,
+  canDelete = true,
 }: PartnerApplicationsTabProps) {
   const {
     data,
@@ -454,14 +456,16 @@ export function PartnerApplicationsTab({
                               <EyeOff className="w-3.5 h-3.5" />
                               <span>Unpublish / Toggle</span>
                             </button>
-                            <button
-                              type="button"
-                              onClick={() => setPendingDeleteLive(app)}
-                              className="px-3 py-2 border border-[#9E1B24]/35 bg-[#FFFDF9] hover:bg-[#9E1B24] text-xs font-medium text-[#9E1B24] hover:text-[#FFFDF9] inline-flex items-center gap-1.5 transition-colors cursor-pointer rounded-lg"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                              <span>Delete Live</span>
-                            </button>
+                            {canDelete && (
+                              <button
+                                type="button"
+                                onClick={() => setPendingDeleteLive(app)}
+                                className="px-3 py-2 border border-[#9E1B24]/35 bg-[#FFFDF9] hover:bg-[#9E1B24] text-xs font-medium text-[#9E1B24] hover:text-[#FFFDF9] inline-flex items-center gap-1.5 transition-colors cursor-pointer rounded-lg"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                                <span>Delete Live</span>
+                              </button>
+                            )}
                           </>
                         )}
                       </>
@@ -478,14 +482,16 @@ export function PartnerApplicationsTab({
                       </button>
                     )}
 
-                    <button
-                      type="button"
-                      onClick={() => setPendingDelete(app)}
-                      aria-label={`Delete ${app.businessName} application`}
-                      className="p-2 border border-[#9E1B24]/35 bg-[#FFFDF9] hover:bg-[#9E1B24] text-[#9E1B24] hover:text-[#FFFDF9] transition-colors cursor-pointer rounded-lg"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
+                    {canDelete && (
+                      <button
+                        type="button"
+                        onClick={() => setPendingDelete(app)}
+                        aria-label={`Delete ${app.businessName} application`}
+                        className="p-2 border border-[#9E1B24]/35 bg-[#FFFDF9] hover:bg-[#9E1B24] text-[#9E1B24] hover:text-[#FFFDF9] transition-colors cursor-pointer rounded-lg"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
                   </div>
                 </div>
               </article>

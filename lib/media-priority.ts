@@ -4,6 +4,7 @@ export interface PrioritizedMediaSlide {
   id: string;
   type: 'video' | 'image';
   url: string;
+  mobileUrl?: string;
   posterUrl?: string;
   caption?: string;
   fileName?: string;
@@ -95,6 +96,7 @@ export function buildPrioritizedMediaSlides(params: {
         pushUniqueVideo({
           id: item.id || `gallery-video-${idx}`,
           url: item.url,
+          mobileUrl: item.mobileUrl,
           posterUrl: item.posterUrl,
           caption: item.caption,
           fileName: item.fileName,

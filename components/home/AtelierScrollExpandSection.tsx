@@ -17,7 +17,7 @@ export function AtelierScrollExpandSection() {
     cfg?.mediaUrl?.trim() || DEFAULT_ATELIER_SHOWCASE.mediaUrl;
   const effectiveSrc =
     mediaType === 'video'
-      ? optimizeCloudinaryVideoUrl(rawMediaUrl)
+      ? optimizeCloudinaryVideoUrl(rawMediaUrl, { quality: 'good' })
       : rawMediaUrl;
   const posterUrl =
     cfg?.posterUrl?.trim() || DEFAULT_ATELIER_SHOWCASE.posterUrl;

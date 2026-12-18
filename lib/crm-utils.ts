@@ -54,6 +54,54 @@ export function formatLakhsOrCrores(lakhs: number): string {
   return `₹${lakhs.toFixed(lakhs >= 10 ? 1 : 2)} L`;
 }
 
+/**
+ * Returns today's calendar date (`YYYY-MM-DD`) in IST (`Asia/Kolkata`).
+ */
+export function getTodayISTDateString(now: Date = new Date()): string {
+  try {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Kolkata',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).formatToParts(now);
+    const y = parts.find((p) => p.type === 'year')?.value;
+    const m = parts.find((p) => p.type === 'month')?.value;
+    const d = parts.find((p) => p.type === 'day')?.value;
+    if (y && m && d) return `${y}-${m}-${d}`;
+  } catch {
+    // Fallback to UTC+5:30 offset calculation
+  }
+  const istMs = now.getTime() + 5.5 * 60 * 60 * 1000;
+  return new Date(istMs).toISOString().slice(0, 10);
+}
+
+export type FollowUpUrgency = 'overdue' | 'due-today' | 'upcoming' | 'none';
+
+export function isClosedOrArchivedLeadStatus(status: string): boolean {
+  const s = (status || '').trim().toLowerCase();
+  return (
+    s === 'booked' ||
+    s === 'lost' ||
+    s.includes('closed') ||
+    s.includes('won') ||
+    s.includes('archived')
+  );
+}
+
+export function getLeadFollowUpUrgency(
+  lead: Pick<CRMLead, 'nextFollowUpDate' | 'status'>,
+  todayIST: string = getTodayISTDateString()
+): FollowUpUrgency {
+  const rawDate = (lead.nextFollowUpDate ?? '').trim().slice(0, 10);
+  if (!rawDate || isClosedOrArchivedLeadStatus(lead.status)) {
+    return 'none';
+  }
+  if (rawDate < todayIST) return 'overdue';
+  if (rawDate === todayIST) return 'due-today';
+  return 'upcoming';
+}
+
 function escapeCSVCell(value: string | number | undefined | null): string {
   const raw = String(value ?? '').replace(/\r?\n/g, ' ');
   // Guard against spreadsheet formula injection
@@ -76,7 +124,8 @@ export function exportLeadsToCSV(leads: CRMLead[], filename?: string): void {
     'Budget Range',
     'Estimated Value (Lakhs)',
     'Interested In',
-    'Next Follow-Up Date',
+    'Assigned To',
+    'Next Follow-Up',
     'Notes Count',
     'Internal Notes',
     'Message',
@@ -97,6 +146,7 @@ export function exportLeadsToCSV(leads: CRMLead[], filename?: string): void {
     escapeCSVCell(lead.budgetRange),
     escapeCSVCell(estimateLeadLakhs(lead)),
     escapeCSVCell(lead.interestedIn),
+    escapeCSVCell(lead.assignedTo?.trim() || 'Unassigned'),
     escapeCSVCell(lead.nextFollowUpDate || ''),
     escapeCSVCell(lead.notes?.length || 0),
     escapeCSVCell((lead.notes || []).map((n) => n.text).join(' | ')),
