@@ -1,10 +1,11 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 import { motion, AnimatePresence } from 'motion/react';
-import { ArrowRight, Menu, X } from 'lucide-react';
+import { ArrowRight, Menu, User, X } from 'lucide-react';
 import { useTWDData } from '@/context/TWDDataContext';
 import { ActiveView } from '@/lib/twd-types';
 import { MagneticButton } from '@/components/ui/MagneticButton';
@@ -28,8 +29,15 @@ export function BrandLogoMark({
   showTagline?: boolean;
 }) {
   const { data } = useTWDData();
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    setMounted(true);
+  }, []);
   const isHero = tone === 'hero';
-  const logoSrc = data.brand.logoDataUrl || '/images/logo-full-bg-rem.png';
+  const logoSrc =
+    mounted && data.brand.logoDataUrl
+      ? data.brand.logoDataUrl
+      : '/images/logo-full-bg-rem.png';
 
   return (
     <div
@@ -58,10 +66,15 @@ export function BrandLogoMark({
 }
 
 export function Navbar() {
-  const { activeView, navigateTo, startInquiry } = useTWDData();
+  const { activeView, clientUser, navigateTo, startInquiry } = useTWDData();
+  const [mounted, setMounted] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useGSAP(
     () => {
@@ -113,6 +126,10 @@ export function Navbar() {
   }, [mobileMenuOpen]);
 
   const isIvoryBar = isScrolled || activeView !== 'home' || mobileMenuOpen;
+  const clientFirstName =
+    clientUser?.isClient && clientUser.fullName
+      ? clientUser.fullName.split(/\s+/)[0]
+      : null;
 
   const handleNavClick = (view: ActiveView) => {
     setMobileMenuOpen(false);
@@ -143,7 +160,7 @@ export function Navbar() {
           {/* Center: Editorial Navigation Links (switches to Hamburger below xl / 1280px) */}
           <nav
             aria-label="Primary Navigation"
-            className="hidden xl:flex items-center justify-center gap-4 2xl:gap-6 min-w-0"
+            className="hidden xl:flex items-center justify-center gap-3.5 2xl:gap-5 min-w-0"
           >
             {NAV_ITEMS.map((item) => {
               const isActive = activeView === item.view;
@@ -178,19 +195,30 @@ export function Navbar() {
           </nav>
 
           <div className="flex items-center shrink-0">
-            {/* Right: Global Predictive Search + Magnetic Plan Your Wedding CTA Pill */}
-            <div className="hidden xl:flex items-center gap-2.5 2xl:gap-3 shrink-0">
+            {/* Right: Global Predictive Search + Client Sign In / User Pill + Plan Your Wedding CTA */}
+            <div className="hidden xl:flex items-center gap-2 2xl:gap-2.5 shrink-0">
               <GlobalPredictiveSearch
                 tone={isIvoryBar ? 'light' : 'hero'}
                 variant="header"
               />
+              <Link
+                href="/my-wedding"
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-medium tracking-[0.02em] transition-colors whitespace-nowrap shrink-0 ${
+                  isIvoryBar
+                    ? 'border-[#C59B27]/55 bg-[#FFFDF9] text-[#1E1614] hover:border-[#9E1B24] hover:text-[#9E1B24]'
+                    : 'border-[#FFFDF9]/50 bg-[#1E1614]/30 backdrop-blur-xs text-[#FFFDF9] hover:border-[#F3DF99] hover:text-[#F3DF99]'
+                }`}
+              >
+                <User className="w-3.5 h-3.5 text-[#C59B27] shrink-0" />
+                <span>{mounted && clientFirstName ? clientFirstName : 'Sign In'}</span>
+              </Link>
               <MagneticButton
                 type="button"
                 onClick={() => {
                   setMobileMenuOpen(false);
                   startInquiry();
                 }}
-                className="group inline-flex items-center gap-1.5 2xl:gap-2 px-4 py-2 rounded-full bg-[#9E1B24] hover:bg-[#82151D] border border-[#C59B27]/50 text-[#FFFDF9] text-xs 2xl:text-sm font-medium tracking-[0.025em] transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C59B27]"
+                className="group inline-flex items-center gap-1.5 2xl:gap-2 px-3.5 2xl:px-4 py-2 rounded-full bg-[#9E1B24] hover:bg-[#82151D] border border-[#C59B27]/50 text-[#FFFDF9] text-xs 2xl:text-sm font-medium tracking-[0.025em] transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C59B27]"
               >
                 <span>Plan Your Wedding</span>
                 <span className="relative flex items-center justify-center w-4 h-4 xl:w-5 xl:h-5">
@@ -320,6 +348,18 @@ export function Navbar() {
               </div>
 
               <div className="p-6 pt-4 border-t border-[#C59B27]/25 bg-[#F3EBE0]/70 space-y-2.5 rounded-2xl">
+                <Link
+                  href="/my-wedding"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="w-full min-h-[44px] flex items-center justify-center gap-2 py-2.5 rounded-full border border-[#C59B27]/55 bg-[#FFFDF9] hover:border-[#9E1B24] text-[#1E1614] hover:text-[#9E1B24] text-xs font-medium tracking-wide transition-colors"
+                >
+                  <User className="w-4 h-4 text-[#C59B27]" />
+                  <span>
+                    {mounted && clientFirstName
+                      ? `${clientFirstName} · My Wedding`
+                      : 'Sign In · My Wedding'}
+                  </span>
+                </Link>
                 <button
                   type="button"
                   onClick={() => {

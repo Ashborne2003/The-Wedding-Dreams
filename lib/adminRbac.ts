@@ -240,6 +240,17 @@ export async function resolveAdminCaller(
   }
 
   const authUser = userData.user;
+  const metaRole =
+    typeof authUser.user_metadata?.role === 'string'
+      ? authUser.user_metadata.role.trim().toLowerCase()
+      : '';
+  const appRole =
+    typeof authUser.app_metadata?.role === 'string'
+      ? authUser.app_metadata.role.trim().toLowerCase()
+      : '';
+  const isPrimaryFounderEmail =
+    (authUser.email ?? '').trim().toLowerCase() === 'itsmevivek2003@gmail.com';
+
   const dbClient =
     serviceClient ??
     createClient(supabaseUrl, anonKey, {
@@ -247,8 +258,7 @@ export async function resolveAdminCaller(
       global: { headers: { Authorization: `Bearer ${accessToken}` } },
     });
 
-  // Zero-Lockout Guarantee: If `admin_users` table does not exist yet or user has
-  // no row yet, default to Founder (Full Access).
+  // Prioritize admin_users & primary Founder check BEFORE client metadata checks.
   try {
     const { data: row, error: rowErr } = await dbClient
       .from('admin_users')
@@ -257,6 +267,35 @@ export async function resolveAdminCaller(
       .maybeSingle();
 
     if (rowErr || !row) {
+      if (!isPrimaryFounderEmail) {
+        if (metaRole === 'client' || appRole === 'client') {
+          return {
+            ok: false,
+            status: 403,
+            error: 'Client accounts cannot access Atelier Control.',
+          };
+        }
+
+        // Extra defense: block if this auth user already exists in client_profiles
+        const { data: clientProfileRow } = await dbClient
+          .from('client_profiles')
+          .select('id')
+          .eq('id', authUser.id)
+          .maybeSingle()
+          .then(
+            (r) => r,
+            () => ({ data: null })
+          );
+
+        if (clientProfileRow) {
+          return {
+            ok: false,
+            status: 403,
+            error: 'Client accounts cannot access Atelier Control.',
+          };
+        }
+      }
+
       return {
         ok: true,
         serviceClient,

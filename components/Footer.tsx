@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { motion } from 'motion/react';
 import {
@@ -30,6 +30,10 @@ const FEATURED_DESTINATIONS = [
 export function Footer() {
   const { navigateTo, applyShortlistAndNavigate, startInquiry, data } =
     useTWDData();
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    setMounted(true);
+  }, []);
   const footerRef = useRef<HTMLElement>(null);
   useLuxuryScrollAnimations(footerRef);
 
@@ -101,7 +105,7 @@ export function Footer() {
                   onClick={() => navigateTo('venues')}
                   className="hover:text-[#9E1B24] transition-colors cursor-pointer rounded-xl"
                 >
-                  Curated Venues ({data.venues.length})
+                  Curated Venues{mounted ? ` (${data.venues.length})` : ''}
                 </button>
               </li>
               <li>
@@ -110,7 +114,7 @@ export function Footer() {
                   onClick={() => navigateTo('vendors')}
                   className="hover:text-[#9E1B24] transition-colors cursor-pointer rounded-xl"
                 >
-                  Master Artisans ({data.vendors.length})
+                  Master Artisans{mounted ? ` (${data.vendors.length})` : ''}
                 </button>
               </li>
               <li>
@@ -244,7 +248,7 @@ export function Footer() {
         </div>
 
         <div className="py-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-[#5C4F47]">
-          <p>© 2026 The Wedding Dreams. All rights reserved. <br /> Design &amp; develop by Vivek Verma</p>
+          <p>© 2026 The Wedding Dreams. All rights reserved. <br /> <a href="tel:8929194345">Design &amp; develop by Vivek Verma</a></p>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
             <Link
               href="/privacy-policy"

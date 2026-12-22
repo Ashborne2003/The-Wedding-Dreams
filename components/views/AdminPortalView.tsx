@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import { motion, AnimatePresence } from 'motion/react';
 import type { Session } from '@supabase/supabase-js';
 import {
@@ -17,6 +18,7 @@ import {
   Loader2,
   LogOut,
   Menu,
+  MessageSquare,
   MessageSquareQuote,
   RefreshCw,
   ShieldAlert,
@@ -45,6 +47,10 @@ import { PartnerApplicationsTab } from '@/components/admin/PartnerApplicationsTa
 import { CareersHRTab } from '@/components/admin/CareersHRTab';
 import { ActivityLogTab } from '@/components/admin/ActivityLogTab';
 import { TeamAccessTab } from '@/components/admin/TeamAccessTab';
+import {
+  BookingConversionPrefill,
+  ClientsChatTab,
+} from '@/components/admin/ClientsChatTab';
 
 type AdminTab =
   | 'overview'
@@ -56,6 +62,7 @@ type AdminTab =
   | 'real-weddings'
   | 'testimonials'
   | 'crm'
+  | 'clients'
   | 'activity-log'
   | 'team';
 
@@ -89,7 +96,10 @@ export function AdminPortalView() {
   const [rbacProfile, setRbacProfile] = useState<AdminUserProfile | null>(null);
   const [rbacLoading, setRbacLoading] = useState(false);
   const [deactivatedLocked, setDeactivatedLocked] = useState(false);
+  const [clientAccountBlocked, setClientAccountBlocked] = useState(false);
   const [teamMemberNames, setTeamMemberNames] = useState<string[]>([]);
+  const [prefillClientBooking, setPrefillClientBooking] =
+    useState<BookingConversionPrefill | null>(null);
 
   useEffect(() => {
     const saved = getActiveStaffName();
@@ -195,6 +205,7 @@ export function AdminPortalView() {
     let cancelled = false;
     setRbacLoading(true);
     setDeactivatedLocked(false);
+    setClientAccountBlocked(false);
 
     void (async () => {
       try {
@@ -206,9 +217,15 @@ export function AdminPortalView() {
         const json = (await res.json().catch(() => ({}))) as {
           ok?: boolean;
           profile?: AdminUserProfile;
+          error?: string;
         };
 
         if (cancelled) return;
+
+        if (res.status === 403) {
+          setClientAccountBlocked(true);
+          return;
+        }
 
         if (res.ok && json.ok && json.profile) {
           if (!json.profile.is_active) {
@@ -286,6 +303,8 @@ export function AdminPortalView() {
           return effectivePermissions.careers;
         case 'crm':
           return effectivePermissions.leads;
+        case 'clients':
+          return effectiveRole === 'Operations';
         case 'activity-log':
           return effectivePermissions.activity_log;
         case 'team':
@@ -307,6 +326,7 @@ export function AdminPortalView() {
     const candidateOrder: AdminTab[] = [
       'overview',
       'crm',
+      'clients',
       'venues',
       'vendors',
       'partners',
@@ -324,6 +344,51 @@ export function AdminPortalView() {
       }
     }
   }, [activeTab, authenticatedUserId, isTabAllowed, rbacLoading]);
+
+  // Strict Isolation: Client accounts must NEVER enter /atelier-control
+  if (clientAccountBlocked) {
+    return (
+      <div className="min-h-screen bg-[#FBF7F0] text-[#1E1614] px-5 flex items-center justify-center">
+        <div className="w-full max-w-md bg-[#FFFDF9] border border-[#C59B27]/55 p-8 space-y-5 text-center shadow-[0_20px_50px_-30px_rgba(30,22,20,0.22)] rounded-2xl">
+          <ShieldAlert className="w-10 h-10 text-[#7A1620] mx-auto" />
+          <div className="space-y-2">
+            <p className="text-[11px] uppercase tracking-[0.18em] text-[#7A1620] font-medium">
+              Client Portal Account
+            </p>
+            <h1 className="font-serif text-3xl text-[#1E1614]">
+              Atelier Control is Staff-Only
+            </h1>
+            <p className="text-xs text-[#5C4F47] leading-relaxed">
+              You are currently signed in with a client account. Please visit
+              your personal My Wedding Concierge portal to view saved
+              shortlists, chat, and proposals.
+            </p>
+          </div>
+          <div className="flex flex-col gap-2.5">
+            <Link
+              href="/my-wedding"
+              className="w-full h-10 bg-[#7A1620] hover:bg-[#5F1018] text-[#FBF7F0] text-xs font-medium rounded-xl inline-flex items-center justify-center transition-colors"
+            >
+              Go to My Wedding Portal
+            </Link>
+            <button
+              type="button"
+              onClick={() => {
+                setClientAccountBlocked(false);
+                if (supabase) {
+                  void supabase.auth.signOut().catch(() => null);
+                }
+                setSession(null);
+              }}
+              className="w-full h-10 bg-[#FBF7F0] hover:bg-[#F3EBE0] border border-[#C59B27]/55 text-[#1E1614] text-xs font-medium rounded-xl inline-flex items-center justify-center transition-colors cursor-pointer"
+            >
+              Sign Out & Switch Account
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   // Immediate Lockout Screen for Deactivated Accounts
   if (deactivatedLocked) {
@@ -480,6 +545,11 @@ export function AdminPortalView() {
       icon: Kanban,
       count: data.leads.length,
       badgeAccent: newLeadsCount > 0,
+    },
+    {
+      id: 'clients',
+      label: 'Clients & Chat',
+      icon: MessageSquare,
     },
     {
       id: 'partners',
@@ -870,6 +940,30 @@ export function AdminPortalView() {
               onlyAssignedLeads={onlyAssignedLeads}
               currentAdminName={rbacProfile?.full_name || staffName}
               teamMemberNames={teamMemberNames}
+              onConvertLeadToClientPortal={
+                isTabAllowed('clients')
+                  ? (lead) => {
+                      setPrefillClientBooking({
+                        leadId: lead.id,
+                        coupleName: lead.coupleName,
+                        email: lead.email,
+                        phone: lead.phone,
+                        city: lead.location,
+                      });
+                      setSelectedLeadId(null);
+                      setActiveTab('clients');
+                    }
+                  : undefined
+              }
+            />
+          )}
+
+          {activeTab === 'clients' && isTabAllowed('clients') && (
+            <ClientsChatTab
+              onNotify={notify}
+              prefillBooking={prefillClientBooking}
+              onClearPrefill={() => setPrefillClientBooking(null)}
+              currentPlannerName={staffName || rbacProfile?.full_name || 'Varun'}
             />
           )}
 

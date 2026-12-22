@@ -529,9 +529,29 @@ export interface CloudSyncStatus {
   };
 }
 
+export interface ClientSessionUser {
+  id: string;
+  email: string;
+  fullName: string;
+  phone?: string;
+  isClient: boolean;
+}
+
+export const PENDING_SHORTLIST_STORAGE_KEY = 'twd_pending_shortlist_item';
+
+interface PendingShortlistPayload {
+  item_type: 'venue' | 'vendor';
+  item_id: string;
+  item_name: string;
+  item_image: string | null;
+  item_location: string | null;
+}
+
 interface TWDContextValue {
   data: TWDStoreData;
   isHydrated: boolean;
+  clientUser: ClientSessionUser | null;
+  signOutClient: () => Promise<void>;
   cloudStatus: CloudSyncStatus;
   syncFromSupabase: (includeLeads?: boolean) => Promise<void>;
   seedSupabaseWithCurrentData: () => Promise<{ ok: boolean; message: string }>;
@@ -689,12 +709,16 @@ export function TWDDataProvider({
   children: React.ReactNode;
   initialView?: ActiveView;
 }) {
-  const data = useSyncExternalStore(
-    subscribeStore,
-    readStoreFromLocalStorage,
-    getServerSnapshot
-  );
-  const isHydrated = true;
+  const [data, setData] = useState<TWDStoreData>(INITIAL_STORE_DATA);
+  const [isHydrated, setIsHydrated] = useState(false);
+
+  useEffect(() => {
+    setData(readStoreFromLocalStorage());
+    setIsHydrated(true);
+    return subscribeStore(() => {
+      setData(readStoreFromLocalStorage());
+    });
+  }, []);
   const [activeView, setActiveView] = useState<ActiveView>(initialView);
   const [filters, setFilters] = useState<DirectoryFilters>(DEFAULT_FILTERS);
   const [inquiryPrefill, setInquiryPrefill] = useState<InquiryPrefill | null>(
@@ -706,6 +730,8 @@ export function TWDDataProvider({
   } | null>(null);
   const [storageWarning, setStorageWarning] = useState<string | null>(null);
   const [globalToast, setGlobalToast] = useState<string | null>(null);
+  const [clientUser, setClientUser] = useState<ClientSessionUser | null>(null);
+  const clientUserRef = useRef<ClientSessionUser | null>(null);
   const toastTimerRef = useRef<number | null>(null);
   const [cloudStatus, setCloudStatus] = useState<CloudSyncStatus>({
     supabaseConfigured: isSupabaseConfigured,
@@ -791,6 +817,161 @@ export function TWDDataProvider({
     },
     []
   );
+
+  // Track Supabase Client Auth session, hydrate client_shortlists, and flush pending shortlist items
+  const syncClientShortlistSession = useCallback(
+    async (
+      user: {
+        id: string;
+        email?: string | null;
+        user_metadata?: Record<string, unknown>;
+        app_metadata?: Record<string, unknown>;
+      } | null
+    ) => {
+      if (!user) {
+        clientUserRef.current = null;
+        setClientUser(null);
+        return;
+      }
+
+      const metaRole =
+        typeof user.user_metadata?.role === 'string'
+          ? user.user_metadata.role.trim().toLowerCase()
+          : '';
+      const appRole =
+        typeof user.app_metadata?.role === 'string'
+          ? user.app_metadata.role.trim().toLowerCase()
+          : '';
+      const email = (user.email ?? '').trim().toLowerCase();
+      const fullName =
+        (typeof user.user_metadata?.full_name === 'string' &&
+          user.user_metadata.full_name.trim()) ||
+        email.split('@')[0] ||
+        'Guest';
+      const phone =
+        typeof user.user_metadata?.phone === 'string'
+          ? user.user_metadata.phone.trim()
+          : '';
+
+      const nextClientUser: ClientSessionUser = {
+        id: user.id,
+        email,
+        fullName,
+        phone,
+        isClient: metaRole === 'client' || appRole === 'client',
+      };
+      clientUserRef.current = nextClientUser;
+      setClientUser(nextClientUser);
+
+      if (!supabase) return;
+
+      try {
+        // Check if there is a pending shortlist item captured before sign-in
+        let pendingItem: PendingShortlistPayload | null = null;
+        if (typeof window !== 'undefined') {
+          const rawPending = window.sessionStorage.getItem(
+            PENDING_SHORTLIST_STORAGE_KEY
+          );
+          if (rawPending) {
+            try {
+              pendingItem = JSON.parse(rawPending) as PendingShortlistPayload;
+            } catch {
+              pendingItem = null;
+            }
+            window.sessionStorage.removeItem(PENDING_SHORTLIST_STORAGE_KEY);
+          }
+        }
+
+        if (pendingItem?.item_id && pendingItem?.item_type) {
+          await supabase.from('client_shortlists').upsert(
+            {
+              user_id: user.id,
+              item_type: pendingItem.item_type,
+              item_id: pendingItem.item_id,
+              item_name: pendingItem.item_name || 'Saved Selection',
+              item_image: pendingItem.item_image,
+              item_location: pendingItem.item_location,
+            },
+            { onConflict: 'user_id,item_type,item_id' }
+          );
+          showToast(`Saved ${pendingItem.item_name} to your shortlist!`);
+        }
+
+        const { data: rows, error } = await supabase
+          .from('client_shortlists')
+          .select('item_type, item_id')
+          .eq('user_id', user.id);
+
+        if (!error && Array.isArray(rows)) {
+          const remoteVenues = rows
+            .filter((r) => r.item_type === 'venue' && r.item_id)
+            .map((r) => String(r.item_id));
+          const remoteVendors = rows
+            .filter((r) => r.item_type === 'vendor' && r.item_id)
+            .map((r) => String(r.item_id));
+
+          persistData((prev) => ({
+            ...prev,
+            shortlistedVenueIds: Array.from(
+              new Set([
+                ...remoteVenues,
+                ...(pendingItem?.item_type === 'venue'
+                  ? [pendingItem.item_id]
+                  : []),
+              ])
+            ),
+            shortlistedVendorIds: Array.from(
+              new Set([
+                ...remoteVendors,
+                ...(pendingItem?.item_type === 'vendor'
+                  ? [pendingItem.item_id]
+                  : []),
+              ])
+            ),
+          }));
+        }
+      } catch {
+        // Non-blocking if client_shortlists table is not yet created
+      }
+    },
+    [persistData, showToast]
+  );
+
+  useEffect(() => {
+    const client = supabase;
+    if (!isSupabaseConfigured || !client) return;
+    let active = true;
+
+    void client.auth.getSession().then(({ data: sessionData }) => {
+      if (!active) return;
+      void syncClientShortlistSession(sessionData.session?.user ?? null);
+    });
+
+    const {
+      data: { subscription },
+    } = client.auth.onAuthStateChange((_event, nextSession) => {
+      if (!active) return;
+      void syncClientShortlistSession(nextSession?.user ?? null);
+    });
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, [syncClientShortlistSession]);
+
+  const signOutClient = useCallback(async () => {
+    if (supabase) {
+      await supabase.auth.signOut().catch(() => null);
+    }
+    clientUserRef.current = null;
+    setClientUser(null);
+    persistData((prev) => ({
+      ...prev,
+      shortlistedVenueIds: [],
+      shortlistedVendorIds: [],
+    }));
+  }, [persistData]);
 
   const reportCloudWrite = useCallback(
     (result: { ok: boolean; error?: string }, actionLabel: string) => {
@@ -1157,32 +1338,160 @@ export function TWDDataProvider({
 
   const toggleVenueShortlist = useCallback(
     (id: string) => {
-      persistData((prev) => {
-        const exists = prev.shortlistedVenueIds.includes(id);
+      const activeUser = clientUserRef.current;
+      if (isSupabaseConfigured && supabase && !activeUser) {
+        const venue = readStoreFromLocalStorage().venues.find(
+          (v) => v.id === id
+        );
+        if (typeof window !== 'undefined') {
+          const pending: PendingShortlistPayload = {
+            item_type: 'venue',
+            item_id: id,
+            item_name: venue?.name || 'Luxury Venue',
+            item_image:
+              venue?.imageUrl ||
+              venue?.mediaGallery?.find((m) => m.type === 'image')?.url ||
+              null,
+            item_location: venue?.location || null,
+          };
+          window.sessionStorage.setItem(
+            PENDING_SHORTLIST_STORAGE_KEY,
+            JSON.stringify(pending)
+          );
+          showToast('Please sign in to shortlist venues & vendors');
+          window.location.assign('/my-wedding?auth=shortlist');
+        }
+        return;
+      }
+
+      let wasExisting = false;
+      const next = persistData((prev) => {
+        wasExisting = prev.shortlistedVenueIds.includes(id);
         return {
           ...prev,
-          shortlistedVenueIds: exists
+          shortlistedVenueIds: wasExisting
             ? prev.shortlistedVenueIds.filter((item) => item !== id)
             : [...prev.shortlistedVenueIds, id],
         };
       });
+
+      if (supabase && activeUser) {
+        const venue = next.venues.find((v) => v.id === id);
+        if (wasExisting) {
+          void supabase
+            .from('client_shortlists')
+            .delete()
+            .eq('user_id', activeUser.id)
+            .eq('item_type', 'venue')
+            .eq('item_id', id)
+            .then(
+              () => null,
+              () => null
+            );
+        } else if (venue) {
+          void supabase
+            .from('client_shortlists')
+            .upsert(
+              {
+                user_id: activeUser.id,
+                item_type: 'venue',
+                item_id: id,
+                item_name: venue.name,
+                item_image:
+                  venue.imageUrl ||
+                  venue.mediaGallery?.find((m) => m.type === 'image')?.url ||
+                  null,
+                item_location: venue.location || null,
+              },
+              { onConflict: 'user_id,item_type,item_id' }
+            )
+            .then(
+              () => null,
+              () => null
+            );
+        }
+      }
     },
-    [persistData]
+    [persistData, showToast]
   );
 
   const toggleVendorShortlist = useCallback(
     (id: string) => {
-      persistData((prev) => {
-        const exists = prev.shortlistedVendorIds.includes(id);
+      const activeUser = clientUserRef.current;
+      if (isSupabaseConfigured && supabase && !activeUser) {
+        const vendor = readStoreFromLocalStorage().vendors.find(
+          (v) => v.id === id
+        );
+        if (typeof window !== 'undefined') {
+          const pending: PendingShortlistPayload = {
+            item_type: 'vendor',
+            item_id: id,
+            item_name: vendor?.name || 'Wedding Artisan',
+            item_image:
+              vendor?.imageUrl ||
+              vendor?.mediaGallery?.find((m) => m.type === 'image')?.url ||
+              null,
+            item_location: vendor?.location || null,
+          };
+          window.sessionStorage.setItem(
+            PENDING_SHORTLIST_STORAGE_KEY,
+            JSON.stringify(pending)
+          );
+          showToast('Please sign in to shortlist venues & vendors');
+          window.location.assign('/my-wedding?auth=shortlist');
+        }
+        return;
+      }
+
+      let wasExisting = false;
+      const next = persistData((prev) => {
+        wasExisting = prev.shortlistedVendorIds.includes(id);
         return {
           ...prev,
-          shortlistedVendorIds: exists
+          shortlistedVendorIds: wasExisting
             ? prev.shortlistedVendorIds.filter((item) => item !== id)
             : [...prev.shortlistedVendorIds, id],
         };
       });
+
+      if (supabase && activeUser) {
+        const vendor = next.vendors.find((v) => v.id === id);
+        if (wasExisting) {
+          void supabase
+            .from('client_shortlists')
+            .delete()
+            .eq('user_id', activeUser.id)
+            .eq('item_type', 'vendor')
+            .eq('item_id', id)
+            .then(
+              () => null,
+              () => null
+            );
+        } else if (vendor) {
+          void supabase
+            .from('client_shortlists')
+            .upsert(
+              {
+                user_id: activeUser.id,
+                item_type: 'vendor',
+                item_id: id,
+                item_name: vendor.name,
+                item_image:
+                  vendor.imageUrl ||
+                  vendor.mediaGallery?.find((m) => m.type === 'image')?.url ||
+                  null,
+                item_location: vendor.location || null,
+              },
+              { onConflict: 'user_id,item_type,item_id' }
+            )
+            .then(
+              () => null,
+              () => null
+            );
+        }
+      }
     },
-    [persistData]
+    [persistData, showToast]
   );
 
   // VENUES CRUD
@@ -2972,6 +3281,8 @@ function triggerGoogleSheetAdminUpdateSync(lead: CRMLead): void {
       value={{
         data,
         isHydrated,
+        clientUser,
+        signOutClient,
         cloudStatus,
         syncFromSupabase,
         seedSupabaseWithCurrentData,

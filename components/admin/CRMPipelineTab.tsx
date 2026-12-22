@@ -66,6 +66,7 @@ interface CRMPipelineTabProps {
   onlyAssignedLeads?: boolean;
   currentAdminName?: string;
   teamMemberNames?: string[];
+  onConvertLeadToClientPortal?: (lead: CRMLead) => void;
 }
 
 const STAGE_STYLES: Record<LeadStatus, string> = {
@@ -109,6 +110,7 @@ export function CRMPipelineTab({
   onlyAssignedLeads = false,
   currentAdminName = '',
   teamMemberNames = [],
+  onConvertLeadToClientPortal,
 }: CRMPipelineTabProps) {
   const {
     data,
@@ -1408,13 +1410,27 @@ export function CRMPipelineTab({
                     Delete locked by Admin policy
                   </span>
                 )}
-                <button
-                  type="button"
-                  onClick={() => onSelectLead(null)}
-                  className="px-5 py-2.5 border border-[#C59B27]/50 bg-[#FBF7F0] text-xs font-medium text-[#1E1614] hover:border-[#9E1B24] cursor-pointer"
-                >
-                  Done
-                </button>
+                <div className="flex items-center gap-2">
+                  {onConvertLeadToClientPortal &&
+                    (selectedLead.status === 'Booked' ||
+                      /closed|won/i.test(selectedLead.status)) && (
+                      <button
+                        type="button"
+                        onClick={() => onConvertLeadToClientPortal(selectedLead)}
+                        className="px-4 py-2.5 bg-[#7A1620] hover:bg-[#5F1018] border border-[#C59B27]/65 text-[#FBF7F0] text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                      >
+                        <Sparkles className="w-3.5 h-3.5 text-[#F3DF99]" />
+                        <span>Convert to Client Portal</span>
+                      </button>
+                    )}
+                  <button
+                    type="button"
+                    onClick={() => onSelectLead(null)}
+                    className="px-5 py-2.5 border border-[#C59B27]/50 bg-[#FBF7F0] text-xs font-medium text-[#1E1614] hover:border-[#9E1B24] cursor-pointer"
+                  >
+                    Done
+                  </button>
+                </div>
               </div>
             </motion.aside>
           </motion.div>
