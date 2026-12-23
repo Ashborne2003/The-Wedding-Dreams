@@ -436,9 +436,14 @@ export function ClientPortalView() {
       if (typeof window !== 'undefined') {
         window.sessionStorage.setItem(CLIENT_OAUTH_INTENT_KEY, '1');
       }
+      const hasPendingShortlist =
+        typeof window !== 'undefined' &&
+        Boolean(window.sessionStorage.getItem('twd_pending_shortlist_item'));
       const redirectTo =
         typeof window !== 'undefined'
-          ? `${window.location.origin}/my-wedding`
+          ? hasPendingShortlist
+            ? `${window.location.origin}/my-wedding?auth=shortlist`
+            : `${window.location.origin}/my-wedding`
           : undefined;
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',

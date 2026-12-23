@@ -7,6 +7,7 @@ import type { Session } from '@supabase/supabase-js';
 import {
   AlertTriangle,
   BookHeart,
+  Box,
   Briefcase,
   Building2,
   CheckCircle2,
@@ -51,6 +52,7 @@ import {
   BookingConversionPrefill,
   ClientsChatTab,
 } from '@/components/admin/ClientsChatTab';
+import { DecorStudioTab } from '@/components/admin/DecorStudioTab';
 
 type AdminTab =
   | 'overview'
@@ -63,6 +65,7 @@ type AdminTab =
   | 'testimonials'
   | 'crm'
   | 'clients'
+  | 'decor-studio'
   | 'activity-log'
   | 'team';
 
@@ -305,6 +308,12 @@ export function AdminPortalView() {
           return effectivePermissions.leads;
         case 'clients':
           return effectiveRole === 'Operations';
+        case 'decor-studio':
+          return (
+            effectiveRole === 'Operations' ||
+            effectiveRole === 'Sales' ||
+            effectivePermissions.venues
+          );
         case 'activity-log':
           return effectivePermissions.activity_log;
         case 'team':
@@ -317,7 +326,7 @@ export function AdminPortalView() {
           return false;
       }
     },
-    [effectivePermissions, isFullAccessRole]
+    [effectivePermissions, effectiveRole, isFullAccessRole]
   );
 
   // Auto-select the first permitted tab on login so restricted users never land on a restricted tab
@@ -327,6 +336,7 @@ export function AdminPortalView() {
       'overview',
       'crm',
       'clients',
+      'decor-studio',
       'venues',
       'vendors',
       'partners',
@@ -550,6 +560,11 @@ export function AdminPortalView() {
       id: 'clients',
       label: 'Clients & Chat',
       icon: MessageSquare,
+    },
+    {
+      id: 'decor-studio',
+      label: '3D Decor Studio',
+      icon: Box,
     },
     {
       id: 'partners',
@@ -965,6 +980,10 @@ export function AdminPortalView() {
               onClearPrefill={() => setPrefillClientBooking(null)}
               currentPlannerName={staffName || rbacProfile?.full_name || 'Varun'}
             />
+          )}
+
+          {activeTab === 'decor-studio' && isTabAllowed('decor-studio') && (
+            <DecorStudioTab onNotify={notify} />
           )}
 
           {activeTab === 'activity-log' && isTabAllowed('activity-log') && (

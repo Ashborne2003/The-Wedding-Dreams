@@ -91,6 +91,7 @@ export async function POST(
     let mediaType: 'image' | 'video' = 'image';
     let uploadedByName = '';
     let formFile: File | null = null;
+    let base64ImageDataUrl = '';
 
     if (contentType.includes('multipart/form-data')) {
       const formData = await request.formData();
@@ -121,6 +122,8 @@ export async function POST(
         title?: string;
         caption?: string;
         media_url?: string;
+        media_data_url?: string;
+        image_base64?: string;
         media_type?: 'image' | 'video';
         uploaded_by_name?: string;
       };
@@ -129,6 +132,11 @@ export async function POST(
       title = (body.title ?? '').trim();
       caption = (body.caption ?? '').trim();
       mediaUrl = (body.media_url ?? '').trim();
+      base64ImageDataUrl = (
+        body.media_data_url ??
+        body.image_base64 ??
+        ''
+      ).trim();
       mediaType = body.media_type === 'video' ? 'video' : 'image';
       uploadedByName = (body.uploaded_by_name ?? '').trim();
     }
@@ -171,6 +179,50 @@ export async function POST(
         .from(SUPABASE_STORAGE_BUCKET)
         .upload(path, buffer, {
           contentType: formFile.type || undefined,
+          upsert: false,
+        });
+      if (uploadErr) {
+        return NextResponse.json(
+          { ok: false, error: uploadErr.message || 'Storage upload failed.' },
+          { status: 500 }
+        );
+      }
+      const { data: pubData } = resolved.serviceClient.storage
+        .from(SUPABASE_STORAGE_BUCKET)
+        .getPublicUrl(path);
+      mediaUrl = pubData?.publicUrl || '';
+    } else if (base64ImageDataUrl) {
+      const match = base64ImageDataUrl.match(
+        /^data:(image\/(?:png|jpeg|jpg|webp));base64,(.+)$/i
+      );
+      if (!match) {
+        return NextResponse.json(
+          {
+            ok: false,
+            error: 'Invalid base64 image format. Expected PNG, JPEG, or WebP.',
+          },
+          { status: 400 }
+        );
+      }
+      const mimeType = match[1].toLowerCase();
+      const ext = mimeType.includes('png')
+        ? 'png'
+        : mimeType.includes('webp')
+          ? 'webp'
+          : 'jpg';
+      const buffer = Buffer.from(match[2], 'base64');
+      if (buffer.length === 0) {
+        return NextResponse.json(
+          { ok: false, error: 'Image payload is empty.' },
+          { status: 400 }
+        );
+      }
+      mediaType = 'image';
+      const path = `event-decor/${eventId}/${Date.now()}-3d-concept.${ext}`;
+      const { error: uploadErr } = await resolved.serviceClient.storage
+        .from(SUPABASE_STORAGE_BUCKET)
+        .upload(path, buffer, {
+          contentType: mimeType,
           upsert: false,
         });
       if (uploadErr) {
