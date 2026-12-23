@@ -6,14 +6,20 @@ import {
   JobApplication,
   JobOpening,
   PartnerApplication,
+  ProcessTimelineStageItem,
+  QuizStepItem,
   RealWedding,
   SignatureExperienceItem,
   SiteContent,
+  TimelineLineStyle,
+  TrendingLocationItem,
   TWDStoreData,
   Vendor,
   Venue,
+  WhyChooseCardItem,
 } from './twd-types';
 import { INITIAL_VENDORS_70 } from './twd-vendors-seed';
+import { DEFAULT_BUDGET_CONFIG } from './budgetPricingConfig';
 
 const IMG = {
   palace: '/images/hero-destination-palace.jpg',
@@ -1124,12 +1130,402 @@ export const DEFAULT_SIGNATURE_EXPERIENCES: SignatureExperienceItem[] = [
   },
 ];
 
+export const DEFAULT_TRENDING_LOCATIONS: TrendingLocationItem[] = [
+  {
+    id: 'loc-delhi-ncr',
+    label: 'Delhi NCR',
+    meta: 'Estates & Farmhouses',
+    locationQuery: 'Delhi NCR',
+    image: '/images/hero-grand-reception.jpg',
+  },
+  {
+    id: 'loc-udaipur',
+    label: 'Udaipur',
+    meta: 'Lake Palaces',
+    locationQuery: 'Udaipur Rajasthan',
+    image: '/images/hero-destination-palace.jpg',
+  },
+  {
+    id: 'loc-jaipur',
+    label: 'Jaipur',
+    meta: 'Royal Forts',
+    locationQuery: 'Jaipur Rajasthan',
+    image: '/images/scenography-mandap.jpg',
+  },
+  {
+    id: 'loc-jim-corbett',
+    label: 'Jim Corbett',
+    meta: 'Wilderness Resorts',
+    locationQuery: 'Jim Corbett Uttarakhand',
+    image: '/images/hero-engagement-floral.jpg',
+  },
+  {
+    id: 'loc-jodhpur',
+    label: 'Jodhpur',
+    meta: 'Heritage Havelis',
+    locationQuery: 'Jodhpur Rajasthan',
+    image: '/images/scenography-chandeliers.jpg',
+  },
+  {
+    id: 'loc-uttarakhand',
+    label: 'Uttarakhand',
+    meta: 'Himalayan Retreats',
+    locationQuery: 'Mussoorie Uttarakhand',
+    image: '/images/why-atelier-control.jpg',
+  },
+];
+
+export const DEFAULT_WHY_CHOOSE_CARDS: WhyChooseCardItem[] = [
+  {
+    id: 'years-experience',
+    index: '01',
+    stat: '15+',
+    title: 'Years of Experience',
+    description:
+      'Over a decade and a half of orchestrating grand heritage palaces and intimate luxury celebrations.',
+    imageUrl: '/images/why-heritage-experience.jpg',
+    imageAlt:
+      'Sunlit Rajasthan heritage palace courtyard styled with marigold, blush roses, and antique brass urlis',
+  },
+  {
+    id: 'direct-atelier-control',
+    index: '02',
+    stat: '100%',
+    title: 'Direct Atelier Control',
+    description:
+      'In-house architectural scenography, floral production, and logistics with zero third-party compromise.',
+    imageUrl: '/images/why-atelier-control.jpg',
+    imageAlt:
+      'Master floral designers and set architects styling a bespoke ivory lotus mandap inside a sunlit glass pavilion',
+  },
+  {
+    id: 'weddings-annually',
+    index: '03',
+    stat: 'Max 12',
+    title: 'Weddings Annually',
+    description:
+      'Strictly capped every year so every family receives undivided creative direction and personal devotion.',
+    imageUrl: '/images/why-intimate-devotion.jpg',
+    imageAlt:
+      'Intimate candlelit lakeside Indian wedding dining table with antique gold flatware and ivory silk linen',
+  },
+  {
+    id: 'vip-diplomatic-protocol',
+    index: '04',
+    stat: '24×7',
+    title: 'VIP Diplomatic Protocol',
+    description:
+      'Discreet hospitality, private concierge, and round-the-clock war-room management for high-profile guests.',
+    imageUrl: '/images/why-vip-protocol.jpg',
+    imageAlt:
+      'Vintage luxury arrival fleet and uniformed palace hospitality concierges preparing traditional rose-petal welcomes',
+  },
+];
+
+export const DEFAULT_TIMELINE_LINE_STYLE: TimelineLineStyle = 'royal-thread';
+
+export const DEFAULT_PROCESS_STAGES: ProcessTimelineStageItem[] = [
+  {
+    id: 'stage-01',
+    number: '01',
+    badge: 'Stage 01',
+    title: 'Private Family Consultation',
+    description:
+      'Understanding family traditions, vision, guest list, and comfort.',
+    deliverable: 'Bespoke Celebration Brief & Family Ritual Calendar',
+    mediaType: 'none',
+    mediaUrl: '',
+  },
+  {
+    id: 'stage-02',
+    number: '02',
+    badge: 'Stage 02',
+    title: 'Venue Shortlisting & Vendor Shortlisting',
+    description:
+      'Curated matches from our verified palaces, resorts, and 14-category vendor network.',
+    deliverable: 'Comparative Property Dossier & Master Artisan Matrix',
+    mediaType: 'none',
+    mediaUrl: '',
+  },
+  {
+    id: 'stage-03',
+    number: '03',
+    badge: 'Stage 03',
+    title: 'Walkthrough',
+    description:
+      'On-site technical recce, spatial layouts, decor mockups, and hospitality flow.',
+    deliverable: 'Scaled CAD Layouts, Lighting Plans & Culinary Tastings',
+    mediaType: 'none',
+    mediaUrl: '',
+  },
+  {
+    id: 'stage-04',
+    number: '04',
+    badge: 'Stage 04',
+    title: 'Contract',
+    description:
+      'Transparent budgeting, vendor lock-ins, compliance, and milestone agreements.',
+    deliverable: 'Zero-Hidden-Cost Ledger, NOCs & Master Run-of-Show',
+    mediaType: 'none',
+    mediaUrl: '',
+  },
+  {
+    id: 'stage-05',
+    number: '05',
+    badge: 'Stage 05',
+    title: 'Possession',
+    description:
+      'Complete on-ground execution, 24/7 war-room coordination, and seamless handover.',
+    deliverable: 'Dedicated Show Callers, Hospitality Desk & Family Concierge',
+    mediaType: 'none',
+    mediaUrl: '',
+  },
+];
+
+export const DEFAULT_QUIZ_STEPS: QuizStepItem[] = [
+  {
+    id: 'vibe',
+    tabLabel: 'Wedding Vibe',
+    questionTitle: 'Choose your signature wedding vibe',
+    questionSubtitle:
+      'Select the architectural mood and atmosphere that speaks to your celebration.',
+    selectionMode: 'single',
+    options: [
+      {
+        id: 'Royal Palace',
+        label: 'Royal Palace',
+        description:
+          'Carved sandstone courtyards, regal baraat avenues, antique brass & candlelit pheras.',
+        imageUrl: '/images/hero-destination-palace.jpg',
+        tag: 'Royal Heritage',
+        personaTitle: 'The Royal Mewar Heirloom',
+        personaCopy:
+          'Your celebration centres on monumental heritage architecture, warm candlelight on carved stone, and timeless Rajputana hospitality.',
+      },
+      {
+        id: 'Coastal Luxury',
+        label: 'Coastal Luxury',
+        description:
+          'Sun-kissed shores, cascading ivory jasmine, open-air sundowners & breezy resort buyouts.',
+        imageUrl: '/images/hero-engagement-floral.jpg',
+        tag: 'Destination Beach/Hills',
+        personaTitle: 'The Sunlit Coastal Sanctuary',
+        personaCopy:
+          'An effortless destination retreat where ocean horizons or serene lakeside vistas become the stage for unhurried, intimate rituals.',
+      },
+      {
+        id: 'Modern Minimalist',
+        label: 'Modern Minimalist',
+        description:
+          'Sculptural monochrome florals, glasshouse pavilions, suspended crystal & gallery lighting.',
+        imageUrl: '/images/scenography-chandeliers.jpg',
+        tag: 'Modern Minimal',
+        personaTitle: 'The Sculptural Modernist Gala',
+        personaCopy:
+          'Architectural precision, curated acoustic staging, and editorial floral installations define a celebration that feels bold yet serene.',
+      },
+      {
+        id: 'Grand Ballroom',
+        label: 'Grand Ballroom',
+        description:
+          'Five-star chandelier ballrooms, live Sufi & concert stages, velvet lounges & black-tie galas.',
+        imageUrl: '/images/hero-grand-reception.jpg',
+        tag: 'Sufi Night',
+        personaTitle: 'The Imperial Ballroom Soirée',
+        personaCopy:
+          'High-drama evening grandeur—soaring crystal chandeliers, orchestral live entertainment, and white-glove five-star hospitality.',
+      },
+    ],
+  },
+  {
+    id: 'guests',
+    tabLabel: 'Guest Count',
+    questionTitle: 'How many guests will celebrate with you?',
+    questionSubtitle:
+      'We match properties with ideal lawn proportions, ballroom acoustics, and room inventory.',
+    selectionMode: 'single',
+    options: [
+      {
+        id: 'Under 100',
+        label: 'Under 100 Guests',
+        description: 'Ultra-private family & close circle buyout',
+        tag: 'guests',
+        weight: 80,
+      },
+      {
+        id: '100–300',
+        label: '100 – 300 Guests',
+        description: 'Curated destination celebration & boutique palace',
+        tag: 'guests',
+        weight: 220,
+      },
+      {
+        id: '300–700',
+        label: '300 – 700 Guests',
+        description: 'Grand multi-day estate or luxury hotel takeover',
+        tag: 'guests',
+        weight: 450,
+      },
+      {
+        id: '700+',
+        label: '700+ Guests',
+        description: 'Monumental royal reception & expansive lawns',
+        tag: 'guests',
+        weight: 850,
+      },
+    ],
+  },
+  {
+    id: 'events',
+    tabLabel: 'Events & Days',
+    questionTitle: 'How many events & celebration days?',
+    questionSubtitle:
+      'Helps us calibrate venue buyout nights, multi-set changeovers, and production crews.',
+    selectionMode: 'single',
+    options: [
+      {
+        id: '1–2 Events · 1–2 Days',
+        label: '1–2 Events · 1–2 Days',
+        description: 'Focused Pheras & Reception or intimate Engagement gala',
+        tag: 'events',
+        eventsList: ['Wedding Ceremony', 'Reception'],
+      },
+      {
+        id: '3 Events · 2 Days',
+        label: '3 Events · 2 Days',
+        description: 'Mehendi, Sangeet & Wedding Ceremony weekend',
+        tag: 'events',
+        eventsList: ['Mehendi', 'Sangeet', 'Wedding Ceremony'],
+      },
+      {
+        id: '4 Events · 3 Days',
+        label: '4 Events · 3 Days',
+        description: 'Haldi, Mehendi, Sangeet & Royal Wedding + Reception',
+        tag: 'events',
+        eventsList: ['Haldi', 'Mehendi', 'Sangeet', 'Wedding Ceremony'],
+      },
+      {
+        id: '5+ Events · 3–4 Days',
+        label: '5+ Events · 3–4 Days',
+        description:
+          'Full multi-day destination takeover from Welcome Dinner to Reception',
+        tag: 'events',
+        eventsList: [
+          'Haldi',
+          'Mehendi',
+          'Sangeet',
+          'Wedding Ceremony',
+          'Reception',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'priority',
+    tabLabel: 'Top Priority',
+    questionTitle: 'What is your #1 celebration priority?',
+    questionSubtitle:
+      'We will pair your matched venues with our top-rated specialists in this discipline.',
+    selectionMode: 'single',
+    options: [
+      {
+        id: 'Decor & Architecture',
+        label: 'Decor & Architecture',
+        description:
+          'Custom 3D mandaps, floral chandeliers & spatial scenography',
+        tag: 'crown',
+        vendorCategories: ['Decorator'],
+        personaSuffix:
+          'with bespoke architectural scenography at the heart of every venue.',
+      },
+      {
+        id: 'Culinary Experience',
+        label: 'Culinary Experience',
+        description:
+          'Heirloom regional feasts, live chaat theatres & molecular bars',
+        tag: 'utensils',
+        vendorCategories: ['Caterer', 'Bar / Molecular Bar'],
+        personaSuffix:
+          'anchored by theatrical gastronomy and artisanal cocktail bars.',
+      },
+      {
+        id: 'Entertainment & Artists',
+        label: 'Entertainment & Artists',
+        description:
+          'Live Sufi bands, celebrity headliners, DJs & choreographed entries',
+        tag: 'music',
+        vendorCategories: ['Entertainment'],
+        personaSuffix:
+          'powered by unforgettable live music and concert-grade production.',
+      },
+      {
+        id: 'Guest Hospitality',
+        label: 'Guest Hospitality',
+        description:
+          'Seamless airport concierges, luxury fleets, hampers & RSVP desks',
+        tag: 'sparkles',
+        vendorCategories: [
+          'Logistics & Guest Management',
+          'Bridal & Groom Services',
+        ],
+        personaSuffix:
+          'defined by white-glove guest care from arrival to farewell.',
+      },
+    ],
+  },
+  {
+    id: 'budget',
+    tabLabel: 'Budget Range',
+    questionTitle: 'What is your estimated wedding budget?',
+    questionSubtitle:
+      'In ₹ Lakhs / Crores, guiding our venue tier and turnkey production recommendations.',
+    selectionMode: 'single',
+    options: [
+      {
+        id: '₹25L – ₹50L',
+        label: '₹25L – ₹50L',
+        description: 'Boutique luxury estates & intimate curated celebrations',
+        tag: 'budget',
+        weight: 40,
+        maxVenueLakhs: 28,
+      },
+      {
+        id: '₹50L – ₹1 Cr',
+        label: '₹50L – ₹1 Cr',
+        description:
+          'Signature farmhouses, 5-star hotels & multi-event styling',
+        tag: 'budget',
+        weight: 75,
+        maxVenueLakhs: 45,
+      },
+      {
+        id: '₹1 Cr – ₹2.5 Cr',
+        label: '₹1 Cr – ₹2.5 Cr',
+        description:
+          'Destination palace buyouts, full floral architecture & live bands',
+        tag: 'budget',
+        weight: 175,
+        maxVenueLakhs: 75,
+      },
+      {
+        id: '₹2.5 Cr+',
+        label: '₹2.5 Cr+',
+        description:
+          'Ultra-luxury royal palace takeovers & bespoke international production',
+        tag: 'budget',
+        weight: 320,
+        maxVenueLakhs: 999,
+      },
+    ],
+  },
+];
+
 export const INITIAL_SITE_CONTENT: SiteContent = {
   heroSlides: [
     {
       id: 'destination-wedding',
       indexLabel: '01',
-      category: 'Destination Wedding',
+      category: "India's Finest Heritage Weddings",
       subtitle:
         'Sunlit sandstone palaces across Udaipur, Jaipur, and the serene Himalayan foothills of Uttarakhand.',
       locationNote: 'Udaipur · Jaipur · Mussoorie · Jim Corbett',
@@ -1305,6 +1701,12 @@ export const INITIAL_SITE_CONTENT: SiteContent = {
   ],
   atelierShowcase: DEFAULT_ATELIER_SHOWCASE,
   signatureExperiences: DEFAULT_SIGNATURE_EXPERIENCES,
+  trendingLocations: DEFAULT_TRENDING_LOCATIONS,
+  whyChooseCards: DEFAULT_WHY_CHOOSE_CARDS,
+  timelineLineStyle: DEFAULT_TIMELINE_LINE_STYLE,
+  processStages: DEFAULT_PROCESS_STAGES,
+  budgetPricingConfig: DEFAULT_BUDGET_CONFIG,
+  quizSteps: DEFAULT_QUIZ_STEPS,
 };
 
 export const INITIAL_LEADS: CRMLead[] = [
@@ -1814,5 +2216,37 @@ export const INITIAL_STORE_DATA: TWDStoreData = {
     secondaryPhone: '+91 98104 69958',
     whatsappNumber: '919871211995',
     conciergeEmail: 'theweddingdreams2004@gmail.com',
+    footerBio:
+      'Born from the 1982 legacy of Dhami Tent House at Delhi Cantt, we craft luxury Indian destination weddings, bespoke ambience design, and turnkey celebration hospitality across Delhi NCR, Udaipur, Dehradun, and Nainital.',
+    officeAddress:
+      '1/202/35, Sadar Bazar Road, Near Gurudwara, Delhi Cantt, New Delhi – 110010',
+    businessTimings: '10:00 AM – 6:00 PM (Mon – Sun)',
+    socialLinks: [
+      {
+        platform: 'instagram',
+        label: 'Instagram',
+        url: 'https://www.instagram.com/theweddingdreamsbyvarunrathor?utm_source=ig_web_button_share_sheet&knvt=ZDNlZDc0MzIxNw==',
+      },
+      {
+        platform: 'youtube',
+        label: 'YouTube',
+        url: 'https://youtu.be/s6Rl-T_6oSg?si=zVw84mCWywPDJLnj',
+      },
+      {
+        platform: 'linkedin',
+        label: 'LinkedIn',
+        url: '',
+      },
+    ],
+    signatureDestinations: [
+      { label: 'Udaipur Rajasthan', location: 'Udaipur Rajasthan' },
+      { label: 'Jaipur Rajasthan', location: 'Jaipur Rajasthan' },
+      { label: 'Chattarpur Delhi', location: 'Chattarpur Delhi' },
+      { label: 'South Delhi', location: 'South Delhi' },
+      { label: 'Jim Corbett Uttarakhand', location: 'Jim Corbett Uttarakhand' },
+      { label: 'Mussoorie Uttarakhand', location: 'Mussoorie Uttarakhand' },
+      { label: 'Jodhpur Rajasthan', location: 'Jodhpur Rajasthan' },
+      { label: 'Aerocity Delhi', location: 'Aerocity Delhi' },
+    ],
   },
 };

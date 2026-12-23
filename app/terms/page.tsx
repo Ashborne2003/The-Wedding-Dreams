@@ -3,9 +3,9 @@ import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 
 export const metadata: Metadata = {
-  title: 'Terms & Conditions | The Wedding Dreams',
+  title: 'Terms & Conditions | The Wedding Dreams®',
   description:
-    'Terms & Conditions governing consultations, venue/artisan curation, and website usage for The Wedding Dreams.',
+    'Terms & Conditions governing consultations, venue/artisan curation, and website usage for The Wedding Dreams®.',
 };
 
 export default function TermsPage() {
@@ -28,7 +28,7 @@ export default function TermsPage() {
             Terms &amp; Conditions
           </h1>
           <p className="text-xs text-[#5C4F47]">
-            Effective Date: January 1, 2026 · The Wedding Dreams — A Complete
+            Effective Date: January 1, 2026 · The Wedding Dreams® — A Complete
             Event Solution
           </p>
         </header>
@@ -43,7 +43,7 @@ export default function TermsPage() {
               blueprints displayed on this website are indicative estimates for
               planning guidance. Final production quotes, venue buyouts, and
               event schedules are confirmed exclusively through a written
-              proposal and signed service agreement with The Wedding Dreams.
+              proposal and signed service agreement with The Wedding Dreams®.
             </p>
           </section>
 
@@ -65,7 +65,7 @@ export default function TermsPage() {
             </h2>
             <p>
               All editorial photography, scenography concepts, brand marks, and
-              written content on this site belong to The Wedding Dreams or its
+              written content on this site belong to The Wedding Dreams® or its
               licensed partners and may not be reproduced commercially without
               prior written permission.
             </p>

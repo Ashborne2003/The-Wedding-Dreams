@@ -9,7 +9,7 @@ export default function NotFound() {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/images/elephant-logo.png"
-            alt="The Wedding Dreams Royal Crest"
+            alt="The Wedding Dreams® Royal Crest"
             width={96}
             height={96}
             className="w-20 h-20 sm:w-24 sm:h-24 object-contain"

@@ -219,14 +219,22 @@ export function LuxuryPreloader({ onComplete }: LuxuryPreloaderProps) {
         className="relative z-10 h-full w-full flex flex-col items-center justify-center px-6 text-center pointer-events-none"
       >
         <div ref={crestRef} className="mb-6 flex items-center justify-center">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/images/elephant-logo.png"
-            alt="The Wedding Dreams Royal Crest"
-            width={104}
-            height={104}
-            className="w-20 h-20 sm:w-24 sm:h-24 object-contain drop-shadow-[0_6px_22px_rgba(197,155,39,0.35)]"
-          />
+          <div className="relative inline-flex items-center justify-center">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/images/elephant-logo.png"
+              alt="The Wedding Dreams® Royal Crest"
+              width={104}
+              height={104}
+              className="w-20 h-20 sm:w-24 sm:h-24 object-contain drop-shadow-[0_6px_22px_rgba(197,155,39,0.35)]"
+            />
+            <span
+              aria-hidden="true"
+              className="pointer-events-none select-none absolute top-0 -right-2 text-xs font-serif font-semibold leading-none text-[#C59B27]"
+            >
+              ®
+            </span>
+          </div>
         </div>
 
         <div className="inline-flex flex-col items-stretch max-w-full">
@@ -236,6 +244,9 @@ export function LuxuryPreloader({ onComplete }: LuxuryPreloaderProps) {
               className="font-serif text-2xl sm:text-4xl md:text-5xl tracking-[0.16em] text-[#FBF7F0] font-normal uppercase"
             >
               THE WEDDING DREAMS
+              <sup className="text-[0.5em] align-super ml-1 text-[#C59B27] font-sans font-semibold">
+                ®
+              </sup>
             </h2>
           </div>
 

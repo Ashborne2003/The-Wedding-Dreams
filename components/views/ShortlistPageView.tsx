@@ -104,7 +104,7 @@ export function ShortlistPageView() {
     );
 
     const sections: string[] = [
-      'Hi Team The Wedding Dreams, we shortlisted these options on your website and would love to discuss availability & pricing:',
+      'Hi Team The Wedding Dreams®, we shortlisted these options on your website and would love to discuss availability & pricing:',
     ];
     if (venueLines.length > 0) {
       sections.push(`*Shortlisted Venues:*\n${venueLines.join('\n')}`);
@@ -122,8 +122,8 @@ export function ShortlistPageView() {
     if (typeof navigator !== 'undefined' && navigator.share) {
       try {
         await navigator.share({
-          title: 'Our Wedding Shortlist · The Wedding Dreams',
-          text: 'Explore our shortlisted venues & artisans on The Wedding Dreams:',
+          title: 'Our Wedding Shortlist · The Wedding Dreams®',
+          text: 'Explore our shortlisted venues & artisans on The Wedding Dreams®:',
           url: shareUrl,
         });
         return;

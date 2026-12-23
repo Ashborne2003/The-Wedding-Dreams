@@ -1,5 +1,5 @@
 export const DUPLICATE_PARTNER_ERROR =
-  'This business/venue is already registered or currently under review on The Wedding Dreams. To update an existing listing, please contact us at +91 98712 11995.';
+  'This business/venue is already registered or currently under review on The Wedding Dreams®. To update an existing listing, please contact us at +91 98712 11995.';
 
 export function normalizePhone10(raw?: string | null): string {
   if (!raw) return '';

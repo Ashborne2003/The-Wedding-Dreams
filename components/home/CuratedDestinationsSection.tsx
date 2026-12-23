@@ -1,63 +1,50 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, ArrowUpRight, Compass } from 'lucide-react';
 import { FlowingMenu, FlowingMenuItem } from '@/components/FlowingMenu';
 import { FadeContent } from '@/components/FadeContent';
 import { useTWDData } from '@/context/TWDDataContext';
+import { DEFAULT_TRENDING_LOCATIONS } from '@/lib/twd-seed';
 
 const FALLBACK_DESTINATION_IMAGE = '/images/hero-destination-palace.jpg';
 
-const DESTINATION_ITEMS: FlowingMenuItem[] = [
-  {
-    label: 'Delhi NCR',
-    meta: 'Estates & Farmhouses',
-    locationQuery: 'Delhi NCR',
-    link: '/venues?location=Delhi%20NCR',
-    image: '/images/hero-grand-reception.jpg',
-  },
-  {
-    label: 'Udaipur',
-    meta: 'Lake Palaces',
-    locationQuery: 'Udaipur Rajasthan',
-    link: '/venues?location=Udaipur',
-    image: '/images/hero-destination-palace.jpg',
-  },
-  {
-    label: 'Jaipur',
-    meta: 'Royal Forts',
-    locationQuery: 'Jaipur Rajasthan',
-    link: '/venues?location=Jaipur',
-    image: '/images/scenography-mandap.jpg',
-  },
-  {
-    label: 'Jim Corbett',
-    meta: 'Wilderness Resorts',
-    locationQuery: 'Jim Corbett Uttarakhand',
-    link: '/venues?location=Jim%20Corbett',
-    image: '/images/hero-engagement-floral.jpg',
-  },
-  {
-    label: 'Jodhpur',
-    meta: 'Heritage Havelis',
-    locationQuery: 'Jodhpur Rajasthan',
-    link: '/venues?location=Jodhpur',
-    image: '/images/scenography-chandeliers.jpg',
-  },
-  {
-    label: 'Uttarakhand',
-    meta: 'Himalayan Retreats',
-    locationQuery: 'Mussoorie Uttarakhand',
-    link: '/venues?location=Uttarakhand',
-    image: '/images/why-atelier-control.jpg',
-  },
-];
-
 export function CuratedDestinationsSection() {
   const router = useRouter();
-  const { applyShortlistAndNavigate } = useTWDData();
+  const { applyShortlistAndNavigate, data } = useTWDData();
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    queueMicrotask(() => {
+      if (active) setMounted(true);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const destinationItems: FlowingMenuItem[] = useMemo(() => {
+    const source =
+      mounted &&
+      Array.isArray(data.siteContent.trendingLocations) &&
+      data.siteContent.trendingLocations.length > 0
+        ? data.siteContent.trendingLocations
+        : DEFAULT_TRENDING_LOCATIONS;
+
+    return source.map((loc) => {
+      const query = (loc.locationQuery || loc.label).trim();
+      return {
+        label: loc.label,
+        meta: loc.meta,
+        locationQuery: query,
+        link: `/venues?location=${encodeURIComponent(query)}`,
+        image: loc.image?.trim() || FALLBACK_DESTINATION_IMAGE,
+      };
+    });
+  }, [mounted, data.siteContent.trendingLocations]);
 
   const handleDestinationClick = (
     item: FlowingMenuItem,
@@ -110,7 +97,7 @@ export function CuratedDestinationsSection() {
       {/* Desktop Interactive FlowingMenu (768px+) */}
       <div className="hidden md:block md:h-[600px] lg:h-[640px] relative border-y border-[#C59B27]/25">
         <FlowingMenu
-          items={DESTINATION_ITEMS}
+          items={destinationItems}
           bgColor="#FBF7F0"
           textColor="#7A1620"
           marqueeBgColor="#7A1620"
@@ -135,9 +122,9 @@ export function CuratedDestinationsSection() {
 
       {/* Mobile Luxury Editorial List (< 768px) */}
       <div className="md:hidden border-y border-[#C59B27]/25 divide-y divide-[#C59B27]/25">
-        {DESTINATION_ITEMS.map((item, idx) => (
+        {destinationItems.map((item, idx) => (
           <a
-            key={item.label}
+            key={`${item.label}-${idx}`}
             href={item.link}
             onClick={(e) => handleDestinationClick(item, idx, e)}
             className="flex items-center justify-between gap-3 px-5 py-4 bg-[#FBF7F0] active:bg-[#F3EBE0] transition-colors"

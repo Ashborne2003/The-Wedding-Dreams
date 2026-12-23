@@ -74,8 +74,8 @@ export function ProposalLeadModal({
       setErrorMessage('Please enter your full name.');
       return;
     }
-    if (!isValidPhone(trimmedPhone)) {
-      setErrorMessage('Please enter a valid phone number (at least 8 digits).');
+    if (!isValidPhone(trimmedPhone) || trimmedPhone.replace(/\D/g, '').length < 10) {
+      setErrorMessage('Please enter a valid 10-digit mobile number.');
       return;
     }
     if (!EMAIL_REGEX.test(trimmedEmail)) {

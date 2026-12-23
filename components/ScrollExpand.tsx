@@ -38,7 +38,7 @@ export function ScrollExpand({
   mobileSrc,
   mediaType,
   poster,
-  alt = 'The Wedding Dreams Atelier Showcase',
+  alt = 'The Wedding Dreams® Atelier Showcase',
   title,
   scrollHint = 'Scroll to step inside',
   startWidth = 48,

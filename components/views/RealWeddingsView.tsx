@@ -72,7 +72,7 @@ export function RealWeddingsView() {
               <p className="text-sm text-[#5C4F47] leading-relaxed">
                 Intimate portraits of multi-day palace buyouts, luminous
                 ballrooms, and twilight garden celebrations produced end-to-end
-                by The Wedding Dreams.
+                by The Wedding Dreams®.
               </p>
             </div>
           </div>
@@ -99,7 +99,9 @@ export function RealWeddingsView() {
         {isFetchingDirectory ? (
           <RealWeddingSpreadSkeletonList count={3} />
         ) : (
-          data.realWeddings.map((wedding, idx) => {
+          data.realWeddings
+            .filter((rw) => rw.isPublished !== false)
+            .map((wedding, idx) => {
           const isReversed = idx % 2 === 1;
           return (
             <FadeContent

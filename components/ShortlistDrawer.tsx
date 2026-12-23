@@ -61,7 +61,7 @@ export function ShortlistDrawer() {
     if (typeof navigator !== 'undefined' && navigator.share) {
       try {
         await navigator.share({
-          title: 'Our Wedding Shortlist · The Wedding Dreams',
+          title: 'Our Wedding Shortlist · The Wedding Dreams®',
           text: 'Explore the wedding venues & artisans we shortlisted:',
           url: shareUrl,
         });

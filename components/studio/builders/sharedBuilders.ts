@@ -66,7 +66,7 @@ function createNeonPlaqueTexture(): THREE.CanvasTexture {
     ctx.shadowBlur = 18;
     ctx.fillStyle = '#FBE8B6';
     ctx.font = '600 32px Georgia, "Times New Roman", serif';
-    ctx.fillText('THE WEDDING DREAMS ATELIER', 512, 330);
+    ctx.fillText('THE WEDDING DREAMS® ATELIER', 512, 330);
     ctx.restore();
 
     // Small ornamental flourish

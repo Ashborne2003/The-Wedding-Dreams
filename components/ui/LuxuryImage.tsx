@@ -54,7 +54,7 @@ export function LuxuryImage({
           {fallbackTitle || alt}
         </p>
         <span className="mt-1 text-xs text-[#5C4F47]">
-          The Wedding Dreams Archive
+          The Wedding Dreams® Archive
         </span>
       </div>
     );

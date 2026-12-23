@@ -255,3 +255,37 @@ dialog.twd-dialog::backdrop {
   overflow: hidden;
   overscroll-behavior: contain;
 }
+
+/* Subtle luxury gold shimmer for pinned Hero tagline */
+@keyframes twdTaglineShimmer {
+  0% {
+    background-position: -180% center;
+  }
+  100% {
+    background-position: 180% center;
+  }
+}
+
+.twd-tagline-shimmer {
+  background: linear-gradient(
+    90deg,
+    #fffdf9 0%,
+    #fffdf9 35%,
+    #f3df99 50%,
+    #fffdf9 65%,
+    #fffdf9 100%
+  );
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: twdTaglineShimmer 7.5s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .twd-tagline-shimmer {
+    animation: none;
+    color: #fffdf9;
+    background: none;
+  }
+}

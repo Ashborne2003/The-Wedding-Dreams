@@ -200,7 +200,12 @@ export function BecomePartnerShowcase() {
             className="font-serif text-[clamp(2.35rem,4.2vw,3.75rem)] leading-[1.07] font-normal text-[#1E1614] text-balance"
           >
             Grow Your Brand With{' '}
-            <span className="italic text-[#9E1B24]">The Wedding Dreams</span>
+            <span className="italic text-[#9E1B24]">
+              The Wedding Dreams
+              <sup className="text-[0.55em] align-super ml-0.5 text-[#C59B27] font-sans font-semibold not-italic">
+                ®
+              </sup>
+            </span>
           </h2>
 
           <p className="text-sm sm:text-base text-[#5C4F47] leading-relaxed max-w-2xl mx-auto text-balance">

@@ -12,7 +12,7 @@ import {
   optimizeUploadedImage,
   OptimizeImageOptions,
 } from '@/lib/image-upload';
-import { compressImageToWebP } from '@/lib/compressImage';
+import { compressImageToWebp } from '@/lib/compressImageToWebp';
 import {
   formatBytesHuman,
   inspectVideoFile,
@@ -115,11 +115,14 @@ export async function uploadImageToCloud(
   }
 
   const folder = (options?.folder || 'images').replace(/^\/+|\/+$/g, '');
-  const processedFile = await compressImageToWebP(file, {
+  const optimization = await compressImageToWebp(file, {
     maxWidth: options?.optimizeOptions?.maxWidth ?? 1920,
-    targetBytes: 350 * 1024,
-    preserveTransparency: options?.optimizeOptions?.preserveTransparency,
+    quality: options?.optimizeOptions?.quality ?? 0.82,
   });
+  const processedFile = optimization.file;
+  const savingsSuffix = optimization.compressed
+    ? ` (${optimization.savingsLabel})`
+    : ` (${formatFileSize(processedFile.size)})`;
   const safeName = sanitizeFileName(processedFile.name, 'webp');
   const storagePath = `${folder}/${Date.now()}-${safeName}`;
 
@@ -148,9 +151,9 @@ export async function uploadImageToCloud(
             storage: 'supabase',
             sizeBytes: processedFile.size,
             path: storagePath,
-            statusMessage: `Optimized & uploaded "${processedFile.name}" (${formatFileSize(
-              processedFile.size
-            )}) to Supabase Storage (${SUPABASE_STORAGE_BUCKET}).`,
+            statusMessage: optimization.compressed
+              ? `Compressed & uploaded "${processedFile.name}" ${savingsSuffix} to Supabase Storage.`
+              : `Uploaded "${processedFile.name}" ${savingsSuffix} to Supabase Storage.`,
             usedFallback: false,
           };
         }

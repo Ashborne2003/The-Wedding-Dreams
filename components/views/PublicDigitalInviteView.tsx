@@ -301,11 +301,19 @@ export function PublicDigitalInviteView({
     return (
       <div className="min-h-screen bg-[#FBF7F0] flex items-center justify-center px-4 py-12">
         <div className="max-w-md w-full rounded-2xl bg-[#FFFDF9] border border-[#C59B27]/50 p-8 text-center space-y-5 shadow-xl">
-          <img
-            src="/images/elephant-logo.png"
-            alt="The Wedding Dreams Crest"
-            className="w-16 h-16 mx-auto object-contain"
-          />
+          <div className="relative w-16 h-16 mx-auto">
+            <img
+              src="/images/elephant-logo.png"
+              alt="The Wedding Dreams® Crest"
+              className="w-16 h-16 object-contain"
+            />
+            <span
+              aria-hidden="true"
+              className="pointer-events-none select-none absolute -top-0.5 -right-2 text-[10px] font-serif font-semibold leading-none text-[#C59B27]"
+            >
+              ®
+            </span>
+          </div>
           <div className="space-y-2">
             <p className="text-[11px] uppercase tracking-[0.22em] text-[#7A1620] font-semibold">
               Royal Invitation
@@ -321,7 +329,7 @@ export function PublicDigitalInviteView({
             href="/"
             className="inline-flex items-center justify-center px-5 py-2.5 rounded-xl bg-[#7A1620] text-[#FBF7F0] text-xs uppercase tracking-[0.16em] font-semibold"
           >
-            The Wedding Dreams
+            The Wedding Dreams®
           </Link>
         </div>
       </div>
@@ -341,12 +349,18 @@ export function PublicDigitalInviteView({
 
         <div className="relative max-w-3xl mx-auto text-center space-y-5">
           {/* Branded Crest */}
-          <div className="w-20 h-20 sm:w-24 sm:h-24 mx-auto rounded-full bg-[#FBF7F0]/10 border border-[#E6C567]/50 p-2.5 flex items-center justify-center shadow-[0_0_40px_-10px_rgba(230,197,103,0.45)]">
+          <div className="relative w-20 h-20 sm:w-24 sm:h-24 mx-auto rounded-full bg-[#FBF7F0]/10 border border-[#E6C567]/50 p-2.5 flex items-center justify-center shadow-[0_0_40px_-10px_rgba(230,197,103,0.45)]">
             <img
               src="/images/elephant-logo.png"
-              alt="The Wedding Dreams Royal Crest"
+              alt="The Wedding Dreams® Royal Crest"
               className="w-full h-full object-contain"
             />
+            <span
+              aria-hidden="true"
+              className="pointer-events-none select-none absolute top-0.5 -right-2 text-[11px] font-serif font-semibold leading-none text-[#E6C567]"
+            >
+              ®
+            </span>
           </div>
 
           <p className="inline-flex items-center gap-2 px-4 py-1 rounded-full bg-[#FBF7F0]/10 border border-[#E6C567]/40 text-[10px] sm:text-[11px] uppercase tracking-[0.24em] text-[#E6C567] font-semibold">

@@ -39,7 +39,7 @@ export function AtelierScrollExpandSection() {
         src={effectiveSrc}
         mediaType={mediaType}
         poster={posterUrl}
-        alt="The Wedding Dreams Royal Palace Celebration"
+        alt="The Wedding Dreams® Royal Palace Celebration"
         title={initialTitle}
         scrollHint="Scroll to step inside"
         startWidth={48}
@@ -54,7 +54,7 @@ export function AtelierScrollExpandSection() {
       >
         <div className="bg-[#1A0D0E]/55 backdrop-blur-md border border-[#C59B27]/35 rounded-3xl px-5 py-6 sm:px-10 sm:py-9 max-w-2xl mx-auto shadow-2xl text-center space-y-4 sm:space-y-5">
           <p className="text-[11px] sm:text-xs uppercase tracking-[0.22em] text-[#C59B27] font-medium">
-            THE WEDDING DREAMS ATELIER
+            THE WEDDING DREAMS® ATELIER
           </p>
           <h3 className="font-serif text-2xl sm:text-4xl md:text-5xl font-normal text-[#FBF7F0] leading-[1.1] drop-shadow-[0_4px_20px_rgba(0,0,0,0.5)]">
             {overlayHeading}

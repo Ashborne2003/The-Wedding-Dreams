@@ -16,6 +16,7 @@ import {
   normalizeWhatsAppPhone,
 } from '@/lib/whatsapp-utils';
 import { isReducedMotionPreferred } from '@/lib/gsap-animations';
+import { formatBrandWithReg } from '@/lib/brandMark';
 
 const NAV_ITEMS: { label: string; view: ActiveView }[] = [
   { label: 'Venues', view: 'venues' },
@@ -50,11 +51,11 @@ export function BrandLogoMark({
         compact ? 'h-12 md:h-14' : 'h-[72px] sm:h-20 lg:h-24'
       } shrink-0`}
     >
-      <div className="relative h-full flex items-center py-0.5">
+      <div className="relative h-full flex items-center py-0.5 pr-2">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={logoSrc}
-          alt={`${data.brand.companyName || 'The Wedding Dreams'}®`}
+          alt={formatBrandWithReg(data.brand.companyName)}
           width={240}
           height={80}
           className={`h-full w-auto object-contain transition-all duration-300 ${
@@ -65,6 +66,18 @@ export function BrandLogoMark({
             isHero ? 'drop-shadow-[0_2px_10px_rgba(30,22,20,0.45)]' : ''
           }`}
         />
+        <span
+          aria-hidden="true"
+          className={`pointer-events-none select-none absolute top-1 right-0 font-serif font-semibold leading-none ${
+            compact ? 'text-[10px]' : 'text-[11px] sm:text-xs'
+          } ${
+            isHero
+              ? 'text-[#F3DF99] drop-shadow-[0_1px_4px_rgba(30,22,20,0.65)]'
+              : 'text-[#C59B27]'
+          }`}
+        >
+          ®
+        </span>
       </div>
     </div>
   );
@@ -156,7 +169,7 @@ export function Navbar() {
           <button
             type="button"
             onClick={() => handleNavClick('home')}
-            aria-label="The Wedding Dreams Home"
+            aria-label="The Wedding Dreams® Home"
             className="text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C59B27] transition-opacity duration-300 hover:opacity-90 cursor-pointer shrink-0 min-w-0 max-w-[calc(100%-56px)] xl:max-w-none overflow-hidden rounded-xl"
           >
             <BrandLogoMark tone={isIvoryBar ? 'light' : 'hero'} />

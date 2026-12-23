@@ -70,7 +70,7 @@ interface HeroSlideCopyItem {
 
 const HERO_SLIDE_COPY: readonly HeroSlideCopyItem[] = [
   {
-    eyebrow: 'THE WEDDING DREAMS · DELHI NCR & DESTINATIONS',
+    eyebrow: 'THE WEDDING DREAMS® · DELHI NCR & DESTINATIONS',
     heading: 'Crafted in Light, Florals & Heritage',
     subtitle:
       'Over four decades of trust, transformed into modern luxury scenography—from intimate estate evenings to grand destination pheras.',
@@ -367,7 +367,7 @@ export function HeroCarousel() {
   return (
     <section
       ref={heroSectionRef}
-      aria-label="The Wedding Dreams Hero Showcase"
+      aria-label="The Wedding Dreams® Hero Showcase"
       className="relative md:min-h-screen w-full flex flex-col justify-between bg-[#FBF7F0] md:bg-[#F3EBE0] overflow-hidden"
     >
       {/* Full-Bleed Multi-Slide Video-First Hero Layer (balanced 68vh mobile / full-screen desktop) */}
@@ -429,22 +429,31 @@ export function HeroCarousel() {
             once={true}
             className="lg:col-span-8 space-y-5 sm:space-y-6"
           >
-            {/* Unboxed Slide Kicker & Region Note (fixed min-h prevents CLS) */}
-            <div className="min-h-[1.5rem]">
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={`kicker-${currentSlide.id}`}
-                  initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
-                  transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-                  className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs sm:text-sm tracking-[0.14em] text-[#F3DF99] drop-shadow-[0_1px_6px_rgba(30,22,20,0.55)]"
-                >
-                  <span className="font-medium text-[#FFFDF9] uppercase">
-                    {currentSlide.locationNote?.trim() || currentSlideCopy.eyebrow}
-                  </span>
-                </motion.div>
-              </AnimatePresence>
+            {/* Persistent Signature Tagline pinned across ALL Hero slides */}
+            <div className="inline-flex items-center gap-2.5 sm:gap-3 text-[11px] sm:text-xs md:text-sm tracking-[0.26em] uppercase font-medium drop-shadow-[0_2px_10px_rgba(30,22,20,0.65)]">
+              <span
+                aria-hidden="true"
+                className="w-6 sm:w-9 h-[1px] bg-gradient-to-r from-transparent to-[#C59B27]"
+              />
+              <span className="twd-tagline-shimmer">Dream</span>
+              <span
+                aria-hidden="true"
+                className="text-[#C59B27] font-bold text-sm sm:text-base leading-none"
+              >
+                •
+              </span>
+              <span className="twd-tagline-shimmer">Plan</span>
+              <span
+                aria-hidden="true"
+                className="text-[#C59B27] font-bold text-sm sm:text-base leading-none"
+              >
+                •
+              </span>
+              <span className="twd-tagline-shimmer">Celebrate</span>
+              <span
+                aria-hidden="true"
+                className="w-6 sm:w-9 h-[1px] bg-gradient-to-r from-[#C59B27] to-transparent"
+              />
             </div>
 
             {/* Primary Editorial Headline (immediately visible at opacity: 1 for 0ms LCP paint) */}
@@ -452,8 +461,8 @@ export function HeroCarousel() {
               {currentSlide.category?.trim() || currentSlideCopy.heading}
             </h1>
 
-            {/* Slide Copy (fixed min-h prevents CLS across slides) */}
-            <div className="space-y-2.5 sm:space-y-3 max-w-xl drop-shadow-[0_1px_12px_rgba(30,22,20,0.5)]">
+            {/* Slide Copy + Compact Location Glass Badge (fixed min-h prevents CLS across slides) */}
+            <div className="space-y-3 sm:space-y-3.5 max-w-xl drop-shadow-[0_1px_12px_rgba(30,22,20,0.5)]">
               <div className="min-h-[3.5rem] sm:min-h-[3.25rem]">
                 <AnimatePresence mode="wait">
                   <motion.p
@@ -468,6 +477,25 @@ export function HeroCarousel() {
                   </motion.p>
                 </AnimatePresence>
               </div>
+
+              {/* Slide Location Eyebrow moved cleanly below headline/subtitle */}
+              <div className="min-h-[1.85rem]">
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={`kicker-${currentSlide.id}`}
+                    initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
+                    transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+                    className="inline-flex items-center px-3 py-1 rounded-full bg-[#1E1614]/45 backdrop-blur-sm border border-[#C59B27]/45 text-[10px] sm:text-[11px] tracking-[0.16em] text-[#F3DF99] font-medium uppercase"
+                  >
+                    <span>
+                      {currentSlide.locationNote?.trim() || currentSlideCopy.eyebrow}
+                    </span>
+                  </motion.div>
+                </AnimatePresence>
+              </div>
+
               <div className="pt-1 flex flex-wrap items-center gap-3">
                 <MagneticButton
                   type="button"

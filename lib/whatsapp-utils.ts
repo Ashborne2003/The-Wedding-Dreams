@@ -40,11 +40,11 @@ export function buildPublicEnquiryMessage(
 
   if (ctx.itemName) {
     const detailPart = ctx.itemDetail ? ` (${ctx.itemDetail})` : '';
-    return `Hi The Wedding Dreams, I'm interested in ${ctx.itemName}${detailPart} for my upcoming wedding. Could you share availability and details?`;
+    return `Hi The Wedding Dreams®, I'm interested in ${ctx.itemName}${detailPart} for my upcoming wedding. Could you share availability and details?`;
   }
 
   const urlLine = ctx.pageUrl ? `\n\nReference Page: ${ctx.pageUrl}` : '';
-  return `Hi The Wedding Dreams, I'd love to plan my wedding with your atelier.${urlLine}`;
+  return `Hi The Wedding Dreams®, I'd love to plan my wedding with your atelier.${urlLine}`;
 }
 
 export interface WhatsAppCRMTemplate {
@@ -64,7 +64,7 @@ export const WHATSAPP_CRM_TEMPLATES: WhatsAppCRMTemplate[] = [
       const budgetStr = lead.budgetRange || 'your envisioned scale';
       return (
         `Namaste ${couple},\n\n` +
-        `Warm greetings from The Wedding Dreams Atelier. Thank you for reaching out regarding your upcoming celebrations in ${destination} (${dateStr}, budget ${budgetStr}).\n\n` +
+        `Warm greetings from The Wedding Dreams® Atelier. Thank you for reaching out regarding your upcoming celebrations in ${destination} (${dateStr}, budget ${budgetStr}).\n\n` +
         `Our senior concierge has reviewed your brief (${lead.interestedIn || 'Wedding Planning'}). When would be a convenient time for a brief 15-minute discovery call this week?\n\n` +
         `Warm regards,\nThe Wedding Dreams® Concierge`
       );

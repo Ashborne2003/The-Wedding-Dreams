@@ -33,12 +33,16 @@ import {
   LeadSource,
   LeadStatus,
   PartnerApplication,
+  ProcessTimelineStageItem,
+  QuizStepItem,
   RealWedding,
   ScenographyItem,
   SignatureExperienceItem,
   SiteContent,
   slugifyCategoryName,
   TeamMember,
+  TimelineLineStyle,
+  TrendingLocationItem,
   TWDStoreData,
   VENDOR_CATEGORIES,
   Vendor,
@@ -46,13 +50,24 @@ import {
   VENUE_CATEGORIES,
   Venue,
   VenueCategory,
+  WhyChooseCardItem,
 } from '@/lib/twd-types';
 import {
   DEFAULT_ATELIER_SHOWCASE,
+  DEFAULT_PROCESS_STAGES,
+  DEFAULT_QUIZ_STEPS,
   DEFAULT_SIGNATURE_EXPERIENCES,
+  DEFAULT_TIMELINE_LINE_STYLE,
+  DEFAULT_TRENDING_LOCATIONS,
+  DEFAULT_WHY_CHOOSE_CARDS,
   INITIAL_SITE_CONTENT,
   INITIAL_STORE_DATA,
 } from '@/lib/twd-seed';
+import {
+  BudgetPricingConfig,
+  DEFAULT_BUDGET_CONFIG,
+  normalizeBudgetPricingConfig,
+} from '@/lib/budgetPricingConfig';
 import { withTimeout } from '@/lib/utils';
 import { logAdminAction } from '@/lib/auditLog';
 
@@ -333,6 +348,35 @@ function normalizeSiteContent(raw: Partial<SiteContent> | undefined): SiteConten
       raw.signatureExperiences.length > 0
         ? raw.signatureExperiences
         : DEFAULT_SIGNATURE_EXPERIENCES,
+    trendingLocations:
+      Array.isArray(raw?.trendingLocations) && raw.trendingLocations.length > 0
+        ? raw.trendingLocations
+        : DEFAULT_TRENDING_LOCATIONS,
+    whyChooseCards:
+      Array.isArray(raw?.whyChooseCards) && raw.whyChooseCards.length > 0
+        ? raw.whyChooseCards
+        : DEFAULT_WHY_CHOOSE_CARDS,
+    timelineLineStyle:
+      raw?.timelineLineStyle &&
+      [
+        'royal-thread',
+        'minimal-gold',
+        'dotted-heritage',
+        'glowing-track',
+      ].includes(raw.timelineLineStyle)
+        ? raw.timelineLineStyle
+        : DEFAULT_TIMELINE_LINE_STYLE,
+    processStages:
+      Array.isArray(raw?.processStages) && raw.processStages.length > 0
+        ? raw.processStages
+        : DEFAULT_PROCESS_STAGES,
+    budgetPricingConfig: normalizeBudgetPricingConfig(
+      raw?.budgetPricingConfig || DEFAULT_BUDGET_CONFIG
+    ),
+    quizSteps:
+      Array.isArray(raw?.quizSteps) && raw.quizSteps.length > 0
+        ? raw.quizSteps
+        : DEFAULT_QUIZ_STEPS,
   };
 }
 
@@ -631,6 +675,14 @@ interface TWDContextValue {
   updateFounderContent: (patch: Partial<FounderContent>) => void;
   updateAtelierShowcase: (patch: Partial<AtelierShowcaseSettings>) => void;
   updateSignatureExperiences: (items: SignatureExperienceItem[]) => void;
+  updateTrendingLocations: (items: TrendingLocationItem[]) => void;
+  updateWhyChooseCards: (items: WhyChooseCardItem[]) => void;
+  updateProcessTimeline: (
+    lineStyle: TimelineLineStyle,
+    stages: ProcessTimelineStageItem[]
+  ) => void;
+  updateBudgetPricingConfig: (config: BudgetPricingConfig) => void;
+  updateQuizSteps: (steps: QuizStepItem[]) => void;
   // Founder & Team CMS (Max 4 Members)
   addTeamMember: (member: Omit<TeamMember, 'id'>) => boolean;
   updateTeamMember: (
@@ -2231,6 +2283,88 @@ export function TWDDataProvider({
     [persistData, reportCloudWrite]
   );
 
+  const updateTrendingLocations = useCallback(
+    (items: TrendingLocationItem[]) => {
+      const next = persistData((prev) => ({
+        ...prev,
+        siteContent: {
+          ...prev.siteContent,
+          trendingLocations: items,
+        },
+      }));
+      void upsertSiteSettingsInSupabase(next.brand, next.siteContent).then(
+        (r) => reportCloudWrite(r, 'Update Trending Locations')
+      );
+    },
+    [persistData, reportCloudWrite]
+  );
+
+  const updateWhyChooseCards = useCallback(
+    (items: WhyChooseCardItem[]) => {
+      const next = persistData((prev) => ({
+        ...prev,
+        siteContent: {
+          ...prev.siteContent,
+          whyChooseCards: items,
+        },
+      }));
+      void upsertSiteSettingsInSupabase(next.brand, next.siteContent).then(
+        (r) => reportCloudWrite(r, 'Update Why Choose Us Cards')
+      );
+    },
+    [persistData, reportCloudWrite]
+  );
+
+  const updateProcessTimeline = useCallback(
+    (lineStyle: TimelineLineStyle, stages: ProcessTimelineStageItem[]) => {
+      const next = persistData((prev) => ({
+        ...prev,
+        siteContent: {
+          ...prev.siteContent,
+          timelineLineStyle: lineStyle,
+          processStages: stages,
+        },
+      }));
+      void upsertSiteSettingsInSupabase(next.brand, next.siteContent).then(
+        (r) => reportCloudWrite(r, 'Update Process Timeline')
+      );
+    },
+    [persistData, reportCloudWrite]
+  );
+
+  const updateBudgetPricingConfig = useCallback(
+    (config: BudgetPricingConfig) => {
+      const normalized = normalizeBudgetPricingConfig(config);
+      const next = persistData((prev) => ({
+        ...prev,
+        siteContent: {
+          ...prev.siteContent,
+          budgetPricingConfig: normalized,
+        },
+      }));
+      void upsertSiteSettingsInSupabase(next.brand, next.siteContent).then(
+        (r) => reportCloudWrite(r, 'Update Budget Pricing Engine')
+      );
+    },
+    [persistData, reportCloudWrite]
+  );
+
+  const updateQuizSteps = useCallback(
+    (steps: QuizStepItem[]) => {
+      const next = persistData((prev) => ({
+        ...prev,
+        siteContent: {
+          ...prev.siteContent,
+          quizSteps: steps,
+        },
+      }));
+      void upsertSiteSettingsInSupabase(next.brand, next.siteContent).then(
+        (r) => reportCloudWrite(r, 'Update Wedding Quiz Builder')
+      );
+    },
+    [persistData, reportCloudWrite]
+  );
+
   // FOUNDER & TEAM MEMBERS CRUD (Max 4 Members)
   const addTeamMember = useCallback(
     (member: Omit<TeamMember, 'id'>): boolean => {
@@ -3332,6 +3466,11 @@ function triggerGoogleSheetAdminUpdateSync(lead: CRMLead): void {
         updateFounderContent,
         updateAtelierShowcase,
         updateSignatureExperiences,
+        updateTrendingLocations,
+        updateWhyChooseCards,
+        updateProcessTimeline,
+        updateBudgetPricingConfig,
+        updateQuizSteps,
         addTeamMember,
         updateTeamMember,
         deleteTeamMember,

@@ -926,7 +926,7 @@ export function VenueOnboardingConsentBox({
         <p>
           To ensure complete legal clarity, transparency, and mutual
           protection, both parties agree to the following Terms &amp; Conditions
-          governing the listing of your Venue / Business on The Wedding Dreams
+          governing the listing of your Venue / Business on The Wedding Dreams®
           platform:
         </p>
         <ol className="space-y-2.5 list-decimal pl-5">
@@ -940,10 +940,10 @@ export function VenueOnboardingConsentBox({
           </li>
           <li>
             <strong>INTELLECTUAL PROPERTY &amp; MEDIA USAGE LICENSE:</strong>{' '}
-            The Partner grants &ldquo;The Wedding Dreams&rdquo; a non-exclusive,
+            The Partner grants &ldquo;The Wedding Dreams®&rdquo; a non-exclusive,
             royalty-free, revocable license to display the Partner&apos;s trade
             name, logo, photographs, videos, and promotional descriptions solely
-            for showcasing their services on The Wedding Dreams website, mobile
+            for showcasing their services on The Wedding Dreams® website, mobile
             apps, and official platform promotions. Ownership of all original
             brand IP remains 100% with the Partner.
           </li>
@@ -980,8 +980,8 @@ export function VenueOnboardingConsentBox({
             </strong>{' '}
             The Partner retains complete authority over their listing and may
             request edits or permanent removal at any time by sending a written
-            request to The Wedding Dreams, which shall be executed within 7
-            working days. Similarly, &ldquo;The Wedding Dreams&rdquo; reserves
+            request to The Wedding Dreams®, which shall be executed within 7
+            working days. Similarly, &ldquo;The Wedding Dreams®&rdquo; reserves
             the right to suspend or remove listings to maintain platform quality
             standards.
           </li>
@@ -1011,7 +1011,7 @@ export function VenueOnboardingConsentBox({
         />
         <span className="text-xs sm:text-sm font-medium text-[#1E1614] leading-relaxed">
           I have read and agree to the Terms &amp; Conditions for Venue
-          Onboarding and authorize The Wedding Dreams to list and showcase our
+          Onboarding and authorize The Wedding Dreams® to list and showcase our
           venue. *
         </span>
       </label>

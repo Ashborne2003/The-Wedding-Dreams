@@ -200,12 +200,18 @@ export function FamilyPreviewView({ token }: { token: string }) {
       {/* Branded Minimal Header */}
       <header className="bg-[#FFFDF9]/95 backdrop-blur-md border-b border-[#C59B27]/35">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-4">
-          <Link href="/" className="inline-flex items-center gap-3 min-w-0">
+          <Link href="/" className="relative inline-flex items-center pr-2.5 min-w-0">
             <img
               src="/images/logo-full-bg-rem.png"
-              alt="The Wedding Dreams"
+              alt="The Wedding Dreams®"
               className="h-10 sm:h-12 w-auto object-contain"
             />
+            <span
+              aria-hidden="true"
+              className="pointer-events-none select-none absolute top-0 right-0 text-[10px] font-serif font-semibold leading-none text-[#C59B27]"
+            >
+              ®
+            </span>
           </Link>
 
           <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#F3EBE0] border border-[#C59B27]/45 text-[10px] sm:text-[11px] uppercase tracking-[0.16em] text-[#7A1620] font-semibold shrink-0">
@@ -241,7 +247,7 @@ export function FamilyPreviewView({ token }: { token: string }) {
               href="/"
               className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#7A1620] hover:bg-[#5E1018] text-[#FBF7F0] text-xs uppercase tracking-[0.16em] font-semibold transition-colors"
             >
-              <span>Visit The Wedding Dreams</span>
+              <span>Visit The Wedding Dreams®</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>

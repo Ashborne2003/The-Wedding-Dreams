@@ -3,9 +3,9 @@ import type { Metadata } from 'next';
 import { PublicDigitalInviteView } from '@/components/views/PublicDigitalInviteView';
 
 export const metadata: Metadata = {
-  title: 'Digital Wedding Invitation | The Wedding Dreams',
+  title: 'Digital Wedding Invitation | The Wedding Dreams®',
   description:
-    'Personalized royal wedding invitation and RSVP curated by The Wedding Dreams.',
+    'Personalized royal wedding invitation and RSVP curated by The Wedding Dreams®.',
   robots: {
     index: false,
     follow: false,

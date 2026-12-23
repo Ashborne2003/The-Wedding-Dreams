@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import {
   ArrowLeft,
@@ -27,182 +27,16 @@ import { TurnstileWidget } from '@/components/ui/TurnstileWidget';
 import { runSubmissionGuard } from '@/lib/submission-guard';
 import { generateUuid } from '@/lib/supabase-sync';
 import { exportQuizBlueprintPDF } from '@/lib/pdf-proposal';
-import { CelebrationTheme, Vendor, Venue } from '@/lib/twd-types';
+import {
+  CelebrationTheme,
+  QuizOptionItem,
+  QuizStepItem,
+  Vendor,
+  Venue,
+} from '@/lib/twd-types';
+import { DEFAULT_QUIZ_STEPS } from '@/lib/twd-seed';
 import { LuxuryImage } from '@/components/ui/LuxuryImage';
 import { MagneticButton } from '@/components/ui/MagneticButton';
-
-const VIBE_OPTIONS = [
-  {
-    id: 'Royal Palace',
-    mappedTheme: 'Royal Heritage' as CelebrationTheme,
-    label: 'Royal Palace',
-    mood: 'Carved sandstone courtyards, regal baraat avenues, antique brass & candlelit pheras.',
-    imageUrl: '/images/hero-destination-palace.jpg',
-    personaTitle: 'The Royal Mewar Heirloom',
-    personaCopy:
-      'Your celebration centres on monumental heritage architecture, warm candlelight on carved stone, and timeless Rajputana hospitality.',
-  },
-  {
-    id: 'Coastal Luxury',
-    mappedTheme: 'Destination Beach/Hills' as CelebrationTheme,
-    label: 'Coastal Luxury',
-    mood: 'Sun-kissed shores, cascading ivory jasmine, open-air sundowners & breezy resort buyouts.',
-    imageUrl: '/images/hero-engagement-floral.jpg',
-    personaTitle: 'The Sunlit Coastal Sanctuary',
-    personaCopy:
-      'An effortless destination retreat where ocean horizons or serene lakeside vistas become the stage for unhurried, intimate rituals.',
-  },
-  {
-    id: 'Modern Minimalist',
-    mappedTheme: 'Modern Minimal' as CelebrationTheme,
-    label: 'Modern Minimalist',
-    mood: 'Sculptural monochrome florals, glasshouse pavilions, suspended crystal & gallery lighting.',
-    imageUrl: '/images/scenography-chandeliers.jpg',
-    personaTitle: 'The Sculptural Modernist Gala',
-    personaCopy:
-      'Architectural precision, curated acoustic staging, and editorial floral installations define a celebration that feels bold yet serene.',
-  },
-  {
-    id: 'Grand Ballroom',
-    mappedTheme: 'Sufi Night' as CelebrationTheme,
-    label: 'Grand Ballroom',
-    mood: 'Five-star chandelier ballrooms, live Sufi & concert stages, velvet lounges & black-tie galas.',
-    imageUrl: '/images/hero-grand-reception.jpg',
-    personaTitle: 'The Imperial Ballroom Soirée',
-    personaCopy:
-      'High-drama evening grandeur—soaring crystal chandeliers, orchestral live entertainment, and white-glove five-star hospitality.',
-  },
-] as const;
-
-const GUEST_RANGE_OPTIONS = [
-  {
-    id: 'Under 100',
-    label: 'Under 100 Guests',
-    note: 'Ultra-private family & close circle buyout',
-    targetCount: 80,
-  },
-  {
-    id: '100–300',
-    label: '100 – 300 Guests',
-    note: 'Curated destination celebration & boutique palace',
-    targetCount: 220,
-  },
-  {
-    id: '300–700',
-    label: '300 – 700 Guests',
-    note: 'Grand multi-day estate or luxury hotel takeover',
-    targetCount: 450,
-  },
-  {
-    id: '700+',
-    label: '700+ Guests',
-    note: 'Monumental royal reception & expansive lawns',
-    targetCount: 850,
-  },
-] as const;
-
-const EVENT_DAYS_OPTIONS = [
-  {
-    id: '1–2 Events · 1–2 Days',
-    label: '1–2 Events · 1–2 Days',
-    note: 'Focused Pheras & Reception or intimate Engagement gala',
-    eventsList: ['Wedding Ceremony', 'Reception'],
-  },
-  {
-    id: '3 Events · 2 Days',
-    label: '3 Events · 2 Days',
-    note: 'Mehendi, Sangeet & Wedding Ceremony weekend',
-    eventsList: ['Mehendi', 'Sangeet', 'Wedding Ceremony'],
-  },
-  {
-    id: '4 Events · 3 Days',
-    label: '4 Events · 3 Days',
-    note: 'Haldi, Mehendi, Sangeet & Royal Wedding + Reception',
-    eventsList: ['Haldi', 'Mehendi', 'Sangeet', 'Wedding Ceremony'],
-  },
-  {
-    id: '5+ Events · 3–4 Days',
-    label: '5+ Events · 3–4 Days',
-    note: 'Full multi-day destination takeover from Welcome Dinner to Reception',
-    eventsList: ['Haldi', 'Mehendi', 'Sangeet', 'Wedding Ceremony', 'Reception'],
-  },
-] as const;
-
-const PRIORITY_OPTIONS = [
-  {
-    id: 'Decor & Architecture',
-    label: 'Decor & Architecture',
-    note: 'Custom 3D mandaps, floral chandeliers & spatial scenography',
-    vendorCategories: ['Decorator'],
-    icon: Crown,
-    personaSuffix: 'with bespoke architectural scenography at the heart of every venue.',
-  },
-  {
-    id: 'Culinary Experience',
-    label: 'Culinary Experience',
-    note: 'Heirloom regional feasts, live chaat theatres & molecular bars',
-    vendorCategories: ['Caterer', 'Bar / Molecular Bar'],
-    icon: Utensils,
-    personaSuffix: 'anchored by theatrical gastronomy and artisanal cocktail bars.',
-  },
-  {
-    id: 'Entertainment & Artists',
-    label: 'Entertainment & Artists',
-    note: 'Live Sufi bands, celebrity headliners, DJs & choreographed entries',
-    vendorCategories: ['Entertainment'],
-    icon: Music,
-    personaSuffix: 'powered by unforgettable live music and concert-grade production.',
-  },
-  {
-    id: 'Guest Hospitality',
-    label: 'Guest Hospitality',
-    note: 'Seamless airport concierges, luxury fleets, hampers & RSVP desks',
-    vendorCategories: ['Logistics & Guest Management', 'Bridal & Groom Services'],
-    icon: Sparkles,
-    personaSuffix: 'defined by white-glove guest care from arrival to farewell.',
-  },
-] as const;
-
-const BUDGET_RANGE_OPTIONS = [
-  {
-    id: '₹25L – ₹50L',
-    label: '₹25L – ₹50L',
-    note: 'Boutique luxury estates & intimate curated celebrations',
-    estLakhs: 40,
-    maxVenueLakhs: 28,
-  },
-  {
-    id: '₹50L – ₹1 Cr',
-    label: '₹50L – ₹1 Cr',
-    note: 'Signature farmhouses, 5-star hotels & multi-event styling',
-    estLakhs: 75,
-    maxVenueLakhs: 45,
-  },
-  {
-    id: '₹1 Cr – ₹2.5 Cr',
-    label: '₹1 Cr – ₹2.5 Cr',
-    note: 'Destination palace buyouts, full floral architecture & live bands',
-    estLakhs: 175,
-    maxVenueLakhs: 75,
-  },
-  {
-    id: '₹2.5 Cr+',
-    label: '₹2.5 Cr+',
-    note: 'Ultra-luxury royal palace takeovers & bespoke international production',
-    estLakhs: 320,
-    maxVenueLakhs: 999,
-  },
-] as const;
-
-const TOTAL_STEPS = 5;
-
-const STEP_LABELS = [
-  'Wedding Vibe',
-  'Guest Count',
-  'Events & Days',
-  'Top Priority',
-  'Budget Range',
-] as const;
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -211,25 +45,81 @@ function isValidPhone(raw: string): boolean {
   return /^[6-9]\d{9}$/.test(digits);
 }
 
+function resolveOptionIcon(tag?: string) {
+  switch ((tag || '').toLowerCase()) {
+    case 'guests':
+      return Users;
+    case 'events':
+      return Calendar;
+    case 'crown':
+      return Crown;
+    case 'utensils':
+      return Utensils;
+    case 'music':
+      return Music;
+    case 'sparkles':
+      return Sparkles;
+    default:
+      return null;
+  }
+}
+
+function getSelectedOptions(
+  stepItem: QuizStepItem | undefined,
+  answers: Record<string, string[]>
+): QuizOptionItem[] {
+  if (!stepItem || stepItem.options.length === 0) return [];
+  const pickedIds = answers[stepItem.id];
+  if (Array.isArray(pickedIds) && pickedIds.length > 0) {
+    const matched = stepItem.options.filter((o) => pickedIds.includes(o.id));
+    if (matched.length > 0) return matched;
+  }
+  return [stepItem.options[0]];
+}
+
 export function WeddingQuizSection() {
-  const {
-    data,
-    addLeadAsync,
-    showToast,
-    applyShortlistAndNavigate,
-  } = useTWDData();
+  const { data, addLeadAsync, showToast, applyShortlistAndNavigate } =
+    useTWDData();
   const prefersReducedMotion = useReducedMotion();
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    queueMicrotask(() => {
+      if (active) setMounted(true);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const steps: QuizStepItem[] = useMemo(() => {
+    const source =
+      mounted &&
+      Array.isArray(data.siteContent.quizSteps) &&
+      data.siteContent.quizSteps.length > 0
+        ? data.siteContent.quizSteps
+        : DEFAULT_QUIZ_STEPS;
+    return source.filter((s) => Array.isArray(s.options) && s.options.length > 0);
+  }, [mounted, data.siteContent.quizSteps]);
+
+  const totalSteps = Math.max(1, steps.length);
 
   const [step, setStep] = useState<number>(1);
   const [direction, setDirection] = useState<number>(1);
   const [isCompleted, setIsCompleted] = useState<boolean>(false);
 
-  // 5 Quiz Answers
-  const [vibeId, setVibeId] = useState<string>('Royal Palace');
-  const [guestRangeId, setGuestRangeId] = useState<string>('300–700');
-  const [eventsDaysId, setEventsDaysId] = useState<string>('4 Events · 3 Days');
-  const [priorityId, setPriorityId] = useState<string>('Decor & Architecture');
-  const [budgetRangeId, setBudgetRangeId] = useState<string>('₹1 Cr – ₹2.5 Cr');
+  const safeStep = Math.min(Math.max(1, step), totalSteps);
+  const currentStepItem = steps[safeStep - 1] ?? DEFAULT_QUIZ_STEPS[0];
+
+  // Dynamic Quiz Answers keyed by step.id -> selected option ids
+  const [answers, setAnswers] = useState<Record<string, string[]>>({
+    vibe: ['Royal Palace'],
+    guests: ['300–700'],
+    events: ['4 Events · 3 Days'],
+    priority: ['Decor & Architecture'],
+    budget: ['₹1 Cr – ₹2.5 Cr'],
+  });
 
   // Result Lead Capture ("Unlock Personalized Blueprint")
   const [clientName, setClientName] = useState('');
@@ -245,46 +135,87 @@ export function WeddingQuizSection() {
     email: string;
   } | null>(null);
 
-  const selectedVibe = useMemo(
-    () => VIBE_OPTIONS.find((v) => v.id === vibeId) ?? VIBE_OPTIONS[0],
-    [vibeId]
-  );
-  const selectedGuests = useMemo(
+  const selectOption = (stepItem: QuizStepItem, optionId: string) => {
+    setAnswers((prev) => {
+      if (stepItem.selectionMode === 'multiple') {
+        const current = prev[stepItem.id] || [stepItem.options[0]?.id].filter(Boolean);
+        if (current.includes(optionId)) {
+          if (current.length <= 1) return prev;
+          return {
+            ...prev,
+            [stepItem.id]: current.filter((id) => id !== optionId),
+          };
+        }
+        return { ...prev, [stepItem.id]: [...current, optionId] };
+      }
+      return { ...prev, [stepItem.id]: [optionId] };
+    });
+  };
+
+  // Resolve core matching pillars safely from dynamic config (with default fallback)
+  const vibeStep =
+    steps.find((s) => s.id === 'vibe') ?? DEFAULT_QUIZ_STEPS[0];
+  const guestsStep =
+    steps.find((s) => s.id === 'guests') ?? DEFAULT_QUIZ_STEPS[1];
+  const eventsStep =
+    steps.find((s) => s.id === 'events') ?? DEFAULT_QUIZ_STEPS[2];
+  const priorityStep =
+    steps.find((s) => s.id === 'priority') ?? DEFAULT_QUIZ_STEPS[3];
+  const budgetStep =
+    steps.find((s) => s.id === 'budget') ?? DEFAULT_QUIZ_STEPS[4];
+
+  const selectedVibe =
+    getSelectedOptions(vibeStep, answers)[0] ?? DEFAULT_QUIZ_STEPS[0].options[0];
+  const selectedGuests =
+    getSelectedOptions(guestsStep, answers)[0] ?? DEFAULT_QUIZ_STEPS[1].options[2];
+  const selectedEvents =
+    getSelectedOptions(eventsStep, answers)[0] ?? DEFAULT_QUIZ_STEPS[2].options[2];
+  const selectedPriority =
+    getSelectedOptions(priorityStep, answers)[0] ?? DEFAULT_QUIZ_STEPS[3].options[0];
+  const selectedBudget =
+    getSelectedOptions(budgetStep, answers)[0] ?? DEFAULT_QUIZ_STEPS[4].options[2];
+
+  const mappedTheme = (selectedVibe.tag as CelebrationTheme) || 'Royal Heritage';
+  const targetGuestCount = selectedGuests.weight ?? 450;
+  const maxVenueLakhs = selectedBudget.maxVenueLakhs ?? 75;
+  const estLakhs = selectedBudget.weight ?? 175;
+  const eventsList = selectedEvents.eventsList ?? [
+    'Haldi',
+    'Mehendi',
+    'Sangeet',
+    'Wedding Ceremony',
+  ];
+  const vendorCategories = selectedPriority.vendorCategories ?? ['Decorator'];
+  const personaTitle = selectedVibe.personaTitle || selectedVibe.label;
+  const personaCopy =
+    selectedVibe.personaCopy ||
+    selectedVibe.description ||
+    'A bespoke luxury celebration curated around your vision.';
+  const personaSuffix =
+    selectedPriority.personaSuffix ||
+    `prioritizing ${selectedPriority.label.toLowerCase()}.`;
+
+  // Extra custom steps added via Quiz Builder (e.g., Step 6 Seasonal Trends)
+  const extraSteps = useMemo(
     () =>
-      GUEST_RANGE_OPTIONS.find((g) => g.id === guestRangeId) ??
-      GUEST_RANGE_OPTIONS[2],
-    [guestRangeId]
-  );
-  const selectedEvents = useMemo(
-    () =>
-      EVENT_DAYS_OPTIONS.find((e) => e.id === eventsDaysId) ??
-      EVENT_DAYS_OPTIONS[2],
-    [eventsDaysId]
-  );
-  const selectedPriority = useMemo(
-    () =>
-      PRIORITY_OPTIONS.find((p) => p.id === priorityId) ?? PRIORITY_OPTIONS[0],
-    [priorityId]
-  );
-  const selectedBudget = useMemo(
-    () =>
-      BUDGET_RANGE_OPTIONS.find((b) => b.id === budgetRangeId) ??
-      BUDGET_RANGE_OPTIONS[2],
-    [budgetRangeId]
+      steps.filter(
+        (s) => !['vibe', 'guests', 'events', 'priority', 'budget'].includes(s.id)
+      ),
+    [steps]
   );
 
-  // Dynamically match 2-3 real Venues from Supabase-loaded catalog (with fallback to top featured venues)
+  // Dynamically match 2-3 real Venues from Supabase-loaded catalog
   const matchedVenues = useMemo<Venue[]>(() => {
     const scored = data.venues.map((venue) => {
       let score = venue.featured ? 6 : 0;
-      if (venue.themes.includes(selectedVibe.mappedTheme)) score += 18;
+      if (venue.themes.includes(mappedTheme)) score += 18;
       if (
-        venue.maxGuests >= selectedGuests.targetCount &&
-        venue.minGuests <= selectedGuests.targetCount + 150
+        venue.maxGuests >= targetGuestCount &&
+        venue.minGuests <= targetGuestCount + 150
       ) {
         score += 10;
       }
-      if (venue.startingPrice <= selectedBudget.maxVenueLakhs) {
+      if (venue.startingPrice <= maxVenueLakhs) {
         score += 8;
       }
       score += venue.rating;
@@ -299,13 +230,12 @@ export function WeddingQuizSection() {
       0,
       3
     );
-  }, [data.venues, selectedVibe, selectedGuests, selectedBudget]);
+  }, [data.venues, mappedTheme, targetGuestCount, maxVenueLakhs]);
 
   // Dynamically match 2-3 real Vendors aligned with Top Priority
   const matchedVendors = useMemo<Vendor[]>(() => {
-    const targetCats: readonly string[] = selectedPriority.vendorCategories;
     const priorityMatches = data.vendors
-      .filter((v) => targetCats.includes(v.category))
+      .filter((v) => vendorCategories.includes(v.category))
       .sort((a, b) => {
         if (a.featured !== b.featured) return a.featured ? -1 : 1;
         return b.rating - a.rating;
@@ -320,7 +250,7 @@ export function WeddingQuizSection() {
       return b.rating - a.rating;
     });
     return fallback.slice(0, 3);
-  }, [data.vendors, selectedPriority]);
+  }, [data.vendors, vendorCategories]);
 
   const planningChecklist = useMemo<string[]>(() => {
     const items: string[] = [
@@ -330,10 +260,25 @@ export function WeddingQuizSection() {
       `3–4 Months Out: Confirm guest RSVP concierge, travel transfers, and bespoke stationery suite.`,
       `4–6 Weeks Out: Complete technical show-calling walkthrough and 10% contingency sign-off.`,
     ];
+    extraSteps.forEach((es) => {
+      const picked = getSelectedOptions(es, answers)
+        .map((o) => o.label)
+        .join(', ');
+      if (picked) {
+        items.push(`${es.tabLabel}: Curate options around ${picked}.`);
+      }
+    });
     return items;
-  }, [selectedVibe, selectedGuests, selectedPriority, selectedEvents]);
+  }, [
+    selectedVibe.label,
+    selectedGuests.label,
+    selectedPriority.label,
+    selectedEvents.label,
+    extraSteps,
+    answers,
+  ]);
 
-  const personaSummaryText = `${selectedVibe.personaCopy} Planned for ${selectedGuests.label.toLowerCase()} across ${selectedEvents.label.toLowerCase()}, ${selectedPriority.personaSuffix}`;
+  const personaSummaryText = `${personaCopy} Planned for ${selectedGuests.label.toLowerCase()} across ${selectedEvents.label.toLowerCase()}, ${personaSuffix}`;
 
   const buildQuizPdfPayload = (client: {
     name: string;
@@ -343,7 +288,7 @@ export function WeddingQuizSection() {
     clientName: client.name,
     clientPhone: client.phone,
     clientEmail: client.email,
-    personaTitle: selectedVibe.personaTitle,
+    personaTitle,
     personaSummary: personaSummaryText,
     vibe: selectedVibe.label,
     guestRange: selectedGuests.label,
@@ -365,9 +310,9 @@ export function WeddingQuizSection() {
   });
 
   const handleNext = () => {
-    if (step < TOTAL_STEPS) {
+    if (safeStep < totalSteps) {
       setDirection(1);
-      setStep((prev) => prev + 1);
+      setStep(safeStep + 1);
     } else {
       setDirection(1);
       setIsCompleted(true);
@@ -378,12 +323,12 @@ export function WeddingQuizSection() {
     if (isCompleted) {
       setIsCompleted(false);
       setDirection(-1);
-      setStep(TOTAL_STEPS);
+      setStep(totalSteps);
       return;
     }
-    if (step > 1) {
+    if (safeStep > 1) {
       setDirection(-1);
-      setStep((prev) => prev - 1);
+      setStep(safeStep - 1);
     }
   };
 
@@ -426,7 +371,14 @@ export function WeddingQuizSection() {
         setIsSubmitting(false);
         return;
       }
-      const quizSummaryNote = `Wedding Quiz Lead (${selectedVibe.personaTitle}) — 1. Vibe: ${selectedVibe.label} | 2. Guests: ${selectedGuests.label} | 3. Events/Days: ${selectedEvents.label} | 4. Top Priority: ${selectedPriority.label} | 5. Budget: ${selectedBudget.label}`;
+
+      const summaryParts = steps.map((s, i) => {
+        const picked = getSelectedOptions(s, answers)
+          .map((o) => o.label)
+          .join(', ');
+        return `${i + 1}. ${s.tabLabel}: ${picked}`;
+      });
+      const quizSummaryNote = `Wedding Quiz Lead (${personaTitle}) — ${summaryParts.join(' | ')}`;
 
       const result = await addLeadAsync({
         coupleName: trimmedName,
@@ -435,20 +387,20 @@ export function WeddingQuizSection() {
         eventDate: selectedEvents.label,
         location: matchedVenues[0]?.location || 'Delhi NCR',
         guestCount: selectedGuests.id,
-        theme: selectedVibe.mappedTheme,
+        theme: mappedTheme,
         budgetRange: selectedBudget.label,
-        estimatedValueLakhs: selectedBudget.estLakhs,
+        estimatedValueLakhs: estLakhs,
         source: 'Wedding Quiz',
-        interestedIn: `Wedding Quiz Lead: ${selectedVibe.personaTitle}`,
+        interestedIn: `Wedding Quiz Lead: ${personaTitle}`,
         quizResponses: {
-          eventTypes: [...selectedEvents.eventsList],
+          eventTypes: [...eventsList],
           theme: selectedVibe.label,
           venueCategory: matchedVenues[0]?.category || 'Curated Portfolio',
           location: matchedVenues[0]?.location || 'Pan-India',
           guestCount: selectedGuests.id,
           budgetTier: selectedBudget.label,
-          servicesNeeded: [...selectedPriority.vendorCategories],
-          personaTitle: selectedVibe.personaTitle,
+          servicesNeeded: [...vendorCategories],
+          personaTitle,
         },
         message: quizSummaryNote,
         notes: [
@@ -463,7 +415,7 @@ export function WeddingQuizSection() {
       if (!result.ok) {
         setLeadError(
           result.error ||
-          'Unable to save your wedding blueprint right now. Please try again.'
+            'Unable to save your wedding blueprint right now. Please try again.'
         );
         return;
       }
@@ -479,7 +431,7 @@ export function WeddingQuizSection() {
       await exportQuizBlueprintPDF(buildQuizPdfPayload(clientInfo));
 
       showToast(
-        `Your ${selectedVibe.personaTitle} blueprint is unlocked & PDF downloaded.`
+        `Your ${personaTitle} blueprint is unlocked & PDF downloaded.`
       );
       setClientName('');
       setClientPhone('');
@@ -497,7 +449,14 @@ export function WeddingQuizSection() {
 
   const progressPercent = isCompleted
     ? 100
-    : Math.round((step / TOTAL_STEPS) * 100);
+    : Math.round((safeStep / totalSteps) * 100);
+
+  const currentStepHasImages = currentStepItem.options.some((o) =>
+    Boolean(o.imageUrl?.trim())
+  );
+  const currentSelectedIds = getSelectedOptions(currentStepItem, answers).map(
+    (o) => o.id
+  );
 
   return (
     <section
@@ -513,7 +472,7 @@ export function WeddingQuizSection() {
         >
           <div className="inline-flex items-center justify-center gap-2 text-xs tracking-[0.18em] text-[#9A7412] font-semibold uppercase">
             <Flower2 className="w-3.5 h-3.5 text-[#C59B27]" strokeWidth={1.6} />
-            <span>5-Step Luxury Discovery</span>
+            <span>{totalSteps}-Step Luxury Discovery</span>
           </div>
           <h2
             id="wedding-quiz-heading"
@@ -523,8 +482,9 @@ export function WeddingQuizSection() {
             <span className="italic text-[#9E1B24]">Celebration Blueprint</span>
           </h2>
           <p className="text-sm sm:text-base text-[#5C4F47] leading-relaxed max-w-2xl mx-auto">
-            Answer five curated questions to uncover your Wedding Style Persona
-            and explore real matched venues and artisans from our portfolio.
+            Answer {totalSteps} curated questions to uncover your Wedding Style
+            Persona and explore real matched venues and artisans from our
+            portfolio.
           </p>
         </div>
 
@@ -538,7 +498,7 @@ export function WeddingQuizSection() {
                 <span>
                   {isCompleted
                     ? 'Blueprint Complete · Personalized Recommendations'
-                    : `Step ${step} of ${TOTAL_STEPS} · ${STEP_LABELS[step - 1]}`}
+                    : `Step ${safeStep} of ${totalSteps} · ${currentStepItem.tabLabel}`}
                 </span>
               </div>
               <span className="text-[#5C4F47] tabular-nums font-medium">
@@ -556,33 +516,36 @@ export function WeddingQuizSection() {
               />
             </div>
 
-            {/* 5-Step Breadcrumb Indicator */}
+            {/* Dynamic Step Breadcrumb Indicator */}
             {!isCompleted && (
-              <div className="hidden md:grid grid-cols-5 gap-2 pt-1">
-                {STEP_LABELS.map((label, idx) => {
+              <div className="hidden md:flex flex-wrap items-center gap-x-6 gap-y-2 pt-1">
+                {steps.map((s, idx) => {
                   const num = idx + 1;
-                  const done = num < step;
-                  const active = num === step;
+                  const done = num < safeStep;
+                  const active = num === safeStep;
                   return (
                     <button
-                      key={label}
+                      key={s.id || idx}
                       type="button"
-                      disabled={num > step}
+                      disabled={num > safeStep}
                       onClick={() => {
-                        if (num < step) {
+                        if (num < safeStep) {
                           setDirection(-1);
                           setStep(num);
                         }
                       }}
-                      className={`text-left text-[11px] truncate transition-colors rounded-xl ${active
-                        ? 'text-[#9E1B24] font-semibold'
-                        : done
-                          ? 'text-[#1E1614] hover:text-[#9E1B24] cursor-pointer'
-                          : 'text-[#5C4F47]/55 cursor-default'
-                        }`}
+                      className={`text-left text-[11px] truncate transition-colors rounded-xl ${
+                        active
+                          ? 'text-[#9E1B24] font-semibold'
+                          : done
+                            ? 'text-[#1E1614] hover:text-[#9E1B24] cursor-pointer'
+                            : 'text-[#5C4F47]/55 cursor-default'
+                      }`}
                     >
-                      <span className="tabular-nums mr-1">0{num}.</span>
-                      {label}
+                      <span className="tabular-nums mr-1">
+                        {String(num).padStart(2, '0')}.
+                      </span>
+                      {s.tabLabel}
                     </button>
                   );
                 })}
@@ -612,13 +575,13 @@ export function WeddingQuizSection() {
                         <span>Your Wedding Style Persona</span>
                       </p>
                       <h3 className="font-serif text-3xl sm:text-4xl text-[#1E1614] leading-tight">
-                        {selectedVibe.personaTitle}
+                        {personaTitle}
                       </h3>
                       <p className="text-sm text-[#5C4F47] leading-relaxed">
-                        {selectedVibe.personaCopy} Planned for{' '}
+                        {personaCopy} Planned for{' '}
                         {selectedGuests.label.toLowerCase()} across{' '}
                         {selectedEvents.label.toLowerCase()},{' '}
-                        {selectedPriority.personaSuffix}
+                        {personaSuffix}
                       </p>
                       <div className="pt-1 flex flex-wrap items-center gap-2 text-xs">
                         <span className="px-3 py-1 bg-[#FFFDF9] border border-[#C59B27]/40 rounded-xl text-[#1E1614]">
@@ -636,6 +599,19 @@ export function WeddingQuizSection() {
                         <span className="px-3 py-1 bg-[#FFFDF9] border border-[#C59B27]/40 rounded-xl text-[#9E1B24] font-medium">
                           {selectedBudget.label}
                         </span>
+                        {extraSteps.map((es) => {
+                          const picked = getSelectedOptions(es, answers)
+                            .map((o) => o.label)
+                            .join(', ');
+                          return picked ? (
+                            <span
+                              key={es.id}
+                              className="px-3 py-1 bg-[#FFFDF9] border border-[#C59B27]/40 rounded-xl text-[#1E1614]"
+                            >
+                              {es.tabLabel}: {picked}
+                            </span>
+                          ) : null;
+                        })}
                       </div>
                     </div>
                     <div className="lg:col-span-4 flex flex-col gap-3">
@@ -644,7 +620,7 @@ export function WeddingQuizSection() {
                         onClick={() =>
                           applyShortlistAndNavigate(
                             {
-                              theme: selectedVibe.mappedTheme,
+                              theme: mappedTheme,
                               guestCount: selectedGuests.id,
                             },
                             'venues'
@@ -872,8 +848,7 @@ export function WeddingQuizSection() {
                             </p>
                             <p className="text-xs text-[#5C4F47] leading-relaxed">
                               Our senior concierge has received your{' '}
-                              <strong>{selectedVibe.personaTitle}</strong>{' '}
-                              blueprint.
+                              <strong>{personaTitle}</strong> blueprint.
                             </p>
                           </div>
                         </div>
@@ -963,7 +938,7 @@ export function WeddingQuizSection() {
                 </motion.div>
               ) : (
                 <motion.div
-                  key={`quiz-step-${step}`}
+                  key={`quiz-step-${currentStepItem.id}-${safeStep}`}
                   initial={
                     prefersReducedMotion
                       ? false
@@ -978,249 +953,132 @@ export function WeddingQuizSection() {
                   transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
                   className="space-y-6"
                 >
-                  {/* STEP 1: WEDDING VIBE */}
-                  {step === 1 && (
-                    <div className="space-y-6">
-                      <div className="space-y-1.5">
+                  <div className="space-y-6">
+                    <div className="space-y-1.5">
+                      <div className="flex flex-wrap items-center gap-2.5">
                         <h3 className="font-serif text-2xl sm:text-3xl text-[#1E1614]">
-                          Choose your signature wedding vibe
+                          {currentStepItem.questionTitle}
                         </h3>
-                        <p className="text-xs sm:text-sm text-[#5C4F47]">
-                          Select the architectural mood and atmosphere that
-                          speaks to your celebration.
-                        </p>
+                        {currentStepItem.selectionMode === 'multiple' && (
+                          <span className="px-2.5 py-0.5 rounded-full bg-[#F3EBE0] border border-[#C59B27]/45 text-[10px] uppercase tracking-[0.12em] font-medium text-[#9E1B24]">
+                            Select Multiple
+                          </span>
+                        )}
                       </div>
+                      <p className="text-xs sm:text-sm text-[#5C4F47]">
+                        {currentStepItem.questionSubtitle}
+                      </p>
+                    </div>
 
+                    {currentStepHasImages ? (
                       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                        {VIBE_OPTIONS.map((opt) => {
-                          const active = vibeId === opt.id;
+                        {currentStepItem.options.map((opt) => {
+                          const active = currentSelectedIds.includes(opt.id);
+                          const hasImg = Boolean(opt.imageUrl?.trim());
                           return (
                             <button
                               key={opt.id}
                               type="button"
-                              onClick={() => setVibeId(opt.id)}
+                              onClick={() => selectOption(currentStepItem, opt.id)}
                               aria-pressed={active}
-                              className={`group text-left border transition-all duration-200 cursor-pointer flex flex-col overflow-hidden rounded-2xl ${active
-                                ? 'border-[#9E1B24] bg-[#F3EBE0] shadow-[inset_0_0_0_1px_#9E1B24]'
-                                : 'border-[#C59B27]/35 bg-[#FBF7F0] hover:border-[#9E1B24]/60'
-                                }`}
+                              className={`group text-left border transition-all duration-200 cursor-pointer flex flex-col overflow-hidden rounded-2xl ${
+                                active
+                                  ? 'border-[#9E1B24] bg-[#F3EBE0] shadow-[inset_0_0_0_1px_#9E1B24]'
+                                  : 'border-[#C59B27]/35 bg-[#FBF7F0] hover:border-[#9E1B24]/60'
+                              }`}
                             >
-                              <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#E9DFD1]">
-                                <LuxuryImage
-                                  src={opt.imageUrl}
-                                  alt={opt.label}
-                                  sizes="(max-width: 640px) 100vw, 25vw"
-                                  className="object-cover transition-transform duration-500 group-hover:scale-[1.05]"
-                                />
-                                {active && (
-                                  <span className="absolute top-2.5 right-2.5 w-6 h-6 bg-[#9E1B24] text-[#FFFDF9] flex items-center justify-center rounded-lg">
-                                    <Check
-                                      className="w-3.5 h-3.5"
-                                      strokeWidth={2.2}
-                                    />
-                                  </span>
-                                )}
-                              </div>
+                              {hasImg ? (
+                                <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#E9DFD1]">
+                                  <LuxuryImage
+                                    src={opt.imageUrl!.trim()}
+                                    alt={opt.label}
+                                    sizes="(max-width: 640px) 100vw, 25vw"
+                                    className="object-cover transition-transform duration-500 group-hover:scale-[1.05]"
+                                  />
+                                  {active && (
+                                    <span className="absolute top-2.5 right-2.5 w-6 h-6 bg-[#9E1B24] text-[#FFFDF9] flex items-center justify-center rounded-lg">
+                                      <Check
+                                        className="w-3.5 h-3.5"
+                                        strokeWidth={2.2}
+                                      />
+                                    </span>
+                                  )}
+                                </div>
+                              ) : (
+                                <div className="px-4 pt-4 flex items-center justify-end">
+                                  {active && (
+                                    <span className="w-6 h-6 bg-[#9E1B24] text-[#FFFDF9] flex items-center justify-center rounded-lg">
+                                      <Check
+                                        className="w-3.5 h-3.5"
+                                        strokeWidth={2.2}
+                                      />
+                                    </span>
+                                  )}
+                                </div>
+                              )}
                               <div className="p-4 space-y-1.5 flex-1">
                                 <p className="font-serif text-xl font-medium text-[#1E1614] leading-snug">
                                   {opt.label}
                                 </p>
                                 <p className="text-xs text-[#5C4F47] leading-relaxed">
-                                  {opt.mood}
+                                  {opt.description}
                                 </p>
                               </div>
                             </button>
                           );
                         })}
                       </div>
-                    </div>
-                  )}
-
-                  {/* STEP 2: GUEST COUNT RANGE */}
-                  {step === 2 && (
-                    <div className="space-y-6">
-                      <div className="space-y-1.5">
-                        <h3 className="font-serif text-2xl sm:text-3xl text-[#1E1614]">
-                          How many guests will celebrate with you?
-                        </h3>
-                        <p className="text-xs sm:text-sm text-[#5C4F47]">
-                          We match properties with ideal lawn proportions,
-                          ballroom acoustics, and room inventory.
-                        </p>
-                      </div>
-
+                    ) : (
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        {GUEST_RANGE_OPTIONS.map((opt) => {
-                          const active = guestRangeId === opt.id;
+                        {currentStepItem.options.map((opt) => {
+                          const active = currentSelectedIds.includes(opt.id);
+                          const Icon = resolveOptionIcon(opt.tag);
+                          const isBudgetStyle =
+                            currentStepItem.id === 'budget' ||
+                            opt.label.includes('₹');
                           return (
                             <button
                               key={opt.id}
                               type="button"
-                              onClick={() => setGuestRangeId(opt.id)}
+                              onClick={() => selectOption(currentStepItem, opt.id)}
                               aria-pressed={active}
-                              className={`p-5 text-left border transition-all duration-200 cursor-pointer flex items-start justify-between gap-3 rounded-2xl ${active
-                                ? 'border-[#9E1B24] bg-[#F3EBE0] shadow-[inset_0_0_0_1px_#9E1B24]'
-                                : 'border-[#C59B27]/35 bg-[#FBF7F0] hover:border-[#9E1B24]/60'
-                                }`}
+                              className={`p-5 text-left border transition-all duration-200 cursor-pointer flex items-start justify-between gap-3 rounded-2xl ${
+                                active
+                                  ? 'border-[#9E1B24] bg-[#F3EBE0] shadow-[inset_0_0_0_1px_#9E1B24]'
+                                  : 'border-[#C59B27]/35 bg-[#FBF7F0] hover:border-[#9E1B24]/60'
+                              }`}
                             >
                               <div className="space-y-1">
-                                <p className="font-serif text-2xl text-[#1E1614]">
-                                  {opt.label}
-                                </p>
-                                <p className="text-xs text-[#5C4F47]">
-                                  {opt.note}
-                                </p>
-                              </div>
-                              <Users
-                                className={`w-5 h-5 shrink-0 mt-1 ${active ? 'text-[#9E1B24]' : 'text-[#C59B27]'
+                                <p
+                                  className={`font-serif text-2xl ${
+                                    isBudgetStyle
+                                      ? 'text-[#9E1B24] tabular-nums'
+                                      : 'text-[#1E1614]'
                                   }`}
-                              />
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* STEP 3: NUMBER OF EVENTS / CELEBRATION DAYS */}
-                  {step === 3 && (
-                    <div className="space-y-6">
-                      <div className="space-y-1.5">
-                        <h3 className="font-serif text-2xl sm:text-3xl text-[#1E1614]">
-                          How many events &amp; celebration days?
-                        </h3>
-                        <p className="text-xs sm:text-sm text-[#5C4F47]">
-                          Helps us calibrate venue buyout nights, multi-set
-                          changeovers, and production crews.
-                        </p>
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        {EVENT_DAYS_OPTIONS.map((opt) => {
-                          const active = eventsDaysId === opt.id;
-                          return (
-                            <button
-                              key={opt.id}
-                              type="button"
-                              onClick={() => setEventsDaysId(opt.id)}
-                              aria-pressed={active}
-                              className={`p-5 text-left border transition-all duration-200 cursor-pointer flex items-start justify-between gap-3 rounded-2xl ${active
-                                ? 'border-[#9E1B24] bg-[#F3EBE0] shadow-[inset_0_0_0_1px_#9E1B24]'
-                                : 'border-[#C59B27]/35 bg-[#FBF7F0] hover:border-[#9E1B24]/60'
-                                }`}
-                            >
-                              <div className="space-y-1">
-                                <p className="font-serif text-2xl text-[#1E1614]">
+                                >
                                   {opt.label}
                                 </p>
                                 <p className="text-xs text-[#5C4F47]">
-                                  {opt.note}
+                                  {opt.description}
                                 </p>
                               </div>
-                              <Calendar
-                                className={`w-5 h-5 shrink-0 mt-1 ${active ? 'text-[#9E1B24]' : 'text-[#C59B27]'
+                              {Icon ? (
+                                <Icon
+                                  className={`w-5 h-5 shrink-0 mt-1 ${
+                                    active ? 'text-[#9E1B24]' : 'text-[#C59B27]'
                                   }`}
-                              />
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* STEP 4: TOP PRIORITY */}
-                  {step === 4 && (
-                    <div className="space-y-6">
-                      <div className="space-y-1.5">
-                        <h3 className="font-serif text-2xl sm:text-3xl text-[#1E1614]">
-                          What is your #1 celebration priority?
-                        </h3>
-                        <p className="text-xs sm:text-sm text-[#5C4F47]">
-                          We will pair your matched venues with our top-rated
-                          specialists in this discipline.
-                        </p>
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        {PRIORITY_OPTIONS.map((opt) => {
-                          const Icon = opt.icon;
-                          const active = priorityId === opt.id;
-                          return (
-                            <button
-                              key={opt.id}
-                              type="button"
-                              onClick={() => setPriorityId(opt.id)}
-                              aria-pressed={active}
-                              className={`p-5 text-left border transition-all duration-200 cursor-pointer flex items-start justify-between gap-3 rounded-2xl ${active
-                                ? 'border-[#9E1B24] bg-[#F3EBE0] shadow-[inset_0_0_0_1px_#9E1B24]'
-                                : 'border-[#C59B27]/35 bg-[#FBF7F0] hover:border-[#9E1B24]/60'
-                                }`}
-                            >
-                              <div className="space-y-1">
-                                <p className="font-serif text-2xl text-[#1E1614]">
-                                  {opt.label}
-                                </p>
-                                <p className="text-xs text-[#5C4F47]">
-                                  {opt.note}
-                                </p>
-                              </div>
-                              <Icon
-                                className={`w-5 h-5 shrink-0 mt-1 ${active ? 'text-[#9E1B24]' : 'text-[#C59B27]'
-                                  }`}
-                              />
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* STEP 5: ESTIMATED BUDGET RANGE */}
-                  {step === 5 && (
-                    <div className="space-y-6">
-                      <div className="space-y-1.5">
-                        <h3 className="font-serif text-2xl sm:text-3xl text-[#1E1614]">
-                          What is your estimated wedding budget?
-                        </h3>
-                        <p className="text-xs sm:text-sm text-[#5C4F47]">
-                          In ₹ Lakhs / Crores, guiding our venue tier and
-                          turnkey production recommendations.
-                        </p>
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        {BUDGET_RANGE_OPTIONS.map((opt) => {
-                          const active = budgetRangeId === opt.id;
-                          return (
-                            <button
-                              key={opt.id}
-                              type="button"
-                              onClick={() => setBudgetRangeId(opt.id)}
-                              aria-pressed={active}
-                              className={`p-5 text-left border transition-all duration-200 cursor-pointer flex items-start justify-between gap-3 rounded-2xl ${active
-                                ? 'border-[#9E1B24] bg-[#F3EBE0] shadow-[inset_0_0_0_1px_#9E1B24]'
-                                : 'border-[#C59B27]/35 bg-[#FBF7F0] hover:border-[#9E1B24]/60'
-                                }`}
-                            >
-                              <div className="space-y-1">
-                                <p className="font-serif text-2xl text-[#9E1B24] tabular-nums">
-                                  {opt.label}
-                                </p>
-                                <p className="text-xs text-[#5C4F47]">
-                                  {opt.note}
-                                </p>
-                              </div>
-                              {active && (
+                                />
+                              ) : active ? (
                                 <span className="w-6 h-6 bg-[#9E1B24] text-[#FFFDF9] flex items-center justify-center rounded-lg shrink-0">
                                   <Check className="w-3.5 h-3.5" />
                                 </span>
-                              )}
+                              ) : null}
                             </button>
                           );
                         })}
                       </div>
-                    </div>
-                  )}
+                    )}
+                  </div>
                 </motion.div>
               )}
             </AnimatePresence>
@@ -1231,7 +1089,7 @@ export function WeddingQuizSection() {
                 <button
                   type="button"
                   onClick={handleBack}
-                  disabled={step === 1}
+                  disabled={safeStep === 1}
                   className="inline-flex items-center gap-2 px-4 py-2.5 border border-[#C59B27]/45 bg-[#FBF7F0] hover:border-[#9E1B24] text-xs font-medium text-[#1E1614] transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed rounded-xl"
                 >
                   <ArrowLeft className="w-3.5 h-3.5 text-[#9E1B24]" />
@@ -1244,7 +1102,7 @@ export function WeddingQuizSection() {
                   className="inline-flex items-center gap-2 px-6 py-3 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] text-xs sm:text-sm font-medium transition-colors cursor-pointer rounded-xl"
                 >
                   <span>
-                    {step === TOTAL_STEPS
+                    {safeStep === totalSteps
                       ? 'Reveal My Wedding Persona'
                       : 'Next Step'}
                   </span>

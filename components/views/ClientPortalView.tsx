@@ -163,16 +163,12 @@ export function ClientPortalView() {
     setMounted(true);
   }, []);
 
-  // Auth form state
-  const [authMode, setAuthMode] = useState<'signin' | 'signup'>('signin');
-  const [authFullName, setAuthFullName] = useState('');
-  const [authPhone, setAuthPhone] = useState('');
+  // Auth form state (Google OAuth + Sign In for admin-created clients)
   const [authEmail, setAuthEmail] = useState('');
   const [authPassword, setAuthPassword] = useState('');
   const [authBusy, setAuthBusy] = useState(false);
   const [oauthBusy, setOauthBusy] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
-  const [authNotice, setAuthNotice] = useState<string | null>(null);
 
   // Dashboard state
   const [activeTab, setActiveTab] = useState<PortalTab>('bookings');
@@ -430,7 +426,6 @@ export function ClientPortalView() {
       return;
     }
     setAuthError(null);
-    setAuthNotice(null);
     setOauthBusy(true);
     try {
       if (typeof window !== 'undefined') {
@@ -474,76 +469,25 @@ export function ClientPortalView() {
 
     const email = authEmail.trim();
     const password = authPassword;
-    const fullName = authFullName.trim();
-    const phone = normalizeClientPhone(authPhone);
 
     if (!email || !password) {
       setAuthError('Please enter your email and password.');
       return;
     }
-    if (authMode === 'signup' && !fullName) {
-      setAuthError('Please enter your full name.');
-      return;
-    }
-    if (authMode === 'signup' && password.length < 6) {
-      setAuthError('Password must be at least 6 characters.');
-      return;
-    }
 
     setAuthError(null);
-    setAuthNotice(null);
     setAuthBusy(true);
 
     try {
-      if (authMode === 'signin') {
-        const { error } = await supabase.auth.signInWithPassword({
-          email,
-          password,
-        });
-        if (error) {
-          setAuthError(error.message);
-          return;
-        }
-        showToast('Welcome back to your Wedding Concierge.');
-      } else {
-        const { data: signUpData, error } = await supabase.auth.signUp({
-          email,
-          password,
-          options: {
-            emailRedirectTo:
-              typeof window !== 'undefined'
-                ? `${window.location.origin}/my-wedding`
-                : undefined,
-            data: {
-              role: 'client',
-              full_name: fullName,
-              phone,
-            },
-          },
-        });
-        if (error) {
-          setAuthError(error.message);
-          return;
-        }
-
-        if (signUpData.session?.access_token) {
-          await fetch('/api/client/portal', {
-            method: 'PATCH',
-            headers: {
-              'Content-Type': 'application/json',
-              Authorization: `Bearer ${signUpData.session.access_token}`,
-            },
-            body: JSON.stringify({ full_name: fullName, phone }),
-          }).catch(() => undefined);
-          showToast('Your Client Concierge account is ready.');
-        } else {
-          setAuthNotice(
-            'Account created! Please check your email inbox to verify your address, then sign in below.'
-          );
-          setAuthMode('signin');
-          setAuthPassword('');
-        }
+      const { error } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
+      if (error) {
+        setAuthError(error.message);
+        return;
       }
+      showToast('Welcome back to your Wedding Concierge.');
     } finally {
       setAuthBusy(false);
     }
@@ -929,7 +873,7 @@ export function ClientPortalView() {
     portalData.event?.assigned_planner_phone || DEFAULT_CONCIERGE_WHATSAPP;
   const plannerWhatsAppUrl = buildWhatsAppUrl(
     plannerPhone,
-    `Hi ${portalData.event?.assigned_planner_name || 'The Wedding Dreams Concierge'}, this is ${displayName} regarding our wedding portal (${portalData.event?.couple_name || 'My Wedding'}).`
+    `Hi ${portalData.event?.assigned_planner_name || 'The Wedding Dreams® Concierge'}, this is ${displayName} regarding our wedding portal (${portalData.event?.couple_name || 'My Wedding'}).`
   );
 
   const shortlistConsultUrl =
@@ -937,7 +881,7 @@ export function ClientPortalView() {
       ? getShortlistWhatsAppUrl()
       : buildWhatsAppUrl(
           DEFAULT_CONCIERGE_WHATSAPP,
-          `Hi The Wedding Dreams, this is ${displayName}. I would love to plan a bespoke wedding consultation.`
+          `Hi The Wedding Dreams®, this is ${displayName}. I would love to plan a bespoke wedding consultation.`
         );
 
   return (
@@ -1000,10 +944,10 @@ export function ClientPortalView() {
               <div className="text-center mb-6">
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F3EBE0] border border-[#C59B27]/40 text-[10px] uppercase tracking-[0.2em] text-[#7A1620] font-semibold">
                   <ShieldCheck className="w-3.5 h-3.5 text-[#C59B27]" />
-                  <span>The Wedding Dreams Atelier</span>
+                  <span>The Wedding Dreams® Atelier</span>
                 </span>
                 <h2 className="mt-3 font-serif text-2xl sm:text-3xl text-[#1E1614]">
-                  Client Concierge Portal — {authMode === 'signin' ? 'Sign In' : 'Register'}
+                  Client Concierge Portal — Sign In
                 </h2>
                 <p className="mt-1.5 text-xs sm:text-sm text-[#5C4F47]">
                   Save your favourite palaces, consult live with our studio, and track every ceremony milestone.
@@ -1044,40 +988,8 @@ export function ClientPortalView() {
 
               <div className="my-5 flex items-center gap-3 text-[11px] uppercase tracking-[0.2em] text-[#5C4F47]/70">
                 <span className="h-px flex-1 bg-[#C59B27]/30" />
-                <span>or with email</span>
+                <span>or sign in with email</span>
                 <span className="h-px flex-1 bg-[#C59B27]/30" />
-              </div>
-
-              {/* Mode toggle */}
-              <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[#F3EBE0] border border-[#C59B27]/30 mb-5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAuthMode('signin');
-                    setAuthError(null);
-                  }}
-                  className={`py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
-                    authMode === 'signin'
-                      ? 'bg-[#7A1620] text-[#FBF7F0] shadow-sm'
-                      : 'text-[#5C4F47] hover:text-[#1E1614]'
-                  }`}
-                >
-                  Sign In
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAuthMode('signup');
-                    setAuthError(null);
-                  }}
-                  className={`py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
-                    authMode === 'signup'
-                      ? 'bg-[#7A1620] text-[#FBF7F0] shadow-sm'
-                      : 'text-[#5C4F47] hover:text-[#1E1614]'
-                  }`}
-                >
-                  Create Account
-                </button>
               </div>
 
               {authError && (
@@ -1085,43 +997,8 @@ export function ClientPortalView() {
                   {authError}
                 </div>
               )}
-              {authNotice && (
-                <div className="mb-4 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800">
-                  {authNotice}
-                </div>
-              )}
 
               <form onSubmit={(e) => void handleEmailAuth(e)} className="space-y-4">
-                {authMode === 'signup' && (
-                  <>
-                    <div>
-                      <label className="block text-[11px] uppercase tracking-[0.16em] text-[#5C4F47] font-medium mb-1.5">
-                        Full Name *
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        value={authFullName}
-                        onChange={(e) => setAuthFullName(e.target.value)}
-                        placeholder="e.g. Ananya & Kabir"
-                        className="w-full h-11 px-3.5 rounded-xl bg-[#FBF7F0] border border-[#C59B27]/40 text-sm text-[#1E1614] focus:outline-none focus:border-[#7A1620]"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[11px] uppercase tracking-[0.16em] text-[#5C4F47] font-medium mb-1.5">
-                        Mobile / WhatsApp Number
-                      </label>
-                      <input
-                        type="tel"
-                        value={authPhone}
-                        onChange={(e) => setAuthPhone(e.target.value)}
-                        placeholder="e.g. 9871211995"
-                        className="w-full h-11 px-3.5 rounded-xl bg-[#FBF7F0] border border-[#C59B27]/40 text-sm text-[#1E1614] focus:outline-none focus:border-[#7A1620]"
-                      />
-                    </div>
-                  </>
-                )}
-
                 <div>
                   <label className="block text-[11px] uppercase tracking-[0.16em] text-[#5C4F47] font-medium mb-1.5">
                     Email Address *
@@ -1157,12 +1034,13 @@ export function ClientPortalView() {
                   className="w-full h-11 rounded-xl bg-[#7A1620] hover:bg-[#5E1018] text-[#FBF7F0] text-xs uppercase tracking-[0.18em] font-semibold transition-colors cursor-pointer disabled:opacity-60 inline-flex items-center justify-center gap-2"
                 >
                   {authBusy && <Loader2 className="w-4 h-4 animate-spin" />}
-                  <span>
-                    {authMode === 'signin'
-                      ? 'Enter Concierge Portal'
-                      : 'Create Concierge Account'}
-                  </span>
+                  <span>Sign In</span>
                 </button>
+
+                <p className="text-center text-xs text-[#5C4F47] leading-relaxed pt-1">
+                  New here? Continue with Google above, or sign in with the
+                  credentials shared by your planner.
+                </p>
               </form>
             </div>
           </div>
@@ -1534,7 +1412,7 @@ export function ClientPortalView() {
                             >
                               <span className="font-semibold">
                                 {msg.sender_name ||
-                                  (isClient ? displayName : 'The Wedding Dreams')}
+                                  (isClient ? displayName : 'The Wedding Dreams®')}
                               </span>
                               <span>{formatMessageTime(msg.created_at)}</span>
                             </div>

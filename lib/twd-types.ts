@@ -353,6 +353,7 @@ export interface RealWedding {
   coverImage: string;
   galleryImages: string[];
   mediaGallery?: MediaGalleryItem[];
+  isPublished?: boolean;
 }
 
 export const LEAD_STAGES = [
@@ -433,6 +434,17 @@ export interface ClientTestimonial {
   photoUrl: string;
 }
 
+export interface FooterSocialLink {
+  platform: 'instagram' | 'youtube' | 'linkedin' | 'facebook';
+  label: string;
+  url: string;
+}
+
+export interface FooterDestinationLink {
+  label: string;
+  location: string;
+}
+
 export interface BrandSettings {
   logoDataUrl: string | null;
   logoFileName: string | null;
@@ -442,6 +454,11 @@ export interface BrandSettings {
   secondaryPhone?: string;
   whatsappNumber?: string;
   conciergeEmail?: string;
+  footerBio?: string;
+  officeAddress?: string;
+  businessTimings?: string;
+  socialLinks?: FooterSocialLink[];
+  signatureDestinations?: FooterDestinationLink[];
 }
 
 export interface HeroSlideItem {
@@ -656,6 +673,71 @@ export interface SignatureExperienceItem {
   image: string;
 }
 
+export interface TrendingLocationItem {
+  id: string;
+  label: string;
+  meta: string;
+  locationQuery: string;
+  image: string;
+}
+
+export interface WhyChooseCardItem {
+  id: string;
+  index: string;
+  stat: string;
+  title: string;
+  description: string;
+  imageUrl: string;
+  imageAlt: string;
+}
+
+export type TimelineLineStyle =
+  | 'royal-thread'
+  | 'minimal-gold'
+  | 'dotted-heritage'
+  | 'glowing-track';
+
+export type ProcessStageMediaType = 'none' | 'image' | 'video';
+
+export interface ProcessTimelineStageItem {
+  id: string;
+  number: string;
+  badge?: string;
+  title: string;
+  description: string;
+  deliverable: string;
+  mediaType: ProcessStageMediaType;
+  mediaUrl?: string;
+}
+
+export type QuizSelectionMode = 'single' | 'multiple';
+
+export interface QuizOptionItem {
+  id: string;
+  label: string;
+  description: string;
+  imageUrl?: string;
+  tag?: string;
+  weight?: number;
+  personaTitle?: string;
+  personaCopy?: string;
+  personaSuffix?: string;
+  eventsList?: string[];
+  vendorCategories?: string[];
+  maxVenueLakhs?: number;
+}
+
+export interface QuizStepItem {
+  id: string;
+  tabLabel: string;
+  questionTitle: string;
+  questionSubtitle: string;
+  selectionMode: QuizSelectionMode;
+  options: QuizOptionItem[];
+}
+
+import type { BudgetPricingConfig } from '@/lib/budgetPricingConfig';
+
 export interface SiteContent {
   heroSlides: HeroSlideItem[];
   scenographyItems: ScenographyItem[];
@@ -663,6 +745,12 @@ export interface SiteContent {
   teamMembers: TeamMember[];
   atelierShowcase?: AtelierShowcaseSettings;
   signatureExperiences?: SignatureExperienceItem[];
+  trendingLocations?: TrendingLocationItem[];
+  whyChooseCards?: WhyChooseCardItem[];
+  timelineLineStyle?: TimelineLineStyle;
+  processStages?: ProcessTimelineStageItem[];
+  budgetPricingConfig?: BudgetPricingConfig;
+  quizSteps?: QuizStepItem[];
 }
 
 export interface TWDStoreData {

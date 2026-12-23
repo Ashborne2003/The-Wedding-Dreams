@@ -99,11 +99,14 @@ export function AdminLoginGate({ onAuthenticated }: AdminLoginGateProps) {
           <div className="flex justify-center">
             {data.brand.logoDataUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={data.brand.logoDataUrl}
-                alt="The Wedding Dreams"
-                className="h-14 w-auto max-w-[200px] object-contain"
-              />
+              <div className="relative inline-flex items-center pr-2.5">
+                <img
+                  src={data.brand.logoDataUrl}
+                  alt="The Wedding Dreams®"
+                  className="h-14 w-auto max-w-[200px] object-contain"
+                />
+                <span aria-hidden="true" className="pointer-events-none select-none absolute top-0 right-0 text-[11px] font-serif font-semibold leading-none text-[#C59B27]">®</span>
+              </div>
             ) : (
               <div className="inline-flex items-center gap-3 text-left">
                 <div className="relative w-11 h-11 border border-[#C59B27]/85 bg-[#FFFDF9] flex items-center justify-center shrink-0">

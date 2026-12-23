@@ -3,9 +3,9 @@ import type { Metadata } from 'next';
 import { FamilyPreviewView } from '@/components/views/FamilyPreviewView';
 
 export const metadata: Metadata = {
-  title: 'Family Wedding Preview | The Wedding Dreams',
+  title: 'Family Wedding Preview | The Wedding Dreams®',
   description:
-    'Read-only family wedding preview powered by The Wedding Dreams Atelier.',
+    'Read-only family wedding preview powered by The Wedding Dreams® Atelier.',
   robots: {
     index: false,
     follow: false,

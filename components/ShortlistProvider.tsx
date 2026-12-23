@@ -175,7 +175,7 @@ export function ShortlistProvider({ children }: { children: React.ReactNode }) {
         .map((v, idx) => `${idx + 1}. ${v.name} — ${v.category}`);
 
       const sections: string[] = [
-        'Hi Team The Wedding Dreams, we shortlisted these options on your website and would love to discuss availability & pricing:',
+        'Hi Team The Wedding Dreams®, we shortlisted these options on your website and would love to discuss availability & pricing:',
       ];
 
       if (venueLines.length > 0) {

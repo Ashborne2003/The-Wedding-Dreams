@@ -186,6 +186,16 @@ export function CareersView() {
       return;
     }
 
+    const phoneDigits = phone.replace(/\D/g, '');
+    const normalized10 =
+      phoneDigits.length === 12 && phoneDigits.startsWith('91')
+        ? phoneDigits.slice(2)
+        : phoneDigits;
+    if (!/^[6-9]\d{9}$/.test(normalized10)) {
+      setFormError('Please enter a valid 10-digit Indian mobile number.');
+      return;
+    }
+
     if (portfolioUrl && !isSafeExternalHttpUrl(portfolioUrl)) {
       setFormError(
         'Please enter a valid LinkedIn or portfolio link starting with https:// or http://.'
@@ -761,7 +771,7 @@ export function CareersView() {
                             coverNote: e.target.value,
                           }))
                         }
-                        placeholder="Share your luxury event/design experience, notable weddings or projects you’ve led, and why The Wedding Dreams resonates with you..."
+                        placeholder="Share your luxury event/design experience, notable weddings or projects you’ve led, and why The Wedding Dreams® resonates with you..."
                         className="w-full px-3.5 py-2.5 bg-[#FFFDF9] border border-[#C59B27]/45 focus:border-[#9E1B24] focus:outline-none text-sm text-[#1E1614] leading-relaxed rounded-xl"
                       />
                     </div>

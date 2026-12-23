@@ -58,7 +58,7 @@ export async function POST(request: NextRequest) {
         <div style="max-width:600px;margin:0 auto;background:#FFFDF9;border:1px solid #C59B27;border-radius:16px;overflow:hidden;">
           <div style="background:#7A1620;padding:22px 28px;color:#FBF7F0;">
             <p style="margin:0;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#F3DF99;">
-              The Wedding Dreams · New Atelier Lead
+              The Wedding Dreams® · New Atelier Lead
             </p>
             <h1 style="margin:6px 0 0;font-size:24px;font-weight:normal;">
               ${inquiryType}: ${name}
@@ -90,7 +90,7 @@ export async function POST(request: NextRequest) {
 
     const fromAddress =
       process.env.RESEND_FROM_EMAIL?.trim() ||
-      'The Wedding Dreams <onboarding@resend.dev>';
+      'The Wedding Dreams® <onboarding@resend.dev>';
 
     const resendRes = await fetch('https://api.resend.com/emails', {
       method: 'POST',

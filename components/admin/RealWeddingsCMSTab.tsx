@@ -2,7 +2,16 @@
 
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { AlertCircle, Film, Pencil, Plus, Trash2, X } from 'lucide-react';
+import {
+  AlertCircle,
+  Eye,
+  EyeOff,
+  Film,
+  Pencil,
+  Plus,
+  Trash2,
+  X,
+} from 'lucide-react';
 import { useTWDData } from '@/context/TWDDataContext';
 import {
   CELEBRATION_THEMES,
@@ -36,6 +45,7 @@ interface RealWeddingFormState {
   highlightsText: string;
   coverImage: string;
   mediaGallery: MediaGalleryItem[];
+  isPublished: boolean;
 }
 
 const EMPTY_RW_FORM: RealWeddingFormState = {
@@ -66,6 +76,7 @@ const EMPTY_RW_FORM: RealWeddingFormState = {
       caption: 'Signature Mandap',
     },
   ],
+  isPublished: true,
 };
 
 export function RealWeddingsCMSTab({ onNotify }: RealWeddingsCMSTabProps) {
@@ -120,6 +131,7 @@ export function RealWeddingsCMSTab({ onNotify }: RealWeddingsCMSTabProps) {
       highlightsText: rw.highlights.join('\n'),
       coverImage: rw.coverImage,
       mediaGallery: hydratedGallery,
+      isPublished: rw.isPublished !== false,
     });
     setDrawerOpen(true);
   };
@@ -158,7 +170,7 @@ export function RealWeddingsCMSTab({ onNotify }: RealWeddingsCMSTabProps) {
       investmentTier: form.investmentTier.trim() || '₹1.5 Crore Production',
       summary:
         form.summary.trim() ||
-        'A bespoke multi-day Indian luxury celebration orchestrated by The Wedding Dreams.',
+        'A bespoke multi-day Indian luxury celebration orchestrated by The Wedding Dreams®.',
       story:
         storyParagraphs.length > 0
           ? storyParagraphs
@@ -173,6 +185,7 @@ export function RealWeddingsCMSTab({ onNotify }: RealWeddingsCMSTabProps) {
       coverImage: cover,
       galleryImages: photoUrls.length > 0 ? photoUrls : cover ? [cover] : [],
       mediaGallery: form.mediaGallery,
+      isPublished: form.isPublished,
     };
 
     if (editingId) {
@@ -290,6 +303,11 @@ export function RealWeddingsCMSTab({ onNotify }: RealWeddingsCMSTabProps) {
                   );
                 })()}
                 <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#1E1614]/60 via-transparent to-transparent" />
+                {wedding.isPublished === false && (
+                  <span className="absolute top-3 left-3 px-2.5 py-0.5 bg-[#1E1614]/88 border border-[#C59B27]/65 text-[#F3DF99] text-[10px] font-semibold uppercase tracking-[0.12em]">
+                    DRAFT
+                  </span>
+                )}
                 <div className="absolute bottom-3 left-4 right-4 flex items-center justify-between text-xs text-[#FFFDF9]">
                   <span className="text-[#F3DF99]">{wedding.location}</span>
                   <span className="tabular-nums inline-flex items-center gap-2">
@@ -329,6 +347,35 @@ export function RealWeddingsCMSTab({ onNotify }: RealWeddingsCMSTabProps) {
                 {wedding.venueName}
               </span>
               <div className="inline-flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const nextPub = wedding.isPublished === false;
+                    updateRealWedding(wedding.id, { isPublished: nextPub });
+                    onNotify(
+                      nextPub
+                        ? `Published "${wedding.couple}" album live.`
+                        : `Moved "${wedding.couple}" album to Draft.`
+                    );
+                  }}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1.5 border text-[11px] font-medium cursor-pointer transition-colors ${
+                    wedding.isPublished === false
+                      ? 'bg-emerald-50 border-emerald-200 text-emerald-800 hover:bg-emerald-100'
+                      : 'bg-[#FBF7F0] border-[#C59B27]/45 text-[#5C4F47] hover:border-[#7A1620] hover:text-[#7A1620]'
+                  }`}
+                >
+                  {wedding.isPublished === false ? (
+                    <>
+                      <Eye className="w-3 h-3" />
+                      <span>Publish</span>
+                    </>
+                  ) : (
+                    <>
+                      <EyeOff className="w-3 h-3" />
+                      <span>Draft</span>
+                    </>
+                  )}
+                </button>
                 <button
                   type="button"
                   onClick={() => openEdit(wedding)}
@@ -597,11 +644,37 @@ export function RealWeddingsCMSTab({ onNotify }: RealWeddingsCMSTabProps) {
                   onChange={(next) =>
                     setForm((prev) => ({ ...prev, mediaGallery: next }))
                   }
+                  coverUrl={form.coverImage}
+                  onSetCover={(url) =>
+                    setForm((prev) => ({ ...prev, coverImage: url }))
+                  }
                   fallbackPoster={
                     form.coverImage || '/images/hero-destination-palace.jpg'
                   }
                   onNotify={onNotify}
                 />
+
+                <label className="flex items-center justify-between gap-3 p-3.5 bg-[#FBF7F0] border border-[#C59B27]/35 text-xs cursor-pointer">
+                  <span>
+                    <strong className="text-[#1E1614]">Visibility:</strong>{' '}
+                    <span className="text-[#5C4F47]">
+                      {form.isPublished
+                        ? 'Published — visible on public Real Weddings page'
+                        : 'Draft — hidden from public website'}
+                    </span>
+                  </span>
+                  <input
+                    type="checkbox"
+                    checked={form.isPublished}
+                    onChange={(e) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        isPublished: e.target.checked,
+                      }))
+                    }
+                    className="twd-switch-input"
+                  />
+                </label>
 
                 <div className="pt-4 border-t border-[#C59B27]/30 flex items-center justify-end gap-3">
                   <button

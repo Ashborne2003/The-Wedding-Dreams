@@ -10,6 +10,8 @@ import {
   Box,
   Briefcase,
   Building2,
+  Calculator,
+  CalendarDays,
   CheckCircle2,
   Handshake,
   History,
@@ -55,6 +57,8 @@ import {
   ClientsChatTab,
 } from '@/components/admin/ClientsChatTab';
 import { DecorStudioTab } from '@/components/admin/DecorStudioTab';
+import { AvailabilityCalendarTab } from '@/components/admin/AvailabilityCalendarTab';
+import { BudgetPricingEngineTab } from '@/components/admin/BudgetPricingEngineTab';
 
 type AdminTab =
   | 'overview'
@@ -63,11 +67,13 @@ type AdminTab =
   | 'partners'
   | 'careers'
   | 'media'
+  | 'budget-pricing'
   | 'real-weddings'
   | 'testimonials'
   | 'crm'
   | 'clients'
   | 'decor-studio'
+  | 'availability'
   | 'activity-log'
   | 'team';
 
@@ -318,12 +324,14 @@ export function AdminPortalView() {
         case 'clients':
           return effectiveRole === 'Operations';
         case 'decor-studio':
+        case 'availability':
           return (
             effectiveRole === 'Operations' ||
             effectiveRole === 'Sales' ||
             effectivePermissions.venues
           );
         case 'media':
+        case 'budget-pricing':
         case 'real-weddings':
         case 'testimonials':
           return false;
@@ -342,11 +350,13 @@ export function AdminPortalView() {
       'crm',
       'clients',
       'decor-studio',
+      'availability',
       'venues',
       'vendors',
       'partners',
       'careers',
       'media',
+      'budget-pricing',
       'real-weddings',
       'testimonials',
       'activity-log',
@@ -495,7 +505,7 @@ export function AdminPortalView() {
       <AdminLoginGate
         onAuthenticated={(nextSession) => {
           setSession(nextSession);
-          notify('Welcome back to The Wedding Dreams Studio Admin Suite.');
+          notify('Welcome back to The Wedding Dreams® Studio Admin Suite.');
         }}
       />
     );
@@ -543,6 +553,11 @@ export function AdminPortalView() {
         data.siteContent.teamMembers.length,
     },
     {
+      id: 'budget-pricing',
+      label: 'Budget Pricing Engine',
+      icon: Calculator,
+    },
+    {
       id: 'real-weddings',
       label: 'Real Weddings CMS',
       icon: BookHeart,
@@ -570,6 +585,11 @@ export function AdminPortalView() {
       id: 'decor-studio',
       label: '3D Decor Studio',
       icon: Box,
+    },
+    {
+      id: 'availability',
+      label: 'Availability & Dates',
+      icon: CalendarDays,
     },
     {
       id: 'partners',
@@ -635,11 +655,14 @@ export function AdminPortalView() {
         <div className="px-5 pt-6 pb-5 border-b border-[#C59B27]/30 space-y-3.5">
           {data.brand.logoDataUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={data.brand.logoDataUrl}
-              alt="The Wedding Dreams"
-              className="h-16 w-auto max-w-[230px] object-contain"
-            />
+            <div className="relative inline-flex items-center pr-2.5">
+              <img
+                src={data.brand.logoDataUrl}
+                alt="The Wedding Dreams®"
+                className="h-16 w-auto max-w-[230px] object-contain"
+              />
+              <span aria-hidden="true" className="pointer-events-none select-none absolute top-0 right-0 text-[11px] font-serif font-semibold leading-none text-[#C59B27]">®</span>
+            </div>
           ) : (
             <div className="flex items-center gap-3">
               <div className="w-12 h-12 border border-[#C59B27] bg-[#FFFDF9] flex items-center justify-center font-serif text-xl text-[#9E1B24] shrink-0">
@@ -647,7 +670,7 @@ export function AdminPortalView() {
               </div>
               <div>
                 <p className="font-serif text-xl text-[#1E1614] leading-tight">
-                  The Wedding Dreams
+                  The Wedding Dreams®
                 </p>
                 <p className="text-[11px] text-[#5C4F47] mt-0.5">
                   CMS &amp; CRM Suite
@@ -661,7 +684,7 @@ export function AdminPortalView() {
               Enterprise Atelier Suite
             </p>
             <p className="text-xs font-medium text-[#1E1614] truncate mt-0.5">
-              Admin CRM — The Wedding Dreams
+              Admin CRM — The Wedding Dreams®
             </p>
           </div>
         </div>
@@ -913,6 +936,10 @@ export function AdminPortalView() {
             <WebsiteMediaCMSTab onNotify={notify} />
           )}
 
+          {activeTab === 'budget-pricing' && isTabAllowed('budget-pricing') && (
+            <BudgetPricingEngineTab onNotify={notify} />
+          )}
+
           {activeTab === 'real-weddings' && isTabAllowed('real-weddings') && (
             <RealWeddingsCMSTab onNotify={notify} />
           )}
@@ -960,6 +987,10 @@ export function AdminPortalView() {
 
           {activeTab === 'decor-studio' && isTabAllowed('decor-studio') && (
             <DecorStudioTab onNotify={notify} />
+          )}
+
+          {activeTab === 'availability' && isTabAllowed('availability') && (
+            <AvailabilityCalendarTab onNotify={notify} />
           )}
 
           {activeTab === 'activity-log' && isTabAllowed('activity-log') && (

@@ -69,7 +69,7 @@ export function FloatingWhatsAppButton() {
       href={waHref}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label="Contact The Wedding Dreams Concierge on WhatsApp"
+      aria-label="Contact The Wedding Dreams® Concierge on WhatsApp"
       animate={prefersReducedMotion ? undefined : { y: [0, -5, 0] }}
       transition={{ duration: 3, ease: 'easeInOut', repeat: Infinity }}
       className="fixed bottom-5 right-5 z-40 inline-flex h-14 w-14 items-center justify-center rounded-full bg-[#25D366] text-white shadow-[0_14px_34px_-10px_rgba(30,22,20,0.45)] transition-colors duration-200 hover:bg-[#1FBE5B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C59B27]"

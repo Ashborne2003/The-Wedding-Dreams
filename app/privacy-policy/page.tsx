@@ -3,9 +3,9 @@ import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 
 export const metadata: Metadata = {
-  title: 'Privacy Policy | The Wedding Dreams',
+  title: 'Privacy Policy | The Wedding Dreams®',
   description:
-    'Privacy Policy for The Wedding Dreams — how we collect, protect, and use your wedding consultation and inquiry details.',
+    'Privacy Policy for The Wedding Dreams® — how we collect, protect, and use your wedding consultation and inquiry details.',
 };
 
 export default function PrivacyPolicyPage() {
@@ -28,7 +28,7 @@ export default function PrivacyPolicyPage() {
             Privacy Policy
           </h1>
           <p className="text-xs text-[#5C4F47]">
-            Effective Date: January 1, 2026 · The Wedding Dreams — A Complete
+            Effective Date: January 1, 2026 · The Wedding Dreams® — A Complete
             Event Solution
           </p>
         </header>

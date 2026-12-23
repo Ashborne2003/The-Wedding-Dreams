@@ -2,6 +2,7 @@
 
 import type { jsPDF as JsPDFInstance } from 'jspdf';
 import { BrandSettings, Vendor, Venue } from '@/lib/twd-types';
+import { formatBrandWithReg } from '@/lib/brandMark';
 
 const PALETTE = {
   ivory: [251, 247, 240] as const,
@@ -99,6 +100,22 @@ async function loadBrandLogoDataUrl(
   return await compositeLogoOnIvoryPng('/images/logo-full-bg-rem.png');
 }
 
+function drawVectorRegMark(
+  doc: JsPDFInstance,
+  x: number,
+  y: number,
+  radius = 1.9,
+  color: readonly [number, number, number] = PALETTE.gold
+) {
+  doc.setDrawColor(color[0], color[1], color[2]);
+  doc.setLineWidth(0.28);
+  doc.circle(x, y, radius, 'S');
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(radius * 2.15);
+  doc.setTextColor(color[0], color[1], color[2]);
+  doc.text('R', x, y + radius * 0.36, { align: 'center' });
+}
+
 function applyRoyalPageChrome(
   doc: JsPDFInstance,
   brand: BrandSettings,
@@ -129,6 +146,8 @@ function applyRoyalPageChrome(
       const logoH = 19;
       const logoW = Math.min(76, Math.max(24, logoH * logo.aspectRatio));
       doc.addImage(logo.dataUrl, 'PNG', 18, 17.5, logoW, logoH);
+      // Crisp vector circled-R at top-right corner of the embedded brand logo
+      drawVectorRegMark(doc, 18 + logoW + 2.2, 19.6, 1.85, PALETTE.gold);
       renderedLogo = true;
     } catch {
       renderedLogo = false;
@@ -136,9 +155,7 @@ function applyRoyalPageChrome(
   }
 
   if (!renderedLogo) {
-    const companyTitle = (
-      brand.companyName || 'The Wedding Dreams'
-    ).toUpperCase();
+    const companyTitle = formatBrandWithReg(brand.companyName).toUpperCase();
     doc.setFont('times', 'bold');
     doc.setFontSize(16);
     doc.setTextColor(
@@ -192,7 +209,7 @@ function applyRoyalPageFooter(doc: JsPDFInstance, brand: BrandSettings) {
   doc.setFontSize(9.5);
   doc.setTextColor(PALETTE.crimson[0], PALETTE.crimson[1], PALETTE.crimson[2]);
   doc.text(
-    `${brand.companyName || 'The Wedding Dreams'} · Luxury Weddings & Event Scenography`,
+    `${formatBrandWithReg(brand.companyName)} · Luxury Weddings & Event Scenography`,
     20,
     pageHeight - 18.5
   );
@@ -1250,7 +1267,7 @@ export async function exportVendorProposalPDF(
   doc.setFontSize(9);
   doc.setTextColor(PALETTE.muted[0], PALETTE.muted[1], PALETTE.muted[2]);
   doc.text(
-    `Contact The Wedding Dreams Artisan Concierge at ${formatBrandContactPhone(brand)} or theweddingdreams2004@gmail.com for custom quotes.`,
+    `Contact The Wedding Dreams® Artisan Concierge at ${formatBrandContactPhone(brand)} or theweddingdreams2004@gmail.com for custom quotes.`,
     25,
     y + 13.5,
     { maxWidth: pageWidth - 50 }

@@ -238,7 +238,7 @@ export function VendorsCMSTab({
         highlights.length > 0 ? highlights : ['Verified Studio Partner'],
       description:
         form.description.trim() ||
-        'Empaneled luxury wedding artisan curated by The Wedding Dreams.',
+        'Empaneled luxury wedding artisan curated by The Wedding Dreams®.',
       imageUrl:
         form.imageUrl.trim() ||
         (form.mediaGallery.length > 0
@@ -894,6 +894,10 @@ export function VendorsCMSTab({
                   items={form.mediaGallery}
                   onChange={(next) =>
                     setForm((prev) => ({ ...prev, mediaGallery: next }))
+                  }
+                  coverUrl={form.imageUrl}
+                  onSetCover={(url) =>
+                    setForm((prev) => ({ ...prev, imageUrl: url }))
                   }
                   fallbackPoster={
                     form.imageUrl || '/images/scenography-chandeliers.jpg'

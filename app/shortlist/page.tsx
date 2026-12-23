@@ -6,7 +6,7 @@ import { ShortlistPageView } from '@/components/views/ShortlistPageView';
 import { VenueCompareModal } from '@/components/VenueCompareModal';
 
 export const metadata: Metadata = {
-  title: 'Wedding Shortlist | The Wedding Dreams',
+  title: 'Wedding Shortlist | The Wedding Dreams®',
   description:
     'Review, compare, and share your curated shortlist of luxury Indian wedding venues and artisans with family and planners.',
 };

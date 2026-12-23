@@ -6,9 +6,13 @@ import { ClientPortalView } from '@/components/views/ClientPortalView';
 import { VenueCompareModal } from '@/components/VenueCompareModal';
 
 export const metadata: Metadata = {
-  title: 'My Wedding Concierge | The Wedding Dreams',
+  title: 'My Wedding Concierge',
   description:
     'Sign in to manage your saved wedding venues & artisans, chat live with your planner, and review curated proposals.',
+  robots: {
+    index: false,
+    follow: false,
+  },
 };
 
 export default function MyWeddingPage() {

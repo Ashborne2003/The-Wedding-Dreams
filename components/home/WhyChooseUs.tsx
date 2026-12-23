@@ -1,98 +1,77 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { Flower2 } from 'lucide-react';
 import { LuxuryImage } from '@/components/ui/LuxuryImage';
 import { FadeContent } from '@/components/FadeContent';
+import { useTWDData } from '@/context/TWDDataContext';
+import { DEFAULT_WHY_CHOOSE_CARDS } from '@/lib/twd-seed';
+import { WhyChooseCardItem } from '@/lib/twd-types';
 
-interface AtelierStandardCard {
-  id: string;
-  index: string;
-  title: string;
-  description: string;
-  imageUrl: string;
-  imageAlt: string;
-  counterType: 'plus' | 'percent' | 'prefix' | 'times';
-  targetPrimary: number;
-  targetSecondary?: number;
-  prefix?: string;
-  suffix?: string;
+type ParsedStat =
+  | {
+      kind: 'times';
+      targetPrimary: number;
+      targetSecondary: number;
+    }
+  | {
+      kind: 'single';
+      targetPrimary: number;
+      prefix?: string;
+      suffix?: string;
+    }
+  | {
+      kind: 'text';
+      raw: string;
+    };
+
+function parseStatValue(rawStat: string): ParsedStat {
+  const trimmed = rawStat.trim();
+  const timesMatch = trimmed.match(/^(\d+)\s*[×xX]\s*(\d+)$/);
+  if (timesMatch) {
+    return {
+      kind: 'times',
+      targetPrimary: Number(timesMatch[1]),
+      targetSecondary: Number(timesMatch[2]),
+    };
+  }
+
+  const singleMatch = trimmed.match(/^([^\d]*?)(\d+)([^\d]*)$/);
+  if (singleMatch) {
+    return {
+      kind: 'single',
+      prefix: singleMatch[1] || undefined,
+      targetPrimary: Number(singleMatch[2]),
+      suffix: singleMatch[3] || undefined,
+    };
+  }
+
+  return { kind: 'text', raw: trimmed || '—' };
 }
 
-const ATELIER_STANDARDS: AtelierStandardCard[] = [
-  {
-    id: 'years-experience',
-    index: '01',
-    title: 'Years of Experience',
-    description:
-      'Over a decade and a half of orchestrating grand heritage palaces and intimate luxury celebrations.',
-    imageUrl: '/images/why-heritage-experience.jpg',
-    imageAlt:
-      'Sunlit Rajasthan heritage palace courtyard styled with marigold, blush roses, and antique brass urlis',
-    counterType: 'plus',
-    targetPrimary: 15,
-    suffix: '+',
-  },
-  {
-    id: 'direct-atelier-control',
-    index: '02',
-    title: 'Direct Atelier Control',
-    description:
-      'In-house architectural scenography, floral production, and logistics with zero third-party compromise.',
-    imageUrl: '/images/why-atelier-control.jpg',
-    imageAlt:
-      'Master floral designers and set architects styling a bespoke ivory lotus mandap inside a sunlit glass pavilion',
-    counterType: 'percent',
-    targetPrimary: 100,
-    suffix: '%',
-  },
-  {
-    id: 'weddings-annually',
-    index: '03',
-    title: 'Weddings Annually',
-    description:
-      'Strictly capped every year so every family receives undivided creative direction and personal devotion.',
-    imageUrl: '/images/why-intimate-devotion.jpg',
-    imageAlt:
-      'Intimate candlelit lakeside Indian wedding dining table with antique gold flatware and ivory silk linen',
-    counterType: 'prefix',
-    prefix: 'Max ',
-    targetPrimary: 12,
-  },
-  {
-    id: 'vip-diplomatic-protocol',
-    index: '04',
-    title: 'VIP Diplomatic Protocol',
-    description:
-      'Discreet hospitality, private concierge, and round-the-clock war-room management for high-profile guests.',
-    imageUrl: '/images/why-vip-protocol.jpg',
-    imageAlt:
-      'Vintage luxury arrival fleet and uniformed palace hospitality concierges preparing traditional rose-petal welcomes',
-    counterType: 'times',
-    targetPrimary: 24,
-    targetSecondary: 7,
-  },
-];
-
 function AnimatedCounterValue({
-  card,
+  stat,
   hasEntered,
   reducedMotion,
 }: {
-  card: AtelierStandardCard;
+  stat: string;
   hasEntered: boolean;
   reducedMotion: boolean | null;
 }) {
+  const parsed = useMemo(() => parseStatValue(stat), [stat]);
+  const targetPrimary = parsed.kind === 'text' ? 0 : parsed.targetPrimary;
+  const targetSecondary = parsed.kind === 'times' ? parsed.targetSecondary : 0;
+
   const [primaryVal, setPrimaryVal] = useState<number>(
-    reducedMotion ? card.targetPrimary : 0
+    reducedMotion ? targetPrimary : 0
   );
   const [secondaryVal, setSecondaryVal] = useState<number>(
-    reducedMotion ? (card.targetSecondary ?? 0) : 0
+    reducedMotion ? targetSecondary : 0
   );
 
   useEffect(() => {
-    if (reducedMotion || !hasEntered) return;
+    if (parsed.kind === 'text' || reducedMotion || !hasEntered) return;
 
     const durationMs = 1450;
     const startTime = performance.now();
@@ -104,31 +83,37 @@ function AnimatedCounterValue({
       // Cubic ease-out for calm luxury deceleration
       const eased = 1 - Math.pow(1 - progress, 3);
 
-      setPrimaryVal(Math.round(eased * card.targetPrimary));
-      if (typeof card.targetSecondary === 'number') {
-        setSecondaryVal(Math.round(eased * card.targetSecondary));
+      setPrimaryVal(Math.round(eased * targetPrimary));
+      if (parsed.kind === 'times') {
+        setSecondaryVal(Math.round(eased * targetSecondary));
       }
 
       if (progress < 1) {
         rafId = window.requestAnimationFrame(tick);
       } else {
-        setPrimaryVal(card.targetPrimary);
-        if (typeof card.targetSecondary === 'number') {
-          setSecondaryVal(card.targetSecondary);
+        setPrimaryVal(targetPrimary);
+        if (parsed.kind === 'times') {
+          setSecondaryVal(targetSecondary);
         }
       }
     };
 
     rafId = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(rafId);
-  }, [hasEntered, reducedMotion, card.targetPrimary, card.targetSecondary]);
+  }, [hasEntered, reducedMotion, parsed.kind, targetPrimary, targetSecondary]);
 
-  const displayPrimary = reducedMotion ? card.targetPrimary : primaryVal;
-  const displaySecondary = reducedMotion
-    ? (card.targetSecondary ?? 0)
-    : secondaryVal;
+  if (parsed.kind === 'text') {
+    return (
+      <span className="font-serif text-[40px] xl:text-[48px] font-medium leading-none tracking-[-0.02em] text-[#9E1B24]">
+        {parsed.raw}
+      </span>
+    );
+  }
 
-  if (card.counterType === 'times') {
+  const displayPrimary = reducedMotion ? targetPrimary : primaryVal;
+  const displaySecondary = reducedMotion ? targetSecondary : secondaryVal;
+
+  if (parsed.kind === 'times') {
     return (
       <span className="font-serif text-[46px] xl:text-[54px] font-medium leading-none tracking-[-0.02em] text-[#9E1B24] tabular-nums">
         {displayPrimary}
@@ -140,23 +125,37 @@ function AnimatedCounterValue({
 
   return (
     <span className="font-serif text-[46px] xl:text-[54px] font-medium leading-none tracking-[-0.02em] text-[#9E1B24] tabular-nums">
-      {card.prefix && (
-        <span className="text-[32px] xl:text-[36px] italic font-normal text-[#1E1614] mr-1">
-          {card.prefix}
+      {parsed.prefix && (
+        <span className="text-[32px] xl:text-[36px] italic font-normal text-[#1E1614] mr-0.5">
+          {parsed.prefix}
         </span>
       )}
       {displayPrimary}
-      {card.suffix && (
-        <span className="text-[#C59B27] font-normal ml-0.5">{card.suffix}</span>
+      {parsed.suffix && (
+        <span className="text-[#C59B27] font-normal ml-0.5">
+          {parsed.suffix}
+        </span>
       )}
     </span>
   );
 }
 
 export function WhyChooseUs() {
+  const { data } = useTWDData();
   const sectionRef = useRef<HTMLElement>(null);
   const prefersReducedMotion = useReducedMotion();
   const [hasEntered, setHasEntered] = useState(false);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    queueMicrotask(() => {
+      if (active) setMounted(true);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (prefersReducedMotion) return;
@@ -176,6 +175,16 @@ export function WhyChooseUs() {
     observer.observe(node);
     return () => observer.disconnect();
   }, [prefersReducedMotion]);
+
+  const cards: WhyChooseCardItem[] = useMemo(() => {
+    const source =
+      mounted &&
+      Array.isArray(data.siteContent.whyChooseCards) &&
+      data.siteContent.whyChooseCards.length > 0
+        ? data.siteContent.whyChooseCards
+        : DEFAULT_WHY_CHOOSE_CARDS;
+    return source.slice(0, 4);
+  }, [mounted, data.siteContent.whyChooseCards]);
 
   return (
     <section
@@ -207,7 +216,13 @@ export function WhyChooseUs() {
               className="font-serif text-[clamp(2.35rem,4vw,3.65rem)] leading-[1.08] font-normal text-[#1E1614] text-balance"
             >
               Why Choose{' '}
-              <span className="italic text-[#9E1B24]">The Wedding Dreams?</span>
+              <span className="italic text-[#9E1B24]">
+                The Wedding Dreams
+                <sup className="text-[0.55em] align-super ml-0.5 text-[#C59B27] font-sans font-semibold not-italic">
+                  ®
+                </sup>
+                ?
+              </span>
             </h2>
           </div>
 
@@ -222,7 +237,7 @@ export function WhyChooseUs() {
 
         {/* Responsive 4-Column Editorial Counter Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {ATELIER_STANDARDS.map((card, idx) => (
+          {cards.map((card, idx) => (
             <motion.article
               key={card.id}
               initial={prefersReducedMotion ? false : { opacity: 0, y: 20 }}
@@ -239,21 +254,21 @@ export function WhyChooseUs() {
                 {/* Top: 4:3 Luxury Photograph with 1px Gold Framing & Subtle Hover Zoom */}
                 <div className="relative aspect-[4/3] w-full overflow-hidden border border-[#C59B27]/40 bg-[#E9DFD1]">
                   <LuxuryImage
-                    src={card.imageUrl}
-                    alt={card.imageAlt}
+                    src={card.imageUrl || DEFAULT_WHY_CHOOSE_CARDS[idx]?.imageUrl || '/images/why-heritage-experience.jpg'}
+                    alt={card.imageAlt || card.title}
                     sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
                     className="object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.06]"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-[#1E1614]/35 via-transparent to-transparent" />
                   <span className="pointer-events-none absolute top-3 left-3 text-[11px] font-medium tracking-[0.14em] text-[#FFFDF9] tabular-nums drop-shadow-[0_1px_6px_rgba(30,22,20,0.55)]">
-                    {card.index}
+                    {card.index || String(idx + 1).padStart(2, '0')}
                   </span>
                 </div>
 
                 {/* Middle: Large Scroll-Triggered Counting Number */}
                 <div className="px-2 pt-1 pb-4 border-b border-[#C59B27]/25">
                   <AnimatedCounterValue
-                    card={card}
+                    stat={card.stat}
                     hasEntered={hasEntered}
                     reducedMotion={prefersReducedMotion}
                   />

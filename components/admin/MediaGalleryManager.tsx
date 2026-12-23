@@ -3,8 +3,8 @@
 import React, { useRef, useState } from 'react';
 import {
   AlertTriangle,
-  ArrowDown,
-  ArrowUp,
+  ArrowLeft,
+  ArrowRight,
   Cloud,
   Eye,
   Film,
@@ -12,6 +12,7 @@ import {
   Link2,
   Loader2,
   Plus,
+  Star,
   Trash2,
   Upload,
   X,
@@ -40,6 +41,8 @@ interface MediaGalleryManagerProps {
   items: MediaGalleryItem[];
   onChange: (next: MediaGalleryItem[]) => void;
   fallbackPoster?: string;
+  coverUrl?: string;
+  onSetCover?: (url: string) => void;
   onNotify?: (msg: string) => void;
   maxPhotos?: number;
   maxPhotoBytes?: number;
@@ -52,6 +55,8 @@ export function MediaGalleryManager({
   items,
   onChange,
   fallbackPoster = '/images/hero-destination-palace.jpg',
+  coverUrl,
+  onSetCover,
   onNotify,
   maxPhotos,
   maxPhotoBytes,
@@ -107,6 +112,7 @@ export function MediaGalleryManager({
 
     const created: MediaGalleryItem[] = [];
     let cloudCount = 0;
+    let lastStatusMsg = '';
 
     try {
       for (let i = 0; i < files.length; i += 1) {
@@ -117,12 +123,13 @@ export function MediaGalleryManager({
         const uploaded = await uploadImageToCloud(file, {
           folder: 'images/gallery',
           optimizeOptions: {
-            maxWidth: 1200,
-            maxHeight: 900,
+            maxWidth: 1920,
+            maxHeight: 1920,
             quality: 0.82,
           },
         });
         if (uploaded.storage === 'supabase') cloudCount += 1;
+        lastStatusMsg = uploaded.statusMessage;
 
         created.push({
           id: `media-img-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
@@ -135,15 +142,13 @@ export function MediaGalleryManager({
       if (created.length > 0) {
         onChange([...items, ...created]);
         onNotify?.(
-          cloudCount === created.length
-            ? `Uploaded ${created.length} ${
-                created.length === 1 ? 'photo' : 'photos'
-              } to Supabase Storage.`
-            : `Added ${created.length} ${
-                created.length === 1 ? 'photo' : 'photos'
-              } to gallery (${cloudCount} cloud, ${
-                created.length - cloudCount
-              } local fallback).`
+          created.length === 1 && lastStatusMsg
+            ? lastStatusMsg
+            : cloudCount === created.length
+              ? `Compressed & uploaded ${created.length} photos to Supabase Storage.`
+              : `Added ${created.length} photos to gallery (${cloudCount} cloud, ${
+                  created.length - cloudCount
+                } local fallback).`
         );
       }
     } catch (err) {
@@ -549,25 +554,52 @@ export function MediaGalleryManager({
                   </div>
                 </div>
 
-                {/* Reorder + Preview + Delete Controls */}
-                <div className="flex items-center gap-1 shrink-0">
+                {/* Reorder (← / →) + Set as Cover + Preview + Delete Controls */}
+                <div className="flex flex-wrap items-center justify-end gap-1 shrink-0">
+                  {onSetCover && item.type === 'image' && (() => {
+                    const isCover = Boolean(coverUrl && coverUrl === item.url);
+                    return (
+                      <button
+                        type="button"
+                        disabled={isCover}
+                        onClick={() => {
+                          onSetCover(item.url);
+                          onNotify?.('Updated cover photo.');
+                        }}
+                        className={`px-2 py-1 border text-[10px] font-medium inline-flex items-center gap-1 transition-colors ${
+                          isCover
+                            ? 'bg-[#C59B27]/20 border-[#C59B27] text-[#7A5600] cursor-default'
+                            : 'bg-[#FFFDF9] border-[#C59B27]/45 text-[#1E1614] hover:border-[#7A1620] hover:text-[#7A1620] cursor-pointer'
+                        }`}
+                      >
+                        <Star
+                          className={`w-2.5 h-2.5 ${
+                            isCover ? 'fill-[#C59B27] text-[#C59B27]' : ''
+                          }`}
+                        />
+                        <span>{isCover ? 'Cover' : 'Set as Cover'}</span>
+                      </button>
+                    );
+                  })()}
                   <button
                     type="button"
                     disabled={idx === 0}
                     onClick={() => moveItem(idx, -1)}
-                    aria-label="Move item up"
+                    aria-label="Move item left"
+                    title="Move Left / Earlier"
                     className="p-1.5 border border-[#C59B27]/35 bg-[#FFFDF9] hover:border-[#9E1B24] text-[#1E1614] disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed"
                   >
-                    <ArrowUp className="w-3 h-3" />
+                    <ArrowLeft className="w-3 h-3" />
                   </button>
                   <button
                     type="button"
                     disabled={idx === items.length - 1}
                     onClick={() => moveItem(idx, 1)}
-                    aria-label="Move item down"
+                    aria-label="Move item right"
+                    title="Move Right / Later"
                     className="p-1.5 border border-[#C59B27]/35 bg-[#FFFDF9] hover:border-[#9E1B24] text-[#1E1614] disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed"
                   >
-                    <ArrowDown className="w-3 h-3" />
+                    <ArrowRight className="w-3 h-3" />
                   </button>
                   <button
                     type="button"

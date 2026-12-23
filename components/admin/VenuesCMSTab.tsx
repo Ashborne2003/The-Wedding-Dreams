@@ -213,7 +213,7 @@ export function VenuesCMSTab({
           : ['Private Bridal Suite', 'Dedicated Valet Parking'],
       description:
         form.description.trim() ||
-        'Bespoke luxury wedding destination curated by The Wedding Dreams.',
+        'Bespoke luxury wedding destination curated by The Wedding Dreams®.',
       imageUrl:
         form.imageUrl.trim() ||
         (form.mediaGallery.length > 0
@@ -864,6 +864,10 @@ export function VenuesCMSTab({
                   items={form.mediaGallery}
                   onChange={(next) =>
                     setForm((prev) => ({ ...prev, mediaGallery: next }))
+                  }
+                  coverUrl={form.imageUrl}
+                  onSetCover={(url) =>
+                    setForm((prev) => ({ ...prev, imageUrl: url }))
                   }
                   fallbackPoster={
                     form.imageUrl || '/images/hero-destination-palace.jpg'

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { motion } from 'motion/react';
 import {
   Building2,
@@ -25,94 +25,17 @@ import { CustomSelect } from '@/components/ui/CustomSelect';
 import { MagneticButton } from '@/components/ui/MagneticButton';
 import { WhatsAppIcon } from '@/components/ui/WhatsAppIcon';
 import { exportBudgetProposalPDF } from '@/lib/pdf-proposal';
+import {
+  computeBudgetEstimate,
+  DEFAULT_BUDGET_CONFIG,
+  formatBudgetLakhsOrCrores,
+  normalizeBudgetPricingConfig,
+} from '@/lib/budgetPricingConfig';
 import { generateUuid } from '@/lib/supabase-sync';
 import {
   buildWhatsAppUrl,
   DEFAULT_CONCIERGE_WHATSAPP,
 } from '@/lib/whatsapp-utils';
-
-const FUNCTION_CONFIG = [
-  {
-    id: 'Mehendi',
-    label: 'Mehendi',
-    decorLakhs: 1.8,
-    cateringPerGuestINR: 950,
-  },
-  {
-    id: 'Haldi',
-    label: 'Haldi',
-    decorLakhs: 1.4,
-    cateringPerGuestINR: 800,
-  },
-  {
-    id: 'Sangeet',
-    label: 'Sangeet',
-    decorLakhs: 3.4,
-    cateringPerGuestINR: 1500,
-  },
-  {
-    id: 'Wedding Ceremony',
-    label: 'Wedding Ceremony',
-    decorLakhs: 4.4,
-    cateringPerGuestINR: 1650,
-  },
-  {
-    id: 'Reception',
-    label: 'Reception',
-    decorLakhs: 3.6,
-    cateringPerGuestINR: 1550,
-  },
-] as const;
-
-type FunctionName = (typeof FUNCTION_CONFIG)[number]['id'];
-
-const VENUE_TYPE_OPTIONS = [
-  {
-    id: 'Heritage Palace',
-    label: 'Heritage Palace',
-    baseNightLakhs: 7.0,
-    stayPerGuestNightINR: 3200,
-    multiplier: 1.15,
-  },
-  {
-    id: 'Luxury Resort',
-    label: 'Luxury Resort',
-    baseNightLakhs: 5.5,
-    stayPerGuestNightINR: 2700,
-    multiplier: 1.05,
-  },
-  {
-    id: '5-Star Hotel',
-    label: '5-Star Hotel',
-    baseNightLakhs: 6.0,
-    stayPerGuestNightINR: 2600,
-    multiplier: 1.02,
-  },
-  {
-    id: 'Farmhouse',
-    label: 'Farmhouse',
-    baseNightLakhs: 4.5,
-    stayPerGuestNightINR: 1700,
-    multiplier: 0.9,
-  },
-  {
-    id: 'Boutique Property',
-    label: 'Boutique Property',
-    baseNightLakhs: 4.0,
-    stayPerGuestNightINR: 2100,
-    multiplier: 0.88,
-  },
-] as const;
-
-type VenueTypeId = (typeof VENUE_TYPE_OPTIONS)[number]['id'];
-
-const DECOR_TIER_OPTIONS = [
-  { id: 'Classic', label: 'Classic', multiplier: 0.62 },
-  { id: 'Royal', label: 'Royal', multiplier: 1.05 },
-  { id: 'Ultra-Luxury', label: 'Ultra-Luxury', multiplier: 1.85 },
-] as const;
-
-type DecorTierId = (typeof DECOR_TIER_OPTIONS)[number]['id'];
 
 const VENDOR_NEED_OPTIONS = [
   'Decor',
@@ -124,51 +47,6 @@ const VENDOR_NEED_OPTIONS = [
 ] as const;
 
 type VendorNeed = (typeof VENDOR_NEED_OPTIONS)[number];
-
-function getLocationMultiplier(location: LocationName): number {
-  const lower = location.toLowerCase();
-  if (
-    lower.includes('udaipur') ||
-    lower.includes('jodhpur') ||
-    lower.includes('jaipur') ||
-    lower.includes('neemrana')
-  ) {
-    return 1.15;
-  }
-  if (
-    lower.includes('mussoorie') ||
-    lower.includes('corbett') ||
-    lower.includes('rishikesh') ||
-    lower.includes('tehri') ||
-    lower.includes('naukuchiatal') ||
-    lower.includes('mukteshwar')
-  ) {
-    return 1.08;
-  }
-  if (
-    lower.includes('aerocity') ||
-    lower.includes('south delhi') ||
-    lower.includes('chattarpur') ||
-    lower.includes('chhatarpur')
-  ) {
-    return 1.05;
-  }
-  return 0.95;
-}
-
-interface BreakdownCategory {
-  label: string;
-  amountLakhs: number;
-  sharePercent: number;
-}
-
-function formatLakhsOrCrores(lakhs: number): string {
-  if (lakhs >= 100) {
-    const cr = lakhs / 100;
-    return `₹${cr.toFixed(cr % 1 === 0 ? 1 : 2)} Cr`;
-  }
-  return `₹${lakhs.toFixed(lakhs >= 10 ? 1 : 2)} L`;
-}
 
 function formatMaskedLakhsOrCrores(lakhs: number): string {
   if (lakhs >= 100) {
@@ -188,9 +66,28 @@ function isValidPhone(raw: string): boolean {
 
 export function BudgetCalculator() {
   const { data, addLeadAsync, showToast } = useTWDData();
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    queueMicrotask(() => {
+      if (active) setMounted(true);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const budgetConfig = useMemo(
+    () =>
+      mounted && data.siteContent.budgetPricingConfig
+        ? normalizeBudgetPricingConfig(data.siteContent.budgetPricingConfig)
+        : DEFAULT_BUDGET_CONFIG,
+    [mounted, data.siteContent.budgetPricingConfig]
+  );
 
   // Smart Calculator Inputs
-  const [selectedFunctions, setSelectedFunctions] = useState<FunctionName[]>([
+  const [selectedFunctions, setSelectedFunctions] = useState<string[]>([
     'Mehendi',
     'Haldi',
     'Sangeet',
@@ -198,9 +95,8 @@ export function BudgetCalculator() {
   ]);
   const [destination, setDestination] =
     useState<LocationName>('Udaipur Rajasthan');
-  const [venueTypeId, setVenueTypeId] =
-    useState<VenueTypeId>('Heritage Palace');
-  const [decorTierId, setDecorTierId] = useState<DecorTierId>('Royal');
+  const [venueTypeId, setVenueTypeId] = useState<string>('Heritage Palace');
+  const [decorTierId, setDecorTierId] = useState<string>('Royal');
   const [nights, setNights] = useState<number>(2);
   const [weddingSeason, setWeddingSeason] = useState<string>(
     'Oct – Dec (Peak Winter)'
@@ -231,19 +127,20 @@ export function BudgetCalculator() {
 
   const activeVenueType = useMemo(
     () =>
-      VENUE_TYPE_OPTIONS.find((v) => v.id === venueTypeId) ??
-      VENUE_TYPE_OPTIONS[0],
-    [venueTypeId]
+      budgetConfig.venueTypes.find((v) => v.id === venueTypeId) ??
+      budgetConfig.venueTypes[0],
+    [budgetConfig.venueTypes, venueTypeId]
   );
 
   const activeDecorTier = useMemo(
     () =>
-      DECOR_TIER_OPTIONS.find((d) => d.id === decorTierId) ??
-      DECOR_TIER_OPTIONS[1],
-    [decorTierId]
+      budgetConfig.decorTiers.find((d) => d.id === decorTierId) ??
+      budgetConfig.decorTiers[1] ??
+      budgetConfig.decorTiers[0],
+    [budgetConfig.decorTiers, decorTierId]
   );
 
-  const toggleFunction = (fnId: FunctionName) => {
+  const toggleFunction = (fnId: string) => {
     setSelectedFunctions((prev) => {
       if (prev.includes(fnId)) {
         if (prev.length === 1) return prev;
@@ -263,114 +160,38 @@ export function BudgetCalculator() {
     });
   };
 
-  const estimate = useMemo(() => {
-    const activeConfigs = FUNCTION_CONFIG.filter((fn) =>
-      selectedFunctions.includes(fn.id)
-    );
-    const locMult = getLocationMultiplier(destination);
-    const combinedMult = locMult * activeVenueType.multiplier;
-    const guestScale = Math.max(0.7, Math.min(1.7, 0.72 + guestCount / 1000));
-    const tierExperienceScale = 0.58 + activeDecorTier.multiplier * 0.44;
+  const estimate = useMemo(
+    () =>
+      computeBudgetEstimate(budgetConfig, {
+        destination,
+        venueTypeId: activeVenueType.id,
+        decorTierId: activeDecorTier.id,
+        seasonId: weddingSeason,
+        nights,
+        guestCount,
+        selectedFunctions,
+        vendorsNeeded,
+      }),
+    [
+      budgetConfig,
+      destination,
+      activeVenueType.id,
+      activeDecorTier.id,
+      weddingSeason,
+      nights,
+      guestCount,
+      selectedFunctions,
+      vendorsNeeded,
+    ]
+  );
 
-    // 1. Venue & Stay
-    const venueStayLakhs =
-      (nights * activeVenueType.baseNightLakhs +
-        (guestCount * nights * activeVenueType.stayPerGuestNightINR) / 100000) *
-      locMult *
-      tierExperienceScale;
-
-    // 2. Floral & Mandap Decor
-    const hasDecor = vendorsNeeded.includes('Decor');
-    const decorLakhs =
-      (hasDecor ? 1 : 0.4) *
-      activeConfigs.reduce((sum, fn) => sum + fn.decorLakhs, 0) *
-      activeDecorTier.multiplier *
-      locMult *
-      guestScale;
-
-    // 3. Culinary & Bar
-    const hasCatering = vendorsNeeded.includes('Catering & Bar');
-    const cateringLakhs =
-      (hasCatering ? 1 : 0.55) *
-      (activeConfigs.reduce(
-        (sum, fn) => sum + fn.cateringPerGuestINR * guestCount,
-        0
-      ) /
-        100000) *
-      combinedMult *
-      (0.55 + activeDecorTier.multiplier * 0.45);
-
-    // 4. Cinema & Photography
-    const cinemaLakhs = vendorsNeeded.includes('Photography & Cinema')
-      ? (2.2 + activeConfigs.length * 0.65) * locMult * tierExperienceScale
-      : 0;
-
-    // 5. Entertainment & Artists
-    const hasSangeet = selectedFunctions.includes('Sangeet');
-    const hasReception = selectedFunctions.includes('Reception');
-    const entertainmentLakhs = vendorsNeeded.includes('Entertainment & DJ')
-      ? (1.5 +
-          (hasSangeet ? 2.8 : 0) +
-          (hasReception ? 1.6 : 0) +
-          activeConfigs.length * 0.35) *
-        locMult *
-        (0.52 + activeDecorTier.multiplier * 0.48)
-      : 0;
-
-    // 6. Hospitality, Styling & Logistics
-    const hasMakeup = vendorsNeeded.includes('Makeup & Styling');
-    const hasHospitality = vendorsNeeded.includes('Guest Hospitality');
-    const hospitalityLakhs =
-      ((hasMakeup ? 1.6 : 0) +
-        (hasHospitality ? 1.2 + (guestCount * 320 * nights) / 100000 : 0.8)) *
-      locMult *
-      tierExperienceScale;
-
-    const rawCategories = [
-      { label: 'Venue & Stay', amountLakhs: venueStayLakhs },
-      { label: 'Floral & Mandap Decor', amountLakhs: decorLakhs },
-      { label: 'Culinary & Bar', amountLakhs: cateringLakhs },
-      { label: 'Cinema & Photography', amountLakhs: cinemaLakhs },
-      { label: 'Entertainment & Artists', amountLakhs: entertainmentLakhs },
-      {
-        label: 'Hospitality, Styling & Logistics',
-        amountLakhs: hospitalityLakhs,
-      },
-    ].filter((c) => c.amountLakhs > 0);
-
-    const subtotalLakhs = rawCategories.reduce(
-      (sum, c) => sum + c.amountLakhs,
-      0
-    );
-    const contingencyLakhs = subtotalLakhs * 0.1;
-    const totalLakhs = subtotalLakhs + contingencyLakhs;
-
-    const categories: BreakdownCategory[] = rawCategories.map((c) => ({
-      label: c.label,
-      amountLakhs: Number(c.amountLakhs.toFixed(2)),
-      sharePercent: Math.round((c.amountLakhs / totalLakhs) * 100),
-    }));
-
-    const contingencySharePercent = Math.round(
-      (contingencyLakhs / totalLakhs) * 100
-    );
-
-    return {
-      categories,
-      subtotalLakhs: Number(subtotalLakhs.toFixed(2)),
-      contingencyLakhs: Number(contingencyLakhs.toFixed(2)),
-      contingencySharePercent,
-      totalLakhs: Number(totalLakhs.toFixed(2)),
-    };
-  }, [
-    selectedFunctions,
-    destination,
-    activeVenueType,
-    activeDecorTier,
-    nights,
-    guestCount,
-    vendorsNeeded,
-  ]);
+  const destinationOptions = useMemo(
+    () =>
+      budgetConfig.destinations.length > 0
+        ? budgetConfig.destinations
+        : LOCATIONS.map((loc) => ({ id: loc, label: loc })),
+    [budgetConfig.destinations]
+  );
 
   const buildPdfPayload = (client?: {
     name: string;
@@ -398,7 +219,7 @@ export function BudgetCalculator() {
         amountLakhs: c.amountLakhs,
       })),
       {
-        label: 'Contingency Buffer (10%)',
+        label: `Contingency Buffer (${estimate.contingencyPercent}%)`,
         sharePercent: estimate.contingencySharePercent,
         amountLakhs: estimate.contingencyLakhs,
       },
@@ -436,13 +257,13 @@ export function BudgetCalculator() {
         setIsSubmitting(false);
         return;
       }
-      const totalFormatted = formatLakhsOrCrores(estimate.totalLakhs);
+      const totalFormatted = formatBudgetLakhsOrCrores(estimate.totalLakhs);
       const guestsLabel =
         guestCount >= 1000 ? '1,000+ Guests' : `${guestCount} Guests`;
       const functionsLabel = selectedFunctions.join(', ');
       const vendorsLabel = vendorsNeeded.join(', ');
 
-      const noteText = `Wedding Blueprint PDF Lead — Destination: ${destination} | Season: ${weddingSeason} | Venue Type: ${activeVenueType.label} | Decor Tier: ${activeDecorTier.label} | Nights: ${nights} | Guests: ${guestsLabel} | Functions: ${functionsLabel} | Vendors: ${vendorsLabel} | Total Tentative Budget: ${totalFormatted} (incl. 10% contingency)`;
+      const noteText = `Wedding Blueprint PDF Lead — Destination: ${destination} | Season: ${weddingSeason} | Venue Type: ${activeVenueType.label} | Decor Tier: ${activeDecorTier.label} | Nights: ${nights} | Guests: ${guestsLabel} | Functions: ${functionsLabel} | Vendors: ${vendorsLabel} | Total Tentative Budget: ${totalFormatted} (incl. ${estimate.contingencyPercent}% contingency)`;
 
       const result = await addLeadAsync({
         coupleName: trimmedName,
@@ -468,7 +289,7 @@ export function BudgetCalculator() {
             amountLakhs: c.amountLakhs,
           })),
           {
-            label: 'Contingency Buffer (10%)',
+            label: `Contingency Buffer (${estimate.contingencyPercent}%)`,
             sharePercent: estimate.contingencySharePercent,
             amountLakhs: estimate.contingencyLakhs,
           },
@@ -492,7 +313,7 @@ export function BudgetCalculator() {
       }
 
       const whatsappMessage =
-        `Namaste The Wedding Dreams Concierge,\n\n` +
+        `Namaste The Wedding Dreams® Concierge,\n\n` +
         `I just unlocked my wedding budget estimate:\n` +
         `• Name: ${trimmedName}\n` +
         `• Destination: ${destination}\n` +
@@ -501,7 +322,7 @@ export function BudgetCalculator() {
         `• Guest Count: ${guestsLabel}\n` +
         `• Functions: ${functionsLabel}\n` +
         `• Vendors Needed: ${vendorsLabel}\n` +
-        `• Total Tentative Budget (incl. 10% contingency): ${totalFormatted}\n\n` +
+        `• Total Tentative Budget (incl. ${estimate.contingencyPercent}% contingency): ${totalFormatted}\n\n` +
         `Please share curated venue & artisan options for this blueprint.`;
 
       const whatsappUrl = buildWhatsAppUrl(
@@ -587,7 +408,7 @@ export function BudgetCalculator() {
                   className="text-xs font-medium tracking-[0.08em] text-[#5C4F47] uppercase inline-flex items-center gap-1.5"
                 >
                   <MapPin className="w-3.5 h-3.5 text-[#C59B27]" />
-                  <span>Destination (22 Cities)</span>
+                  <span>Destination ({destinationOptions.length} Cities)</span>
                 </label>
                 <CustomSelect
                   id="calc-destination"
@@ -596,9 +417,9 @@ export function BudgetCalculator() {
                   onValueChange={(val) => setDestination(val as LocationName)}
                   className="h-11 border-[#C59B27]/40"
                 >
-                  {LOCATIONS.map((loc) => (
-                    <option key={loc} value={loc}>
-                      {loc}
+                  {destinationOptions.map((loc) => (
+                    <option key={loc.id} value={loc.label}>
+                      {loc.label}
                     </option>
                   ))}
                 </CustomSelect>
@@ -615,11 +436,11 @@ export function BudgetCalculator() {
                 <CustomSelect
                   id="calc-venue-type"
                   aria-label="Select Venue Type"
-                  value={venueTypeId}
-                  onValueChange={(val) => setVenueTypeId(val as VenueTypeId)}
+                  value={activeVenueType.id}
+                  onValueChange={(val) => setVenueTypeId(val)}
                   className="h-11 border-[#C59B27]/40"
                 >
-                  {VENUE_TYPE_OPTIONS.map((vt) => (
+                  {budgetConfig.venueTypes.map((vt) => (
                     <option key={vt.id} value={vt.id}>
                       {vt.label}
                     </option>
@@ -644,18 +465,11 @@ export function BudgetCalculator() {
                 onValueChange={(val) => setWeddingSeason(val)}
                 className="h-11 border-[#C59B27]/40"
               >
-                <option value="Oct – Dec (Peak Winter)">
-                  Oct – Dec (Peak Winter)
-                </option>
-                <option value="Jan – Mar (Spring Heritage)">
-                  Jan – Mar (Spring Heritage)
-                </option>
-                <option value="Apr – Jun (Summer Hills)">
-                  Apr – Jun (Summer Hills)
-                </option>
-                <option value="Jul – Sep (Monsoon Estates)">
-                  Jul – Sep (Monsoon Estates)
-                </option>
+                {budgetConfig.seasons.map((season) => (
+                  <option key={season.id} value={season.label}>
+                    {season.label}
+                  </option>
+                ))}
               </CustomSelect>
             </div>
 
@@ -666,8 +480,8 @@ export function BudgetCalculator() {
                   Decor Tier
                 </p>
                 <div className="grid grid-cols-3 gap-2">
-                  {DECOR_TIER_OPTIONS.map((tier) => {
-                    const active = decorTierId === tier.id;
+                  {budgetConfig.decorTiers.map((tier) => {
+                    const active = activeDecorTier.id === tier.id;
                     return (
                       <button
                         key={tier.id}
@@ -722,7 +536,7 @@ export function BudgetCalculator() {
                 </span>
               </div>
               <div className="flex flex-wrap gap-2">
-                {FUNCTION_CONFIG.map((fn) => {
+                {budgetConfig.functions.map((fn) => {
                   const active = selectedFunctions.includes(fn.id);
                   return (
                     <button
@@ -829,12 +643,12 @@ export function BudgetCalculator() {
                 <div className="text-right tabular-nums">
                   <p className="font-serif text-3xl sm:text-4xl text-[#9E1B24] font-medium">
                     {isUnlocked
-                      ? formatLakhsOrCrores(estimate.totalLakhs)
+                      ? formatBudgetLakhsOrCrores(estimate.totalLakhs)
                       : formatMaskedLakhsOrCrores(estimate.totalLakhs)}
                   </p>
                   <p className="text-[11px] text-[#5C4F47]">
                     {isUnlocked
-                      ? 'Includes 10% contingency buffer'
+                      ? `Includes ${estimate.contingencyPercent}% contingency buffer`
                       : 'Unlock below to reveal exact figure'}
                   </p>
                 </div>
@@ -865,7 +679,7 @@ export function BudgetCalculator() {
                         </span>
                         <span className="tabular-nums text-[#5C4F47] shrink-0">
                           <strong className="text-[#1E1614] font-semibold">
-                            {formatLakhsOrCrores(row.amountLakhs)}
+                            {formatBudgetLakhsOrCrores(row.amountLakhs)}
                           </strong>{' '}
                           ({row.sharePercent}%)
                         </span>
@@ -891,11 +705,11 @@ export function BudgetCalculator() {
                     <div className="flex items-baseline justify-between gap-3 text-xs sm:text-sm">
                       <span className="font-medium text-[#9E1B24] inline-flex items-center gap-1.5">
                         <ShieldCheck className="w-3.5 h-3.5 text-[#C59B27]" />
-                        <span>Contingency Buffer (10%)</span>
+                        <span>Contingency Buffer ({estimate.contingencyPercent}%)</span>
                       </span>
                       <span className="tabular-nums text-[#5C4F47] shrink-0">
                         <strong className="text-[#9E1B24] font-semibold">
-                          {formatLakhsOrCrores(estimate.contingencyLakhs)}
+                          {formatBudgetLakhsOrCrores(estimate.contingencyLakhs)}
                         </strong>{' '}
                         ({estimate.contingencySharePercent}%)
                       </span>
@@ -991,7 +805,7 @@ export function BudgetCalculator() {
                     <Check className="w-4 h-4 shrink-0" />
                     <span>
                       Unlocked for {unlockedMeta.name} ·{' '}
-                      {formatLakhsOrCrores(estimate.totalLakhs)}
+                      {formatBudgetLakhsOrCrores(estimate.totalLakhs)}
                     </span>
                   </div>
 

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
   CheckCircle2,
@@ -57,6 +57,44 @@ export function ContactView() {
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [eventDate, setEventDate] = useState('');
+  const [blockedDateRanges, setBlockedDateRanges] = useState<
+    { entry_date: string; end_date: string | null; entry_type: string }[]
+  >([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await fetch('/api/admin/availability?scope=public', {
+          cache: 'no-store',
+        });
+        const json = (await res.json().catch(() => ({}))) as {
+          ok?: boolean;
+          blockedRanges?: {
+            entry_date: string;
+            end_date: string | null;
+            entry_type: string;
+          }[];
+        };
+        if (!cancelled && res.ok && json.ok && Array.isArray(json.blockedRanges)) {
+          setBlockedDateRanges(json.blockedRanges);
+        }
+      } catch {
+        // Silent non-blocking enhancement
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const isSelectedDateReserved = useMemo(() => {
+    if (!eventDate) return false;
+    return blockedDateRanges.some((r) => {
+      const end = r.end_date || r.entry_date;
+      return eventDate >= r.entry_date && eventDate <= end;
+    });
+  }, [blockedDateRanges, eventDate]);
   const [location, setLocation] = useState(
     inquiryPrefill?.location || 'Udaipur Rajasthan'
   );
@@ -171,7 +209,7 @@ export function ContactView() {
                 <MapPin className="w-4 h-4 text-[#C59B27] shrink-0 mt-1" />
                 <div>
                   <p className="font-medium text-[#1E1614]">
-                    The Wedding Dreams — New Delhi Office
+                    The Wedding Dreams® — New Delhi Office
                   </p>
                   <p className="text-[#5C4F47] text-xs mt-0.5 leading-relaxed">
                     1/202/35, Sadar Bazar Road, Near Gurudwara, Delhi Cantt, New
@@ -241,7 +279,7 @@ export function ContactView() {
                   href="https://www.instagram.com/theweddingdreams"
                   target="_blank"
                   rel="noopener noreferrer"
-                  aria-label="The Wedding Dreams on Instagram"
+                  aria-label="The Wedding Dreams® on Instagram"
                   className="w-9 h-9 border border-[#C59B27]/45 bg-[#FFFDF9] hover:border-[#9E1B24] hover:text-[#9E1B24] text-[#1E1614] inline-flex items-center justify-center transition-colors rounded-xl"
                 >
                   <Instagram className="w-4 h-4" strokeWidth={1.6} />
@@ -250,7 +288,7 @@ export function ContactView() {
                   href="https://www.youtube.com/@theweddingdreams"
                   target="_blank"
                   rel="noopener noreferrer"
-                  aria-label="The Wedding Dreams on YouTube"
+                  aria-label="The Wedding Dreams® on YouTube"
                   className="w-9 h-9 border border-[#C59B27]/45 bg-[#FFFDF9] hover:border-[#9E1B24] hover:text-[#9E1B24] text-[#1E1614] inline-flex items-center justify-center transition-colors rounded-xl"
                 >
                   <Youtube className="w-4 h-4" strokeWidth={1.6} />
@@ -317,7 +355,7 @@ export function ContactView() {
                     Plan Your Wedding
                   </h2>
                   <p className="text-xs text-[#5C4F47] mt-1">
-                    Submissions sync immediately to The Wedding Dreams Studio CRM.
+                    Submissions sync immediately to The Wedding Dreams® Studio CRM.
                   </p>
                 </div>
 
@@ -405,6 +443,12 @@ export function ContactView() {
                     {errors.eventDate && (
                       <p className="text-xs text-[#9E1B24] mt-1">
                         {errors.eventDate}
+                      </p>
+                    )}
+                    {!errors.eventDate && isSelectedDateReserved && (
+                      <p className="text-[11px] text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5 mt-1.5 leading-snug">
+                        This date is currently reserved — our concierge can
+                        check waitlist or nearby dates.
                       </p>
                     )}
                   </div>

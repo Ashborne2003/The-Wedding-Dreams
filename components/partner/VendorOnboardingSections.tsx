@@ -760,7 +760,7 @@ export function VendorOnboardingConsentBox({
             <strong>Portfolio Ownership &amp; Intellectual Property Rights:</strong>{' '}
             The Vendor retains 100% ownership of their brand name, logo, and
             creative works. By sharing portfolio photographs, videos, or reels,
-            the Vendor grants &ldquo;The Wedding Dreams&rdquo; a non-exclusive,
+            the Vendor grants &ldquo;The Wedding Dreams®&rdquo; a non-exclusive,
             royalty-free, revocable license to showcase these assets on its
             platform. The Vendor warrants that all submitted media is original
             and free from third-party copyright claims.
@@ -790,7 +790,7 @@ export function VendorOnboardingConsentBox({
             (including photography deliverables, makeup/skin safety, catering
             food standards, bridal/groom wear fittings, rental deposits, and
             event-day punctuality). The Vendor agrees to indemnify and hold
-            harmless &ldquo;The Wedding Dreams&rdquo;, its founders, and
+            harmless &ldquo;The Wedding Dreams®&rdquo;, its founders, and
             developers against any client complaints, damages, copyright
             disputes, or legal claims arising out of the Vendor&apos;s services
             or conduct.
@@ -801,7 +801,7 @@ export function VendorOnboardingConsentBox({
             </strong>{' '}
             The Vendor retains full authority over their listing and may request
             profile updates or permanent removal at any time via written notice
-            to The Wedding Dreams (+91 98712 11995), which will be processed
+            to The Wedding Dreams® (+91 98712 11995), which will be processed
             within 7 working days.
           </li>
           <li>
@@ -828,7 +828,7 @@ export function VendorOnboardingConsentBox({
         />
         <span className="text-xs sm:text-sm font-medium text-[#1E1614] leading-relaxed">
           I have read and agree to the Vendor Terms &amp; Conditions and
-          authorize The Wedding Dreams to list and showcase our brand. *
+          authorize The Wedding Dreams® to list and showcase our brand. *
         </span>
       </label>
 
