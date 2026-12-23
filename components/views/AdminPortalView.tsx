@@ -31,7 +31,6 @@ import {
 import { useTWDData } from '@/context/TWDDataContext';
 import { supabase } from '@/lib/supabaseClient';
 import { withTimeout } from '@/lib/utils';
-import { getActiveStaffName, setActiveStaffName } from '@/lib/auditLog';
 import {
   AdminUserProfile,
   FULL_ACCESS_PERMISSIONS,
@@ -47,7 +46,10 @@ import { CRMPipelineTab } from '@/components/admin/CRMPipelineTab';
 import { PartnerApplicationsTab } from '@/components/admin/PartnerApplicationsTab';
 import { CareersHRTab } from '@/components/admin/CareersHRTab';
 import { ActivityLogTab } from '@/components/admin/ActivityLogTab';
-import { TeamAccessTab } from '@/components/admin/TeamAccessTab';
+import {
+  TeamAccessTab,
+  TeamMemberOnboardingPrefill,
+} from '@/components/admin/TeamAccessTab';
 import {
   BookingConversionPrefill,
   ClientsChatTab,
@@ -91,11 +93,6 @@ export function AdminPortalView() {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
 
-  const [staffName, setStaffNameState] = useState<string>('');
-  const [staffHydrated, setStaffHydrated] = useState(false);
-  const [staffModalOpen, setStaffModalOpen] = useState(false);
-  const [customStaffDraft, setCustomStaffDraft] = useState('');
-
   const [rbacProfile, setRbacProfile] = useState<AdminUserProfile | null>(null);
   const [rbacLoading, setRbacLoading] = useState(false);
   const [deactivatedLocked, setDeactivatedLocked] = useState(false);
@@ -103,12 +100,8 @@ export function AdminPortalView() {
   const [teamMemberNames, setTeamMemberNames] = useState<string[]>([]);
   const [prefillClientBooking, setPrefillClientBooking] =
     useState<BookingConversionPrefill | null>(null);
-
-  useEffect(() => {
-    const saved = getActiveStaffName();
-    setStaffNameState(saved);
-    setStaffHydrated(true);
-  }, []);
+  const [prefillEmployee, setPrefillEmployee] =
+    useState<TeamMemberOnboardingPrefill | null>(null);
 
   const notify = useCallback((msg: string) => {
     setToastMessage(msg);
@@ -277,11 +270,22 @@ export function AdminPortalView() {
     };
   }, [authenticatedUserId, sessionAccessToken, syncFromSupabase]);
 
-  const effectiveRole = rbacProfile?.role ?? 'Founder';
+  const isRootFounder =
+    (session?.user?.email ?? '').trim().toLowerCase() ===
+    'itsmevivek2003@gmail.com';
+  const effectiveRole = isRootFounder
+    ? 'Founder'
+    : (rbacProfile?.role ?? 'Founder');
+  const isFounderOrOwner =
+    isRootFounder || effectiveRole === 'Founder' || effectiveRole === 'Owner';
   const isFullAccessRole =
-    effectiveRole === 'Founder' ||
-    effectiveRole === 'Owner' ||
-    effectiveRole === 'Manager';
+    isFounderOrOwner || effectiveRole === 'Manager';
+  const authenticatedDisplayName =
+    rbacProfile?.full_name?.trim() ||
+    (typeof session?.user?.user_metadata?.full_name === 'string' &&
+      session.user.user_metadata.full_name.trim()) ||
+    session?.user?.email?.split('@')[0] ||
+    'Authenticated Admin';
   const effectivePermissions =
     rbacProfile?.permissions ?? FULL_ACCESS_PERMISSIONS;
   const canExportCsv =
@@ -292,6 +296,11 @@ export function AdminPortalView() {
 
   const isTabAllowed = useCallback(
     (tabId: AdminTab): boolean => {
+      // Root Founder / Founder / Owner ALWAYS retain full access and cannot lock themselves out
+      if (isFounderOrOwner) return true;
+      // Strict Role-Based Visibility for sensitive tabs
+      if (tabId === 'team') return false; // Founder/Owner ONLY
+      if (tabId === 'activity-log') return effectiveRole === 'Manager'; // Founder/Owner/Manager ONLY
       if (isFullAccessRole) return true;
       switch (tabId) {
         case 'overview':
@@ -314,10 +323,6 @@ export function AdminPortalView() {
             effectiveRole === 'Sales' ||
             effectivePermissions.venues
           );
-        case 'activity-log':
-          return effectivePermissions.activity_log;
-        case 'team':
-          return effectivePermissions.team;
         case 'media':
         case 'real-weddings':
         case 'testimonials':
@@ -326,7 +331,7 @@ export function AdminPortalView() {
           return false;
       }
     },
-    [effectivePermissions, effectiveRole, isFullAccessRole]
+    [effectivePermissions, effectiveRole, isFounderOrOwner, isFullAccessRole]
   );
 
   // Auto-select the first permitted tab on login so restricted users never land on a restricted tab
@@ -623,31 +628,6 @@ export function AdminPortalView() {
     navItems.find((item) => item.id === activeTab)?.label ??
     'Dashboard Overview';
 
-  const STAFF_QUICK_CHIPS = Array.from(
-    new Set([
-      ...(rbacProfile?.full_name && !rbacProfile.isFallbackFounder
-        ? [rbacProfile.full_name]
-        : []),
-      'Varun',
-      'Sales Team',
-      'Operations',
-      'Concierge Desk',
-    ])
-  );
-
-  const handleSelectStaff = (rawName: string) => {
-    const trimmed = rawName.trim();
-    if (!trimmed) return;
-    setActiveStaffName(trimmed);
-    setStaffNameState(trimmed);
-    setCustomStaffDraft('');
-    setStaffModalOpen(false);
-    notify(`Operating as ${trimmed}.`);
-  };
-
-  const needsInitialStaffSelection = staffHydrated && !staffName;
-  const showStaffModal = needsInitialStaffSelection || staffModalOpen;
-
   const SidebarContent = (
     <div className="flex flex-col justify-between h-full">
       <div className="space-y-6">
@@ -763,17 +743,12 @@ export function AdminPortalView() {
         </button>
 
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setStaffModalOpen(true)}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 border border-[#C59B27]/55 bg-[#FFFDF9] text-[11px] font-medium text-[#1E1614] cursor-pointer"
-          >
-            <UserCheck className="w-3.5 h-3.5 text-[#7A1620]" />
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 border border-[#C59B27]/50 bg-[#FFFDF9] text-[11px] font-medium text-[#1E1614] rounded-full">
+            <UserCheck className="w-3.5 h-3.5 text-[#7A1620] shrink-0" />
             <span className="truncate max-w-[110px]">
-              {staffName || 'Select'}
+              {authenticatedDisplayName}
             </span>
-            <span className="text-[#9E1B24] underline">(Switch)</span>
-          </button>
+          </div>
 
           <button
             type="button"
@@ -830,35 +805,26 @@ export function AdminPortalView() {
 
         {/* Main Workspace Canvas */}
         <main className="flex-1 min-w-0 p-5 sm:p-8 xl:p-10 space-y-6">
-          {/* Desktop Top Utility Bar with Active Staff Switcher */}
+          {/* Desktop Top Utility Bar with Read-Only Authenticated Profile Badge */}
           <div className="hidden lg:flex items-center justify-between gap-4 pb-3 border-b border-[#C59B27]/25">
             <p className="text-xs text-[#5C4F47]">
-              Signed in as{' '}
+              Signed in via Supabase Auth as{' '}
               <span className="font-medium text-[#1E1614]">
                 {session.user.email || 'Authenticated Admin'}
               </span>
-              {rbacProfile && (
-                <span className="ml-2 px-2 py-0.5 bg-[#F3EBE0] border border-[#C59B27]/45 text-[10px] font-medium text-[#7A1620]">
-                  {rbacProfile.role}
-                </span>
-              )}
             </p>
-            <button
-              type="button"
-              onClick={() => setStaffModalOpen(true)}
-              className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#FFFDF9] border border-[#C59B27]/55 hover:border-[#7A1620] text-xs font-medium text-[#1E1614] transition-colors cursor-pointer"
-            >
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#FFFDF9] border border-[#C59B27]/55 text-xs font-medium text-[#1E1614]">
               <UserCheck className="w-3.5 h-3.5 text-[#7A1620]" />
               <span>
-                Active:{' '}
-                <strong className="text-[#7A1620]">
-                  {staffName || 'Unassigned'}
+                <strong className="text-[#1E1614]">
+                  {authenticatedDisplayName}
                 </strong>{' '}
-                <span className="text-[#9E1B24] underline underline-offset-2 ml-0.5">
-                  (Switch)
+                <span className="text-[#C59B27] mx-0.5">·</span>{' '}
+                <span className="text-[#7A1620] font-semibold">
+                  {effectiveRole}
                 </span>
               </span>
-            </button>
+            </div>
           </div>
 
           {/* Cloud Sync Error Banner with Retry */}
@@ -930,7 +896,17 @@ export function AdminPortalView() {
           )}
 
           {activeTab === 'careers' && isTabAllowed('careers') && (
-            <CareersHRTab onNotify={notify} />
+            <CareersHRTab
+              onNotify={notify}
+              onOnboardApplicant={
+                isTabAllowed('team')
+                  ? (applicant) => {
+                      setPrefillEmployee(applicant);
+                      setActiveTab('team');
+                    }
+                  : undefined
+              }
+            />
           )}
 
           {activeTab === 'media' && isTabAllowed('media') && (
@@ -953,7 +929,7 @@ export function AdminPortalView() {
               canExportCsv={canExportCsv}
               canDelete={canDelete}
               onlyAssignedLeads={onlyAssignedLeads}
-              currentAdminName={rbacProfile?.full_name || staffName}
+              currentAdminName={authenticatedDisplayName}
               teamMemberNames={teamMemberNames}
               onConvertLeadToClientPortal={
                 isTabAllowed('clients')
@@ -978,7 +954,7 @@ export function AdminPortalView() {
               onNotify={notify}
               prefillBooking={prefillClientBooking}
               onClearPrefill={() => setPrefillClientBooking(null)}
-              currentPlannerName={staffName || rbacProfile?.full_name || 'Varun'}
+              currentPlannerName={authenticatedDisplayName}
             />
           )}
 
@@ -987,14 +963,17 @@ export function AdminPortalView() {
           )}
 
           {activeTab === 'activity-log' && isTabAllowed('activity-log') && (
-            <ActivityLogTab />
+            <ActivityLogTab isFounder={isFounderOrOwner} onNotify={notify} />
           )}
 
           {activeTab === 'team' && isTabAllowed('team') && (
             <TeamAccessTab
               currentUserId={session.user.id}
+              currentAdminName={authenticatedDisplayName}
               onNotify={notify}
               onTeamMembersLoaded={handleTeamMembersLoaded}
+              prefillEmployee={prefillEmployee}
+              onClearPrefill={() => setPrefillEmployee(null)}
             />
           )}
         </main>
@@ -1020,117 +999,6 @@ export function AdminPortalView() {
             >
               <X className="w-3.5 h-3.5" />
             </button>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Operating As Staff Switcher Modal */}
-      <AnimatePresence>
-        {showStaffModal && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => {
-              if (!needsInitialStaffSelection) setStaffModalOpen(false);
-            }}
-            className="fixed inset-0 z-[90] bg-[#1E1614]/70 backdrop-blur-sm flex items-center justify-center p-4"
-          >
-            <motion.div
-              role="dialog"
-              aria-modal="true"
-              aria-label="Who is working right now?"
-              initial={{ opacity: 0, y: 16, scale: 0.98 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 12, scale: 0.98 }}
-              transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-              onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-md bg-[#FBF7F0] border border-[#C59B27]/60 rounded-2xl p-6 sm:p-7 space-y-5 shadow-2xl"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div className="space-y-1">
-                  <p className="text-[11px] uppercase tracking-[0.16em] text-[#9E1B24] font-medium inline-flex items-center gap-1.5">
-                    <UserCheck className="w-3.5 h-3.5 text-[#C59B27]" />
-                    <span>Team Accountability</span>
-                  </p>
-                  <h2 className="font-serif text-2xl sm:text-3xl text-[#1E1614]">
-                    Who is working right now?
-                  </h2>
-                  <p className="text-xs text-[#5C4F47] leading-relaxed">
-                    Select your team profile or enter your name so every CMS &amp;
-                    CRM change is accurately attributed in the Activity Log.
-                  </p>
-                </div>
-
-                {!needsInitialStaffSelection && (
-                  <button
-                    type="button"
-                    onClick={() => setStaffModalOpen(false)}
-                    aria-label="Close staff switcher"
-                    className="w-8 h-8 rounded-xl border border-[#C59B27]/40 bg-[#FFFDF9] flex items-center justify-center text-[#5C4F47] hover:text-[#7A1620] cursor-pointer shrink-0"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                )}
-              </div>
-
-              <div className="space-y-2">
-                <p className="text-[11px] uppercase tracking-[0.12em] text-[#5C4F47] font-medium">
-                  Quick Select
-                </p>
-                <div className="grid grid-cols-2 gap-2.5">
-                  {STAFF_QUICK_CHIPS.map((chip) => {
-                    const isCurrent = staffName === chip;
-                    return (
-                      <button
-                        key={chip}
-                        type="button"
-                        onClick={() => handleSelectStaff(chip)}
-                        className={`h-11 px-3.5 rounded-xl border text-xs font-medium transition-colors cursor-pointer ${
-                          isCurrent
-                            ? 'bg-[#7A1620] border-[#7A1620] text-[#FBF7F0]'
-                            : 'bg-[#FFFDF9] border-[#C59B27]/45 text-[#1E1614] hover:border-[#7A1620] hover:text-[#7A1620]'
-                        }`}
-                      >
-                        {chip}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  handleSelectStaff(customStaffDraft);
-                }}
-                className="space-y-3 pt-3 border-t border-[#C59B27]/25"
-              >
-                <label
-                  htmlFor="custom-staff-name"
-                  className="block text-[11px] uppercase tracking-[0.12em] text-[#5C4F47] font-medium"
-                >
-                  Or Enter Custom Name
-                </label>
-                <div className="flex gap-2">
-                  <input
-                    id="custom-staff-name"
-                    type="text"
-                    value={customStaffDraft}
-                    onChange={(e) => setCustomStaffDraft(e.target.value)}
-                    placeholder="Enter your name"
-                    className="flex-1 h-10 px-3 rounded-xl bg-[#FFFDF9] border border-[#C59B27]/45 text-xs text-[#1E1614] focus:outline-none focus:border-[#7A1620]"
-                  />
-                  <button
-                    type="submit"
-                    disabled={!customStaffDraft.trim()}
-                    className="h-10 px-4 rounded-xl bg-[#7A1620] hover:bg-[#5F1018] disabled:opacity-45 text-[#FBF7F0] text-xs font-medium cursor-pointer disabled:cursor-not-allowed transition-colors whitespace-nowrap"
-                  >
-                    Continue
-                  </button>
-                </div>
-              </form>
-            </motion.div>
           </motion.div>
         )}
       </AnimatePresence>

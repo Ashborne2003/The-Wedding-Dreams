@@ -208,21 +208,48 @@ export function WebsiteMediaCMSTab({ onNotify }: WebsiteMediaCMSTabProps) {
   const [logoMeta, setLogoMeta] = useState<string | null>(null);
   const [logoError, setLogoError] = useState<string | null>(null);
   const [whatsappDraft, setWhatsappDraft] = useState<string | null>(null);
+  const [primaryPhoneDraft, setPrimaryPhoneDraft] = useState<string | null>(null);
+  const [secondaryPhoneDraft, setSecondaryPhoneDraft] = useState<string | null>(null);
+  const [conciergeEmailDraft, setConciergeEmailDraft] = useState<string | null>(null);
 
+  const effectivePrimaryPhoneDraft =
+    primaryPhoneDraft ?? data.brand.primaryPhone ?? '+91 98712 11995';
+  const effectiveSecondaryPhoneDraft =
+    secondaryPhoneDraft ?? data.brand.secondaryPhone ?? '+91 98104 69958';
   const effectiveWhatsappDraft =
     whatsappDraft ?? data.brand.whatsappNumber ?? DEFAULT_CONCIERGE_WHATSAPP;
+  const effectiveConciergeEmailDraft =
+    conciergeEmailDraft ??
+    data.brand.conciergeEmail ??
+    'theweddingdreams2004@gmail.com';
   const normalizedWhatsappPreview = normalizeWhatsAppPhone(effectiveWhatsappDraft);
 
   const handleSaveWhatsAppNumber = (e: React.FormEvent) => {
     e.preventDefault();
-    const cleaned = normalizeWhatsAppPhone(effectiveWhatsappDraft);
-    if (cleaned.length < 10) {
+    const cleanedWa = normalizeWhatsAppPhone(effectiveWhatsappDraft);
+    const cleanedPrimary = effectivePrimaryPhoneDraft.trim();
+    const cleanedSecondary = effectiveSecondaryPhoneDraft.trim();
+    const cleanedEmail = effectiveConciergeEmailDraft.trim();
+
+    if (cleanedWa.length < 10) {
       onNotify('Please enter a valid 10+ digit WhatsApp number with country code.');
       return;
     }
-    updateBrandSettings({ whatsappNumber: cleaned });
+    if (!cleanedPrimary) {
+      onNotify('Primary Phone Number cannot be empty.');
+      return;
+    }
+    updateBrandSettings({
+      primaryPhone: cleanedPrimary,
+      secondaryPhone: cleanedSecondary,
+      whatsappNumber: cleanedWa,
+      conciergeEmail: cleanedEmail || 'theweddingdreams2004@gmail.com',
+    });
+    setPrimaryPhoneDraft(null);
+    setSecondaryPhoneDraft(null);
     setWhatsappDraft(null);
-    onNotify(`Updated public Concierge WhatsApp number to +${cleaned} in site_settings.`);
+    setConciergeEmailDraft(null);
+    onNotify('Updated public phones, WhatsApp & concierge email in site_settings.');
   };
 
   const handleLogoFile = async (file: File | undefined) => {
@@ -672,7 +699,7 @@ export function WebsiteMediaCMSTab({ onNotify }: WebsiteMediaCMSTabProps) {
               <p className="text-xs text-[#9E1B24] font-medium">{logoError}</p>
             )}
 
-            {/* Concierge WhatsApp Floating Enquiry Settings (persisted to Supabase site_settings) */}
+            {/* Public Contact & Concierge Settings (persisted to Supabase site_settings) */}
             <form
               onSubmit={handleSaveWhatsAppNumber}
               className="pt-5 border-t border-[#C59B27]/30 space-y-3"
@@ -680,39 +707,103 @@ export function WebsiteMediaCMSTab({ onNotify }: WebsiteMediaCMSTabProps) {
               <div className="space-y-1">
                 <p className="text-[11px] uppercase tracking-[0.14em] text-[#9E1B24] font-medium inline-flex items-center gap-1.5">
                   <MessageCircle className="w-3.5 h-3.5 text-[#C59B27]" />
-                  <span>Public Concierge WhatsApp Number</span>
+                  <span>Public Contact &amp; Concierge Settings</span>
                 </p>
                 <p className="text-xs text-[#5C4F47] leading-relaxed">
-                  Powers the floating WhatsApp enquiry button across all public
-                  pages (auto-hidden in Admin). Saved to{' '}
+                  Synced dynamically across Footer, Contact Us page, Floating
+                  WhatsApp button, and Mobile Menu. Saved to{' '}
                   <code className="text-[11px] text-[#1E1614]">site_settings</code>.
                 </p>
               </div>
-              <div className="flex flex-col sm:flex-row gap-2">
-                <input
-                  type="text"
-                  value={effectiveWhatsappDraft}
-                  onChange={(e) => setWhatsappDraft(e.target.value)}
-                  placeholder="919811024800"
-                  aria-label="Concierge WhatsApp Number"
-                  className="flex-1 h-10 px-3 bg-[#FBF7F0] border border-[#C59B27]/45 text-xs text-[#1E1614] tabular-nums focus:outline-none focus:border-[#9E1B24]"
-                />
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label
+                    htmlFor="cms-primary-phone"
+                    className="block text-[10px] uppercase tracking-[0.12em] text-[#5C4F47] font-medium"
+                  >
+                    Primary Phone Number
+                  </label>
+                  <input
+                    id="cms-primary-phone"
+                    type="text"
+                    value={effectivePrimaryPhoneDraft}
+                    onChange={(e) => setPrimaryPhoneDraft(e.target.value)}
+                    placeholder="+91 98732 12595"
+                    className="w-full h-10 px-3 bg-[#FBF7F0] border border-[#C59B27]/45 text-xs text-[#1E1614] tabular-nums focus:outline-none focus:border-[#9E1B24]"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label
+                    htmlFor="cms-secondary-phone"
+                    className="block text-[10px] uppercase tracking-[0.12em] text-[#5C4F47] font-medium"
+                  >
+                    Secondary Phone Number
+                  </label>
+                  <input
+                    id="cms-secondary-phone"
+                    type="text"
+                    value={effectiveSecondaryPhoneDraft}
+                    onChange={(e) => setSecondaryPhoneDraft(e.target.value)}
+                    placeholder="+91 98104 64958"
+                    className="w-full h-10 px-3 bg-[#FBF7F0] border border-[#C59B27]/45 text-xs text-[#1E1614] tabular-nums focus:outline-none focus:border-[#9E1B24]"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label
+                    htmlFor="cms-whatsapp-number"
+                    className="block text-[10px] uppercase tracking-[0.12em] text-[#5C4F47] font-medium"
+                  >
+                    Public WhatsApp Number
+                  </label>
+                  <input
+                    id="cms-whatsapp-number"
+                    type="text"
+                    value={effectiveWhatsappDraft}
+                    onChange={(e) => setWhatsappDraft(e.target.value)}
+                    placeholder="919871211995"
+                    aria-label="Concierge WhatsApp Number"
+                    className="w-full h-10 px-3 bg-[#FBF7F0] border border-[#C59B27]/45 text-xs text-[#1E1614] tabular-nums focus:outline-none focus:border-[#9E1B24]"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label
+                    htmlFor="cms-concierge-email"
+                    className="block text-[10px] uppercase tracking-[0.12em] text-[#5C4F47] font-medium"
+                  >
+                    Concierge Email
+                  </label>
+                  <input
+                    id="cms-concierge-email"
+                    type="email"
+                    value={effectiveConciergeEmailDraft}
+                    onChange={(e) => setConciergeEmailDraft(e.target.value)}
+                    placeholder="theweddingdreams2004@gmail.com"
+                    className="w-full h-10 px-3 bg-[#FBF7F0] border border-[#C59B27]/45 text-xs text-[#1E1614] focus:outline-none focus:border-[#9E1B24]"
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <p className="text-[11px] text-[#5C4F47] tabular-nums">
+                  Active WhatsApp:{' '}
+                  <span className="font-medium text-[#1E1614]">
+                    {normalizedWhatsappPreview
+                      ? `https://wa.me/${normalizedWhatsappPreview}`
+                      : `https://wa.me/${DEFAULT_CONCIERGE_WHATSAPP}`}
+                  </span>
+                </p>
                 <button
                   type="submit"
                   className="h-10 px-4 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer shrink-0"
                 >
                   <Save className="w-3.5 h-3.5 text-[#F3DF99]" />
-                  <span>Save Number</span>
+                  <span>Save Contact Details</span>
                 </button>
               </div>
-              <p className="text-[11px] text-[#5C4F47] tabular-nums">
-                Active target:{' '}
-                <span className="font-medium text-[#1E1614]">
-                  {normalizedWhatsappPreview
-                    ? `https://wa.me/${normalizedWhatsappPreview}`
-                    : `https://wa.me/${DEFAULT_CONCIERGE_WHATSAPP}`}
-                </span>
-              </p>
             </form>
           </div>
 

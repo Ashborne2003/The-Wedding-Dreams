@@ -45,6 +45,11 @@ import {
 
 interface CareersHRTabProps {
   onNotify: (msg: string) => void;
+  onOnboardApplicant?: (applicant: {
+    fullName: string;
+    email: string;
+    roleTitle?: string;
+  }) => void;
 }
 
 type CareersSubTab = 'openings' | 'applications';
@@ -79,7 +84,10 @@ const STATUS_BADGE_STYLES: Record<JobApplicationStatus, string> = {
   Rejected: 'bg-[#FBF7F0] border-[#5C4F47]/35 text-[#5C4F47]',
 };
 
-export function CareersHRTab({ onNotify }: CareersHRTabProps) {
+export function CareersHRTab({
+  onNotify,
+  onOnboardApplicant,
+}: CareersHRTabProps) {
   const {
     data,
     cloudStatus,
@@ -627,6 +635,23 @@ export function CareersHRTab({ onNotify }: CareersHRTabProps) {
                     >
                       Review
                     </button>
+
+                    {app.status === 'Hired' && onOnboardApplicant && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onOnboardApplicant({
+                            fullName: app.fullName,
+                            email: app.email,
+                            roleTitle: app.jobTitle,
+                          })
+                        }
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#1E1614] hover:bg-[#7A1620] border border-[#C59B27]/65 text-[#F3DF99] text-xs font-medium cursor-pointer transition-colors"
+                      >
+                        <UserCheck className="w-3.5 h-3.5" />
+                        <span>Onboard to Team →</span>
+                      </button>
+                    )}
                   </div>
                 </div>
               ))}

@@ -170,7 +170,7 @@ export function WhyChooseUs() {
           observer.disconnect();
         }
       },
-      { threshold: 0.22 }
+      { threshold: 0.08 }
     );
 
     observer.observe(node);
@@ -221,14 +221,10 @@ export function WhyChooseUs() {
         </FadeContent>
 
         {/* Responsive 4-Column Editorial Counter Grid */}
-        <div
-          data-gsap-stagger
-          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6"
-        >
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
           {ATELIER_STANDARDS.map((card, idx) => (
             <motion.article
               key={card.id}
-              data-gsap-item
               initial={prefersReducedMotion ? false : { opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.2 }}

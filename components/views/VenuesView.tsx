@@ -376,7 +376,7 @@ export function VenuesView() {
   const hasActiveFilters = activeFilterChips.length > 0;
 
   return (
-    <div ref={viewRef} className="min-h-screen bg-[#FBF7F0] text-[#1E1614]">
+    <div ref={viewRef} className="bg-[#FBF7F0] text-[#1E1614]">
       {/* Sunlit Champagne Silk Editorial Masthead */}
       <section className="bg-[#F3EBE0] text-[#1E1614] pt-32 pb-14 border-b border-[#C59B27]/30">
         <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12">
@@ -656,7 +656,7 @@ export function VenuesView() {
       {/* Venues Directory Grid */}
       <section
         ref={gridSectionRef}
-        className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 py-16 lg:py-20 scroll-mt-24"
+        className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 py-12 lg:py-16 scroll-mt-24"
       >
         {isFetchingDirectory ? (
           <CardSkeletonGrid count={6} variant="venue" />
@@ -699,17 +699,13 @@ export function VenuesView() {
           </div>
         ) : (
           <>
-            <div
-              data-gsap-stagger
-              className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7 lg:gap-8"
-            >
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7 lg:gap-8">
               {paginatedVenues.map((venue) => {
               const isShortlisted = data.shortlistedVenueIds.includes(venue.id);
               const isCompared = compareVenueIds.includes(venue.id);
               return (
                 <article
                   key={venue.id}
-                  data-gsap-item
                   className="group bg-[#FFFDF9] border border-[#C59B27]/30 hover:border-[#9E1B24]/60 transition-colors duration-400 flex flex-col justify-between rounded-2xl"
                 >
                   <div>

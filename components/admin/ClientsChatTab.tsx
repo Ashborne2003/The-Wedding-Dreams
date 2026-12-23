@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
+  AlertTriangle,
   ArrowLeft,
   BedDouble,
   Calendar,
@@ -1132,27 +1133,44 @@ export function ClientsChatTab({
                 </span>
               </p>
               <div className="flex flex-wrap gap-2">
-                {selectedClient.shortlists.map((item) => (
-                  <div
-                    key={item.id}
-                    className="inline-flex items-center gap-2 px-3 py-1.5 bg-[#FBF7F0] border border-[#C59B27]/40 text-xs"
-                  >
-                    <span>
-                      <strong>{item.item_name}</strong> ({item.item_type}
-                      {item.item_location ? ` · ${item.item_location}` : ''})
-                    </span>
-                    {selectedClient.event?.id && (
-                      <button
-                        type="button"
-                        disabled={addingProposal}
-                        onClick={() => void handlePushProposal(undefined, item)}
-                        className="text-[11px] font-medium text-[#7A1620] hover:underline cursor-pointer"
-                      >
-                        + Push Proposal
-                      </button>
-                    )}
-                  </div>
-                ))}
+                {selectedClient.shortlists.map((item) => {
+                  const normalizedName = item.item_name.trim().toLowerCase();
+                  const alreadyPushed = proposals.some(
+                    (p) => p.title.trim().toLowerCase() === normalizedName
+                  );
+                  return (
+                    <div
+                      key={item.id}
+                      className="inline-flex items-center gap-2 px-3 py-1.5 bg-[#FBF7F0] border border-[#C59B27]/40 text-xs"
+                    >
+                      <span>
+                        <strong>{item.item_name}</strong> ({item.item_type}
+                        {item.item_location ? ` · ${item.item_location}` : ''})
+                      </span>
+                      {selectedClient.event?.id &&
+                        (alreadyPushed ? (
+                          <button
+                            type="button"
+                            disabled
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-[11px] font-semibold text-emerald-800 cursor-default"
+                          >
+                            <span>✓ Proposal Sent</span>
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={addingProposal}
+                            onClick={() =>
+                              void handlePushProposal(undefined, item)
+                            }
+                            className="text-[11px] font-medium text-[#7A1620] hover:underline cursor-pointer"
+                          >
+                            + Push Proposal
+                          </button>
+                        ))}
+                    </div>
+                  );
+                })}
               </div>
             </div>
           )}
@@ -1623,6 +1641,96 @@ export function ClientsChatTab({
                     </div>
                   ) : (
                     (() => {
+                      // Normalize room strings & detect duplicate room conflicts across ALL guests of this client
+                      interface ParsedRoom {
+                        guestId: string;
+                        guestName: string;
+                        display: string;
+                        key: string;
+                        roomNum?: string;
+                        hotelPrefix: string;
+                      }
+
+                      const parseRoomAllocation = (
+                        guestId: string,
+                        guestName: string,
+                        raw: string
+                      ): ParsedRoom | null => {
+                        const normalized = raw
+                          .trim()
+                          .toLowerCase()
+                          .replace(/\s+/g, ' ');
+                        if (!normalized) return null;
+                        const numMatch = normalized.match(/\b(\d{2,5}[a-z]?)\b/);
+                        if (!numMatch) {
+                          return {
+                            guestId,
+                            guestName,
+                            display: raw.trim(),
+                            key: normalized,
+                            hotelPrefix: '',
+                          };
+                        }
+                        const roomNum = numMatch[1];
+                        const hotelPrefix = normalized
+                          .replace(numMatch[0], ' ')
+                          .replace(
+                            /\b(room|rm|no|number|suite|villa|floor|wing|block|tower)\b/g,
+                            ' '
+                          )
+                          .replace(/[^a-z0-9]+/g, ' ')
+                          .trim();
+                        return {
+                          guestId,
+                          guestName,
+                          display: raw.trim(),
+                          key: hotelPrefix
+                            ? `${hotelPrefix}::${roomNum}`
+                            : `room::${roomNum}`,
+                          roomNum,
+                          hotelPrefix,
+                        };
+                      };
+
+                      const assignedRooms: ParsedRoom[] = [];
+                      for (const g of guests) {
+                        const rawVal = roomDrafts[g.id] ?? g.room_number ?? '';
+                        const parsed = parseRoomAllocation(
+                          g.id,
+                          g.guest_name,
+                          rawVal
+                        );
+                        if (parsed) assignedRooms.push(parsed);
+                      }
+
+                      const conflictMap = new Map<string, string[]>();
+                      for (let i = 0; i < assignedRooms.length; i++) {
+                        for (let j = i + 1; j < assignedRooms.length; j++) {
+                          const a = assignedRooms[i];
+                          const b = assignedRooms[j];
+                          const exactSameKey = a.key === b.key;
+                          const sameNumberGenericHotel =
+                            Boolean(a.roomNum) &&
+                            a.roomNum === b.roomNum &&
+                            (!a.hotelPrefix || !b.hotelPrefix);
+                          if (exactSameKey || sameNumberGenericHotel) {
+                            const listA = conflictMap.get(a.guestId) ?? [];
+                            if (!listA.includes(b.guestName)) {
+                              listA.push(b.guestName);
+                            }
+                            conflictMap.set(a.guestId, listA);
+
+                            const listB = conflictMap.get(b.guestId) ?? [];
+                            if (!listB.includes(a.guestName)) {
+                              listB.push(a.guestName);
+                            }
+                            conflictMap.set(b.guestId, listB);
+                          }
+                        }
+                      }
+
+                      const conflictingGuestCount = conflictMap.size;
+
                       const q = guestSearch.trim().toLowerCase();
                       const filteredGuests = guests.filter((g) => {
                         if (guestFilter === 'Confirmed') {
@@ -1655,21 +1763,80 @@ export function ClientsChatTab({
                         return haystack.includes(q);
                       });
 
+                      const summaryBar =
+                        assignedRooms.length > 0 ? (
+                          <div
+                            className={`p-3.5 border space-y-2 ${
+                              conflictingGuestCount > 0
+                                ? 'bg-rose-50/70 border-rose-300'
+                                : 'bg-[#FFFDF9] border-[#C59B27]/40'
+                            }`}
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                              <p className="font-medium text-[#1E1614] inline-flex items-center gap-1.5">
+                                <BedDouble className="w-3.5 h-3.5 text-[#C59B27]" />
+                                <span>
+                                  Assigned Rooms Summary ({assignedRooms.length}{' '}
+                                  occupied)
+                                </span>
+                              </p>
+                              {conflictingGuestCount > 0 && (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-100 border border-rose-300 text-rose-800 text-[10px] font-semibold">
+                                  <AlertTriangle className="w-3 h-3" />
+                                  {conflictingGuestCount} room conflict
+                                  {conflictingGuestCount === 1 ? '' : 's'}{' '}
+                                  detected
+                                </span>
+                              )}
+                            </div>
+                            <div className="flex flex-wrap gap-1.5">
+                              {assignedRooms.map((rm) => {
+                                const hasConflict = conflictMap.has(rm.guestId);
+                                return (
+                                  <span
+                                    key={rm.guestId}
+                                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-[11px] tabular-nums ${
+                                      hasConflict
+                                        ? 'bg-rose-100 border-rose-300 text-rose-900 font-semibold'
+                                        : 'bg-[#FBF7F0] border-[#C59B27]/40 text-[#1E1614]'
+                                    }`}
+                                  >
+                                    {hasConflict && (
+                                      <AlertTriangle className="w-3 h-3 text-rose-700 shrink-0" />
+                                    )}
+                                    <span>{rm.display}</span>
+                                    <span className="text-[#5C4F47] font-normal">
+                                      — {rm.guestName}
+                                    </span>
+                                  </span>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        ) : null;
+
                       if (filteredGuests.length === 0) {
                         return (
-                          <div className="bg-[#FFFDF9] border border-dashed border-[#C59B27]/40 p-8 text-center text-xs text-[#5C4F47]">
-                            {guests.length === 0
-                              ? 'No guests added yet. The couple can add guests or import their list from /my-wedding → Guests & Invites.'
-                              : 'No guests match the current search or filter.'}
+                          <div className="space-y-3">
+                            {summaryBar}
+                            <div className="bg-[#FFFDF9] border border-dashed border-[#C59B27]/40 p-8 text-center text-xs text-[#5C4F47]">
+                              {guests.length === 0
+                                ? 'No guests added yet. The couple can add guests or import their list from /my-wedding → Guests & Invites.'
+                                : 'No guests match the current search or filter.'}
+                            </div>
                           </div>
                         );
                       }
 
                       return (
-                        <div className="bg-[#FFFDF9] border border-[#C59B27]/40 divide-y divide-[#C59B27]/20">
+                        <div className="space-y-3">
+                          {summaryBar}
+                          <div className="bg-[#FFFDF9] border border-[#C59B27]/40 divide-y divide-[#C59B27]/20">
                           {filteredGuests.map((guest) => {
                             const rsvp = guest.rsvp;
                             const isSaving = savingGuestId === guest.id;
+                            const conflicts = conflictMap.get(guest.id) ?? [];
+                            const hasRoomConflict = conflicts.length > 0;
                             return (
                               <div
                                 key={guest.id}
@@ -1750,7 +1917,13 @@ export function ClientsChatTab({
                                 {/* Hotel Room & Hospitality Notes */}
                                 <div className="lg:col-span-4 space-y-2">
                                   <div className="flex items-center gap-2">
-                                    <BedDouble className="w-3.5 h-3.5 text-[#C59B27] shrink-0" />
+                                    <BedDouble
+                                      className={`w-3.5 h-3.5 shrink-0 ${
+                                        hasRoomConflict
+                                          ? 'text-rose-600'
+                                          : 'text-[#C59B27]'
+                                      }`}
+                                    />
                                     <input
                                       type="text"
                                       value={roomDrafts[guest.id] ?? ''}
@@ -1761,9 +1934,22 @@ export function ClientsChatTab({
                                         }))
                                       }
                                       placeholder="Hotel Room # (e.g. Villa 104)"
-                                      className="flex-1 h-8 px-2.5 bg-[#FBF7F0] border border-[#C59B27]/40 text-[11px]"
+                                      className={`flex-1 h-8 px-2.5 text-[11px] border focus:outline-none ${
+                                        hasRoomConflict
+                                          ? 'bg-rose-50 border-rose-400 text-rose-950 focus:border-rose-600'
+                                          : 'bg-[#FBF7F0] border-[#C59B27]/40'
+                                      }`}
                                     />
                                   </div>
+                                  {hasRoomConflict && (
+                                    <div className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-rose-100 border border-rose-300 text-rose-800 text-[10px] font-semibold">
+                                      <AlertTriangle className="w-3 h-3 shrink-0" />
+                                      <span>
+                                        Room conflict with{' '}
+                                        {conflicts.join(', ')}
+                                      </span>
+                                    </div>
+                                  )}
                                   <div className="flex items-center gap-2">
                                     <input
                                       type="text"
@@ -1797,6 +1983,7 @@ export function ClientsChatTab({
                               </div>
                             );
                           })}
+                          </div>
                         </div>
                       );
                     })()

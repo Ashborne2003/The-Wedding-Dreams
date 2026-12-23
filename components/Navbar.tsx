@@ -5,11 +5,16 @@ import Link from 'next/link';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 import { motion, AnimatePresence } from 'motion/react';
-import { ArrowRight, Menu, User, X } from 'lucide-react';
+import { ArrowRight, Menu, Phone, User, X } from 'lucide-react';
 import { useTWDData } from '@/context/TWDDataContext';
 import { ActiveView } from '@/lib/twd-types';
 import { MagneticButton } from '@/components/ui/MagneticButton';
 import { GlobalPredictiveSearch } from '@/components/ui/GlobalPredictiveSearch';
+import { WhatsAppIcon } from '@/components/ui/WhatsAppIcon';
+import {
+  DEFAULT_CONCIERGE_WHATSAPP,
+  normalizeWhatsAppPhone,
+} from '@/lib/whatsapp-utils';
 import { isReducedMotionPreferred } from '@/lib/gsap-animations';
 
 const NAV_ITEMS: { label: string; view: ActiveView }[] = [
@@ -66,7 +71,7 @@ export function BrandLogoMark({
 }
 
 export function Navbar() {
-  const { activeView, clientUser, navigateTo, startInquiry } = useTWDData();
+  const { data, activeView, clientUser, navigateTo, startInquiry } = useTWDData();
   const [mounted, setMounted] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -371,6 +376,28 @@ export function Navbar() {
                   <span>Plan Your Wedding</span>
                   <ArrowRight className="w-4 h-4 text-[#F3DF99]" />
                 </button>
+
+                {/* Compact Synced Concierge Contact Strip */}
+                <div className="pt-2.5 mt-1 border-t border-[#C59B27]/25 grid grid-cols-2 gap-2">
+                  <a
+                    href={`tel:${((mounted && data.brand.primaryPhone) || '+91 98712 11995').replace(/[^\d+]/g, '')}`}
+                    className="h-10 px-2.5 rounded-xl bg-[#FFFDF9] border border-[#C59B27]/45 hover:border-[#9E1B24] text-[11px] font-medium text-[#1E1614] hover:text-[#9E1B24] inline-flex items-center justify-center gap-1.5 transition-colors tabular-nums"
+                  >
+                    <Phone className="w-3.5 h-3.5 text-[#C59B27] shrink-0" />
+                    <span className="truncate">
+                      {(mounted && data.brand.primaryPhone) || '+91 98712 11995'}
+                    </span>
+                  </a>
+                  <a
+                    href={`https://wa.me/${(mounted && normalizeWhatsAppPhone(data.brand.whatsappNumber)) || DEFAULT_CONCIERGE_WHATSAPP}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="h-10 px-2.5 rounded-xl bg-[#FFFDF9] border border-[#C59B27]/45 hover:border-[#25D366] text-[11px] font-medium text-[#1E1614] inline-flex items-center justify-center gap-1.5 transition-colors"
+                  >
+                    <WhatsAppIcon className="w-3.5 h-3.5 text-[#25D366] shrink-0" />
+                    <span>WhatsApp</span>
+                  </a>
+                </div>
               </div>
             </motion.aside>
           </>

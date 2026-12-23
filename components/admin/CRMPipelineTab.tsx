@@ -862,60 +862,61 @@ export function CRMPipelineTab({
                           </button>
 
                           {/* Quick Stage Controls */}
-                          <div className="pt-2 border-t border-[#C59B27]/20 flex items-center justify-between gap-1.5">
-                            <div className="inline-flex items-center gap-1">
+                          <div className="pt-2.5 border-t border-[#C59B27]/20 space-y-2">
+                            <div className="flex items-center gap-1.5 w-full min-w-0">
                               <button
                                 type="button"
                                 disabled={stageIdx === 0}
                                 onClick={() => stepStage(lead, -1)}
                                 title="Move to previous stage"
-                                className="p-1 border border-[#C59B27]/35 bg-[#FBF7F0] hover:border-[#9E1B24] disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed"
+                                className="h-8 w-8 shrink-0 inline-flex items-center justify-center border border-[#C59B27]/35 bg-[#FBF7F0] hover:border-[#9E1B24] disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed rounded-lg"
                               >
                                 <ChevronLeft className="w-3.5 h-3.5 text-[#1E1614]" />
                               </button>
+
+                              <select
+                                value={lead.status}
+                                aria-label={`Move ${lead.coupleName}`}
+                                onChange={(e) =>
+                                  handleStageChange(
+                                    lead,
+                                    e.target.value as LeadStatus
+                                  )
+                                }
+                                className="flex-1 min-w-0 w-full h-8 px-2 bg-[#FBF7F0] border border-[#C59B27]/35 text-[11px] text-[#1E1614] focus:outline-none focus:border-[#9E1B24] cursor-pointer rounded-lg"
+                              >
+                                {LEAD_STAGES.map((st) => (
+                                  <option key={st} value={st}>
+                                    {st}
+                                  </option>
+                                ))}
+                              </select>
+
                               <button
                                 type="button"
                                 disabled={stageIdx === LEAD_STAGES.length - 1}
                                 onClick={() => stepStage(lead, 1)}
                                 title="Advance to next stage"
-                                className="p-1 border border-[#C59B27]/35 bg-[#FBF7F0] hover:border-[#9E1B24] disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed"
+                                className="h-8 w-8 shrink-0 inline-flex items-center justify-center border border-[#C59B27]/35 bg-[#FBF7F0] hover:border-[#9E1B24] disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed rounded-lg"
                               >
                                 <ChevronRight className="w-3.5 h-3.5 text-[#1E1614]" />
                               </button>
                             </div>
 
-                            <select
-                              value={lead.status}
-                              aria-label={`Move ${lead.coupleName}`}
-                              onChange={(e) =>
-                                handleStageChange(
-                                  lead,
-                                  e.target.value as LeadStatus
-                                )
-                              }
-                              className="h-7 px-2 bg-[#FBF7F0] border border-[#C59B27]/35 text-[10px] text-[#1E1614] focus:outline-none focus:border-[#9E1B24] cursor-pointer max-w-[130px]"
-                            >
-                              {LEAD_STAGES.map((st) => (
-                                <option key={st} value={st}>
-                                  {st}
-                                </option>
-                              ))}
-                            </select>
-
-                            <div className="inline-flex items-center gap-2">
+                            <div className="grid grid-cols-2 gap-2">
                               <button
                                 type="button"
                                 onClick={() => openWhatsAppModal(lead)}
                                 title={`Send WhatsApp to ${lead.coupleName}`}
-                                className="inline-flex items-center gap-1 text-[11px] font-medium text-[#1E1614] hover:text-[#9E1B24] cursor-pointer"
+                                className="h-8 px-2 inline-flex items-center justify-center gap-1.5 text-[11px] font-medium bg-[#FBF7F0] border border-[#C59B27]/40 hover:border-[#9E1B24] text-[#1E1614] hover:text-[#9E1B24] cursor-pointer rounded-lg transition-colors"
                               >
-                                <MessageCircle className="w-3 h-3 text-[#C59B27]" />
-                                <span>WhatsApp</span>
+                                <MessageCircle className="w-3.5 h-3.5 text-[#C59B27] shrink-0" />
+                                <span className="truncate">WhatsApp</span>
                               </button>
                               <button
                                 type="button"
                                 onClick={() => onSelectLead(lead.id)}
-                                className="text-[11px] font-medium text-[#9E1B24] hover:text-[#1E1614] cursor-pointer"
+                                className="h-8 px-2 inline-flex items-center justify-center text-[11px] font-medium bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] cursor-pointer rounded-lg transition-colors"
                               >
                                 Open
                               </button>

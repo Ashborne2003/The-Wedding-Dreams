@@ -438,7 +438,10 @@ export interface BrandSettings {
   logoFileName: string | null;
   companyName: string;
   tagline: string;
+  primaryPhone?: string;
+  secondaryPhone?: string;
   whatsappNumber?: string;
+  conciergeEmail?: string;
 }
 
 export interface HeroSlideItem {

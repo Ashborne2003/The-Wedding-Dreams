@@ -24,12 +24,20 @@ import {
   AdminUserProfile,
   DEFAULT_PERMISSIONS_BY_ROLE,
 } from '@/lib/adminRbac';
-import { getActiveStaffName } from '@/lib/auditLog';
+
+export interface TeamMemberOnboardingPrefill {
+  fullName: string;
+  email: string;
+  roleTitle?: string;
+}
 
 interface TeamAccessTabProps {
   currentUserId: string;
+  currentAdminName?: string;
   onNotify: (msg: string) => void;
   onTeamMembersLoaded?: (members: AdminUserProfile[]) => void;
+  prefillEmployee?: TeamMemberOnboardingPrefill | null;
+  onClearPrefill?: () => void;
 }
 
 const TAB_PERMISSION_ITEMS: { key: keyof AdminPermissions; label: string }[] = [
@@ -76,8 +84,11 @@ const ROLE_BADGE_STYLES: Record<AdminRole, string> = {
 
 export function TeamAccessTab({
   currentUserId,
+  currentAdminName = '',
   onNotify,
   onTeamMembersLoaded,
+  prefillEmployee,
+  onClearPrefill,
 }: TeamAccessTabProps) {
   const [members, setMembers] = useState<AdminUserProfile[]>([]);
   const [tableMissing, setTableMissing] = useState(false);
@@ -116,6 +127,17 @@ export function TeamAccessTab({
   useEffect(() => {
     onTeamMembersLoadedRef.current = onTeamMembersLoaded;
   }, [onTeamMembersLoaded]);
+
+  useEffect(() => {
+    if (!prefillEmployee) return;
+    queueMicrotask(() => {
+      setAddFullName(prefillEmployee.fullName || '');
+      setAddEmail(prefillEmployee.email || '');
+      setAddPassword('');
+      setAddModalOpen(true);
+      onClearPrefill?.();
+    });
+  }, [prefillEmployee, onClearPrefill]);
 
   const getToken = useCallback(async () => {
     if (!supabase) return '';
@@ -181,7 +203,7 @@ export function TeamAccessTab({
         },
         body: JSON.stringify({
           accessToken: token,
-          staffName: getActiveStaffName(),
+          staffName: currentAdminName,
           full_name: addFullName.trim(),
           email: addEmail.trim().toLowerCase(),
           password: addPassword,
@@ -239,7 +261,7 @@ export function TeamAccessTab({
         },
         body: JSON.stringify({
           accessToken: token,
-          staffName: getActiveStaffName(),
+          staffName: currentAdminName,
           id: editingMember.id,
           full_name: editFullName.trim() || editingMember.full_name,
           role: editRole,
@@ -279,7 +301,7 @@ export function TeamAccessTab({
         },
         body: JSON.stringify({
           accessToken: token,
-          staffName: getActiveStaffName(),
+          staffName: currentAdminName,
           id: resetMember.id,
           new_password: newPasswordDraft,
         }),
@@ -317,7 +339,7 @@ export function TeamAccessTab({
         },
         body: JSON.stringify({
           accessToken: token,
-          staffName: getActiveStaffName(),
+          staffName: currentAdminName,
           id: member.id,
           is_active: nextActive,
         }),

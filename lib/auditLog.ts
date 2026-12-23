@@ -1,32 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { isSupabaseConfigured, supabase } from '@/lib/supabaseClient';
 
-export const ACTIVE_STAFF_STORAGE_KEY = 'twd_active_staff_name';
-
-export function getActiveStaffName(): string {
-  if (typeof window === 'undefined') return '';
-  try {
-    return (
-      window.sessionStorage.getItem(ACTIVE_STAFF_STORAGE_KEY)?.trim() ?? ''
-    );
-  } catch {
-    return '';
-  }
-}
-
-export function setActiveStaffName(name: string): void {
-  if (typeof window === 'undefined') return;
-  try {
-    const trimmed = name.trim();
-    if (trimmed) {
-      window.sessionStorage.setItem(ACTIVE_STAFF_STORAGE_KEY, trimmed);
-    } else {
-      window.sessionStorage.removeItem(ACTIVE_STAFF_STORAGE_KEY);
-    }
-  } catch {
-    // Ignore storage errors
-  }
-}
+const ROOT_FOUNDER_EMAIL = 'itsmevivek2003@gmail.com';
 
 export type AuditAction =
   | 'APPROVE_PARTNER'
@@ -60,6 +35,7 @@ export interface AdminAuditLogEntry {
   created_at: string;
   admin_email: string;
   staff_name: string;
+  staff_role: string;
   action: string;
   entity_type: string;
   entity_id: string;
@@ -69,8 +45,8 @@ export interface AdminAuditLogEntry {
 
 /**
  * Strictly non-blocking fire-and-forget admin audit logger.
- * Automatically attaches `staff_name` (from sessionStorage) and `before`/`after`
- * change metadata inside `details` JSONB without requiring DB schema changes.
+ * Automatically resolves the authenticated Supabase user's real `full_name`,
+ * `email`, and `role` from `admin_users` — no manual switcher override possible.
  */
 export function logAdminAction(input: LogAdminActionInput): void {
   if (typeof window === 'undefined') return;
@@ -87,11 +63,42 @@ export function logAdminAction(input: LogAdminActionInput): void {
         if (!user) return;
 
         const adminEmail = user.email?.trim() || 'authenticated-admin';
-        const staffName = getActiveStaffName() || adminEmail;
+        const isRootFounder = adminEmail.toLowerCase() === ROOT_FOUNDER_EMAIL;
+
+        let staffName =
+          (typeof user.user_metadata?.full_name === 'string' &&
+            user.user_metadata.full_name.trim()) ||
+          adminEmail.split('@')[0] ||
+          adminEmail;
+        let staffRole = isRootFounder ? 'Founder' : 'Admin';
+
+        try {
+          const { data: profileRow } = await client
+            .from('admin_users')
+            .select('full_name, role')
+            .eq('id', user.id)
+            .maybeSingle();
+
+          if (profileRow) {
+            if (
+              typeof profileRow.full_name === 'string' &&
+              profileRow.full_name.trim()
+            ) {
+              staffName = profileRow.full_name.trim();
+            }
+            if (typeof profileRow.role === 'string' && profileRow.role.trim()) {
+              staffRole = isRootFounder ? 'Founder' : profileRow.role.trim();
+            }
+          }
+        } catch {
+          // Non-blocking fallback to auth user metadata
+        }
 
         const mergedDetails: Record<string, unknown> = {
           ...(input.details ?? {}),
           staff_name: staffName,
+          staff_email: adminEmail,
+          staff_role: staffRole,
           ...(input.summary ? { summary: input.summary } : {}),
           ...(input.before !== undefined ? { before: input.before } : {}),
           ...(input.after !== undefined ? { after: input.after } : {}),
@@ -187,12 +194,20 @@ export async function fetchAdminAuditLogs(
         typeof rawStaff === 'string' && rawStaff.trim()
           ? rawStaff.trim()
           : adminEmail || 'Admin';
+      const rawRole = details.staff_role;
+      const staffRole =
+        typeof rawRole === 'string' && rawRole.trim()
+          ? rawRole.trim()
+          : adminEmail.toLowerCase() === ROOT_FOUNDER_EMAIL
+            ? 'Founder'
+            : 'Staff';
 
       return {
         id: String(row.id ?? ''),
         created_at: String(row.created_at ?? new Date().toISOString()),
         admin_email: adminEmail,
         staff_name: staffName,
+        staff_role: staffRole,
         action: String(row.action ?? ''),
         entity_type: String(row.entity_type ?? ''),
         entity_id: String(row.entity_id ?? ''),
@@ -204,5 +219,31 @@ export async function fetchAdminAuditLogs(
     return { logs, tableMissing: false };
   } catch {
     return { logs: [], tableMissing: false };
+  }
+}
+
+export async function pruneAdminAuditLogs(
+  olderThanDays = 90
+): Promise<{ ok: boolean; error?: string }> {
+  if (!isSupabaseConfigured || !supabase) {
+    return { ok: false, error: 'Supabase is not configured.' };
+  }
+  try {
+    const cutoff = new Date(
+      Date.now() - Math.max(1, olderThanDays) * 24 * 60 * 60 * 1000
+    ).toISOString();
+    const { error } = await supabase
+      .from('admin_audit_logs')
+      .delete()
+      .lt('created_at', cutoff);
+    if (error) {
+      return { ok: false, error: error.message };
+    }
+    return { ok: true };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : 'Unable to prune logs.',
+    };
   }
 }

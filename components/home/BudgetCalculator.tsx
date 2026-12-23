@@ -711,37 +711,6 @@ export function BudgetCalculator() {
               </div>
             </div>
 
-            {/* Target Wedding Season / Month */}
-            <div className="space-y-2">
-              <label
-                htmlFor="calc-season"
-                className="text-xs font-medium tracking-[0.08em] text-[#5C4F47] uppercase inline-flex items-center gap-1.5"
-              >
-                <CalendarDays className="w-3.5 h-3.5 text-[#C59B27]" />
-                <span>Target Wedding Season / Month</span>
-              </label>
-              <CustomSelect
-                id="calc-season"
-                aria-label="Target Wedding Season / Month"
-                value={weddingSeason}
-                onValueChange={(val) => setWeddingSeason(val)}
-                className="h-11 border-[#C59B27]/40"
-              >
-                <option value="Oct – Dec (Peak Winter)">
-                  Oct – Dec (Peak Winter)
-                </option>
-                <option value="Jan – Mar (Spring Heritage)">
-                  Jan – Mar (Spring Heritage)
-                </option>
-                <option value="Apr – Jun (Summer Hills)">
-                  Apr – Jun (Summer Hills)
-                </option>
-                <option value="Jul – Sep (Monsoon Estates)">
-                  Jul – Sep (Monsoon Estates)
-                </option>
-              </CustomSelect>
-            </div>
-
             {/* Functions / Events Toggles */}
             <div className="space-y-2.5 pt-5 border-t border-[#C59B27]/25">
               <div className="flex items-center justify-between gap-2">
@@ -1107,16 +1076,16 @@ export function BudgetCalculator() {
                     type="submit"
                     disabled={isSubmitting}
                     wrapperClassName="w-full flex"
-                    className="w-full h-12 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] text-sm font-medium tracking-[0.03em] inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-70 rounded-xl"
+                    className="w-full min-h-12 px-4 sm:px-5 py-3 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] text-xs sm:text-sm font-medium tracking-[0.03em] leading-snug inline-flex items-center justify-center gap-2 text-center transition-colors cursor-pointer disabled:opacity-70 rounded-xl"
                   >
                     {isSubmitting ? (
                       <>
-                        <Loader2 className="w-4 h-4 animate-spin text-[#F3DF99]" />
+                        <Loader2 className="w-4 h-4 shrink-0 animate-spin text-[#F3DF99]" />
                         <span>Unlocking &amp; Generating PDF...</span>
                       </>
                     ) : (
                       <>
-                        <FileDown className="w-4 h-4 text-[#F3DF99]" />
+                        <FileDown className="w-4 h-4 shrink-0 text-[#F3DF99]" />
                         <span>Download Custom Wedding Blueprint (PDF)</span>
                       </>
                     )}

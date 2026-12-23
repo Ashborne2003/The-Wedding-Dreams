@@ -16,6 +16,10 @@ import { useTWDData } from '@/context/TWDDataContext';
 import { TurnstileWidget } from '@/components/ui/TurnstileWidget';
 import { runSubmissionGuard } from '@/lib/submission-guard';
 import {
+  DEFAULT_CONCIERGE_WHATSAPP,
+  normalizeWhatsAppPhone,
+} from '@/lib/whatsapp-utils';
+import {
   CELEBRATION_THEMES,
   GUEST_COUNT_OPTIONS,
   LOCATIONS,
@@ -33,12 +37,21 @@ const BUDGET_TIERS = [
 
 export function ContactView() {
   const {
+    data,
     addLead,
     showToast,
     inquiryPrefill,
     clearInquiryPrefill,
     navigateTo,
   } = useTWDData();
+
+  const primaryPhone = data.brand.primaryPhone?.trim() || '+91 98712 11995';
+  const secondaryPhone = data.brand.secondaryPhone?.trim() || '+91 98104 69958';
+  const conciergeEmail =
+    data.brand.conciergeEmail?.trim() || 'theweddingdreams2004@gmail.com';
+  const whatsappDigits =
+    normalizeWhatsAppPhone(data.brand.whatsappNumber) ||
+    DEFAULT_CONCIERGE_WHATSAPP;
 
   const [coupleName, setCoupleName] = useState('');
   const [email, setEmail] = useState('');
@@ -172,23 +185,25 @@ export function ContactView() {
                 <div className="tabular-nums space-y-0.5">
                   <p className="font-medium text-[#1E1614]">
                     <a
-                      href="tel:+919871211995"
+                      href={`tel:${primaryPhone.replace(/[^\d+]/g, '')}`}
                       className="py-1.5 inline-block hover:text-[#9E1B24] transition-colors"
                     >
-                      +91 98712 11995
+                      {primaryPhone}
                     </a>{' '}
                     <span className="text-xs font-normal text-[#5C4F47]">
                       (Primary / WhatsApp)
                     </span>
                   </p>
-                  <p className="font-medium text-[#1E1614]">
-                    <a
-                      href="tel:+919810469958"
-                      className="py-1.5 inline-block hover:text-[#9E1B24] transition-colors"
-                    >
-                      +91 98104 69958
-                    </a>
-                  </p>
+                  {secondaryPhone && (
+                    <p className="font-medium text-[#1E1614]">
+                      <a
+                        href={`tel:${secondaryPhone.replace(/[^\d+]/g, '')}`}
+                        className="py-1.5 inline-block hover:text-[#9E1B24] transition-colors"
+                      >
+                        {secondaryPhone}
+                      </a>
+                    </p>
+                  )}
                   <p className="text-[#5C4F47] text-xs pt-0.5">
                     10:00 AM – 6:00 PM (Mon – Sun)
                   </p>
@@ -200,10 +215,10 @@ export function ContactView() {
                 <div>
                   <p className="font-medium text-[#1E1614]">
                     <a
-                      href="mailto:theweddingdreams2004@gmail.com"
-                      className="hover:text-[#9E1B24] transition-colors"
+                      href={`mailto:${conciergeEmail}`}
+                      className="hover:text-[#9E1B24] transition-colors break-all"
                     >
-                      theweddingdreams2004@gmail.com
+                      {conciergeEmail}
                     </a>
                   </p>
                   <p className="text-[#5C4F47] text-xs mt-0.5">
@@ -214,7 +229,7 @@ export function ContactView() {
 
               <div className="pt-2 flex flex-wrap items-center gap-3">
                 <a
-                  href="https://wa.me/919871211995"
+                  href={`https://wa.me/${whatsappDigits}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-2 px-3.5 py-2 border border-[#C59B27]/50 bg-[#FFFDF9] hover:border-[#9E1B24] hover:text-[#9E1B24] text-xs font-medium text-[#1E1614] transition-colors rounded-xl"

@@ -200,18 +200,22 @@ export function Footer() {
                 />
                 <div className="space-y-0.5">
                   <a
-                    href="tel:+919871211995"
+                    href={`tel:${((mounted && data.brand.primaryPhone) || '+91 98712 11995').replace(/[^\d+]/g, '')}`}
                     className="py-1.5 inline-block hover:text-[#9E1B24] transition-colors"
                   >
-                    +91 98712 11995
+                    {(mounted && data.brand.primaryPhone) || '+91 98712 11995'}
                   </a>
-                  <br />
-                  <a
-                    href="tel:+919810469958"
-                    className="py-1.5 inline-block hover:text-[#9E1B24] transition-colors"
-                  >
-                    +91 98104 69958
-                  </a>
+                  {((mounted && data.brand.secondaryPhone) || '+91 98104 69958') && (
+                    <>
+                      <br />
+                      <a
+                        href={`tel:${((mounted && data.brand.secondaryPhone) || '+91 98104 69958').replace(/[^\d+]/g, '')}`}
+                        className="py-1.5 inline-block hover:text-[#9E1B24] transition-colors"
+                      >
+                        {(mounted && data.brand.secondaryPhone) || '+91 98104 69958'}
+                      </a>
+                    </>
+                  )}
                 </div>
               </div>
               <p className="flex items-center gap-2.5">
@@ -220,10 +224,11 @@ export function Footer() {
                   strokeWidth={1.6}
                 />
                 <a
-                  href="mailto:theweddingdreams2004@gmail.com"
+                  href={`mailto:${(mounted && data.brand.conciergeEmail) || 'theweddingdreams2004@gmail.com'}`}
                   className="py-1.5 inline-block hover:text-[#9E1B24] transition-colors break-all"
                 >
-                  theweddingdreams2004@gmail.com
+                  {(mounted && data.brand.conciergeEmail) ||
+                    'theweddingdreams2004@gmail.com'}
                 </a>
               </p>
               <p className="flex items-center gap-2.5 text-xs">

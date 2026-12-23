@@ -58,6 +58,7 @@ export function DashboardOverviewTab({
   } = useTWDData();
   const isFetchingCloud = cloudStatus.connectionState === 'syncing';
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
+  const isDevEnvironment = process.env.NODE_ENV !== 'production';
 
   const handleSeedToSupabase = async () => {
     const res = await seedSupabaseWithCurrentData();
@@ -188,14 +189,16 @@ export function DashboardOverviewTab({
             <span>Export Data Backup (JSON)</span>
           </button>
 
-          <button
-            type="button"
-            onClick={() => setConfirmResetOpen(true)}
-            className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#FFFDF9] border border-[#9E1B24]/40 text-xs font-medium text-[#9E1B24] hover:bg-[#9E1B24] hover:text-[#FFFDF9] transition-colors cursor-pointer"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-            <span>Reset Demo Data</span>
-          </button>
+          {isDevEnvironment && (
+            <button
+              type="button"
+              onClick={() => setConfirmResetOpen(true)}
+              className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#FFFDF9] border border-[#9E1B24]/40 text-xs font-medium text-[#9E1B24] hover:bg-[#9E1B24] hover:text-[#FFFDF9] transition-colors cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Reset Demo Data</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -361,23 +364,25 @@ export function DashboardOverviewTab({
               <span>Refresh from Cloud</span>
             </button>
 
-            <button
-              type="button"
-              disabled={!cloudStatus.supabaseConfigured || cloudStatus.isSeeding}
-              onClick={() => void handleSeedToSupabase()}
-              className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] text-xs font-medium transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {cloudStatus.isSeeding ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin text-[#F3DF99]" />
-              ) : (
-                <CloudUpload className="w-3.5 h-3.5 text-[#F3DF99]" />
-              )}
-              <span>
-                {cloudStatus.isSeeding
-                  ? 'Seeding to Supabase...'
-                  : 'Seed Initial Sample Data to Supabase'}
-              </span>
-            </button>
+            {isDevEnvironment && (
+              <button
+                type="button"
+                disabled={!cloudStatus.supabaseConfigured || cloudStatus.isSeeding}
+                onClick={() => void handleSeedToSupabase()}
+                className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#9E1B24] hover:bg-[#82151D] text-[#FFFDF9] text-xs font-medium transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {cloudStatus.isSeeding ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-[#F3DF99]" />
+                ) : (
+                  <CloudUpload className="w-3.5 h-3.5 text-[#F3DF99]" />
+                )}
+                <span>
+                  {cloudStatus.isSeeding
+                    ? 'Seeding to Supabase...'
+                    : 'Seed Initial Sample Data to Supabase'}
+                </span>
+              </button>
+            )}
           </div>
         </div>
 

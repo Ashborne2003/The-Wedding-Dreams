@@ -1810,6 +1810,9 @@ export const INITIAL_STORE_DATA: TWDStoreData = {
     logoFileName: null,
     companyName: 'The Wedding Dreams',
     tagline: 'A complete event solution',
+    primaryPhone: '+91 98712 11995',
+    secondaryPhone: '+91 98104 69958',
     whatsappNumber: '919871211995',
+    conciergeEmail: 'theweddingdreams2004@gmail.com',
   },
 };
